@@ -35,8 +35,6 @@ def _reference_flags(model, responses, theta, z_threshold, outfit_threshold):
             valid = np.isfinite(scores)
             if not np.any(valid):
                 continue
-            # Shared mean-square rules: infit has no variance offset and
-            # outfit skips near-deterministic entries (variance <= epsilon).
             observed = responses[:, index] if axis == 0 else responses[index]
             means = expected[:, index] if axis == 0 else expected[index]
             squares = (observed[valid] - means[valid]) ** 2
@@ -208,8 +206,6 @@ def test_memory_retains_counts_and_flags_instead_of_residual_matrices(monkeypatc
         finally:
             tracemalloc.stop()
         assert not any(result.values())
-    # Person sums/counts are linear in respondents; residual matrices would
-    # exceed this allowance even before unused analyses and pattern dictionaries.
     assert peaks[1] < peaks[0] + 2 * 1024**2
 
 
@@ -242,8 +238,6 @@ def test_thresholds_remain_strict_across_blocks(monkeypatch):
     theta = np.zeros(2)
     threshold = 0.5 / np.sqrt(0.25 + PROB_EPSILON)
     monkeypatch.setattr(residuals, "_MISFIT_TARGET_CHUNK_ELEMENTS", 2)
-    # Every observed response has p = 0.5, so each item and person outfit is
-    # exactly (0.5 ** 2) / 0.25 = 1.
     result = residuals.identify_misfitting_patterns(
         model, responses, theta, z_threshold=threshold, outfit_threshold=1.0
     )

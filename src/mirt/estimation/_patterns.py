@@ -16,9 +16,6 @@ def _group_rows(rows: NDArray[_Response]) -> tuple[NDArray[np.intp], NDArray[np.
     from mirt.backends.rust.patterns import response_pattern_indices
 
     if rows.dtype.kind in "fu":
-        # Use exact byte keys for floats and unsigned integers. Selecting
-        # representatives from the original rows preserves fractions, NaNs
-        # and unsigned values outside the signed integer range.
         keys = np.ascontiguousarray(rows).view(np.int8).reshape(len(rows), -1)
     elif rows.dtype.kind == "i" and rows.min(initial=-1) < -1:
         keys = np.maximum(rows, -1)
@@ -49,7 +46,6 @@ def compress_responses(
 
 
 def supports_pattern_compression(model: object) -> bool:
-    # Exact types protect custom models with person-specific likelihoods.
     from mirt.models.dichotomous import (
         FourParameterLogistic,
         OneParameterLogistic,

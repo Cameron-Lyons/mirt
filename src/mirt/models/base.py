@@ -198,19 +198,9 @@ class BaseItemModel(ABC):
     model_name: str = "BaseModel"
     n_params_per_item: int = 0
     supports_multidimensional: bool = False
-    # Stored parameters common to every item rather than indexed by item,
-    # which EM estimates in a joint M-step (for example rating-scale
-    # thresholds).
     _shared_parameters: frozenset[str] = frozenset()
-    # Model-level parameters that no item owns, such as mixing proportions or
-    # testlet variances. The family's own fitting routine estimates them.
     _global_parameters: frozenset[str] = frozenset()
-    # Stored slopes, with factors on the last axis, that an orthogonal factor
-    # rotation maps among themselves (see ``_rotational_indeterminacy``).
     _rotatable_slopes: str | None = None
-    # Per-item locations ``b`` of multidimensional logits ``a @ theta -
-    # sum(a) * b``, which a factor rotation rescales to keep ``sum(a) * b``
-    # (see ``mirt.utils.rotation.apply_rotation_to_model``).
     _slope_sum_locations: tuple[str, ...] = ()
 
     def __init__(
@@ -246,7 +236,6 @@ class BaseItemModel(ABC):
                 value=n_factors,
                 expected="integer >= 1",
             )
-        # Store a plain int even when given 2.0, True or np.int64(2).
         n_factors = int(n_factors)
         if not self.supports_multidimensional and n_factors != 1:
             raise MirtModelError(
@@ -846,7 +835,6 @@ class DichotomousItemModel(BaseItemModel):
         np.copyto(response_values, 0.0, where=~valid)
         result = response_values @ log_p.T
         np.subtract(valid, response_values, out=response_values)
-        # Bound the second product while accumulating into the owned result.
         for first in range(0, len(theta), _DICHOTOMOUS_MAX_LIKELIHOOD_VALUES):
             last = min(first + _DICHOTOMOUS_MAX_LIKELIHOOD_VALUES, len(theta))
             row_chunk = max(1, _DICHOTOMOUS_MAX_LIKELIHOOD_VALUES // (last - first))
@@ -1037,7 +1025,6 @@ class PolytomousItemModel(BaseItemModel):
         rows_per_block = max(1, _POLYTOMOUS_MAX_INFORMATION_VALUES // self.n_items)
         if theta.shape[0] <= rows_per_block:
             return self._information_by_item(theta).sum(axis=1)
-        # Long batches keep the per-item columns within a bounded block.
         information = np.empty(theta.shape[0], dtype=np.float64)
         for start in range(0, theta.shape[0], rows_per_block):
             columns = self._information_by_item(theta[start : start + rows_per_block])
@@ -1188,7 +1175,6 @@ class PolytomousItemModel(BaseItemModel):
         theta = self._ensure_theta_2d(theta)
         offsets = category_offsets(self._n_categories)
         log_table = np.empty((sum(self._n_categories), theta.shape[0]))
-        # Per-item curves keep overridden probability hooks authoritative.
         for item_idx, (offset, n_categories) in enumerate(
             zip(offsets, self._n_categories, strict=True)
         ):

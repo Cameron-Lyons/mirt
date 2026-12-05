@@ -73,10 +73,7 @@ def register_builtin_model(cls: type[_Model]) -> type[_Model]:
                     definitions.append((owner, authored[name]))
             if not definitions:
                 continue
-            # Resolved lookup also detects new attributes on the concrete
-            # class, without checking the defining parent twice.
             hooks.append((name, cls, definitions[0][1]))
-            # Overridden methods and properties can still call super().
             hooks.extend((name, owner, original) for owner, original in definitions[1:])
         groups.append(tuple(hooks))
     _DEFAULT_HOOKS[cls] = tuple(groups)

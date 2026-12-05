@@ -118,7 +118,6 @@ def test_categorical_sampler_never_draws_padded_categories():
     probabilities = np.zeros((2, 2, 4))
     probabilities[:, 0, :2] = 0.5
     probabilities[:, 1] = 0.25
-    # Padded mass on item 0 must be absorbed by its last active category.
     probabilities[:, 0, 3] = 0.5
     uniforms = np.array([[0.99, 0.99], [0.1, 0.6]])
 

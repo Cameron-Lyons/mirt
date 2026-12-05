@@ -10,11 +10,8 @@ use crate::utils::EPSILON;
 
 const LOG_FLOOR: f64 = 1e-300;
 
-/// Posterior state probabilities with per-trial scaling or per-person
-/// log-likelihoods.
 type PyStateResult<'py> = PyResult<(Bound<'py, PyArray2<f64>>, Bound<'py, PyArray1<f64>>)>;
 
-/// Skill parameters of one call, one entry per skill.
 struct SkillParameters {
     p_init: Vec<f64>,
     p_learn: Vec<f64>,
@@ -24,7 +21,6 @@ struct SkillParameters {
 }
 
 impl SkillParameters {
-    /// Copy the parameters, rejecting vectors of different lengths.
     fn new(
         p_init: Option<PyReadonlyArray1<f64>>,
         p_learn: PyReadonlyArray1<f64>,
@@ -55,8 +51,6 @@ impl SkillParameters {
         Ok(parameters)
     }
 
-    /// Copy the skill index of every trial, rejecting a count other than
-    /// `n_trials` and indices outside `[0, n_skills)`.
     fn skills(&self, skills: PyReadonlyArray1<i32>, n_trials: usize) -> PyResult<Vec<i32>> {
         let skills = skills.as_array().to_vec();
         if skills.len() != n_trials {

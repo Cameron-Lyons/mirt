@@ -673,7 +673,6 @@ class TestCATEngineScoringConfiguration:
         engine = CATEngine(model, scoring_method=name, max_items=6)
         actual = engine.run_simulation(0.0, answers)
 
-        # A lower-case name used to fall back to logit(proportion correct).
         assert engine.scoring_method == "EAP"
         np.testing.assert_allclose(actual.theta_history, expected.theta_history)
         np.testing.assert_allclose(actual.se_history, expected.se_history)
@@ -738,7 +737,6 @@ class TestCATEngineTestLength:
         ],
     )
     def test_min_items_above_max_items_is_rejected(self, options):
-        # Such tests used to run 20 items while reporting "Maximum items (10)".
         with pytest.raises(ValueError, match=r"min_items \(20\) exceeds"):
             CATEngine(_location_pool(), **options)
 
@@ -822,9 +820,6 @@ class TestCATEngineScoringPrior:
             method=method,
             n_quadpts=21,
             prior_mean=np.array([0.5]),
-            # The engine's variance is prior_sd**2, one ulp above 0.64. MAP
-            # errors are second differences of the log posterior, whose
-            # rounding can turn that last bit into a 1e-6 change in the error.
             prior_cov=np.array([[0.8**2]]),
             bounds=(-4.0, 4.0),
         )
@@ -908,7 +903,6 @@ class TestCATEngineNativeSeeds:
         first = self._engine(10).run_batch_simulation([0.0], n_replications=6)
         second = self._engine(11).run_batch_simulation([0.0], n_replications=6)
 
-        # Seed 11 replication r used to equal seed 10 replication r + 1.
         assert not any(
             first[r + 1].items_administered == second[r].items_administered
             and first[r + 1].theta == second[r].theta
@@ -941,7 +935,6 @@ class TestCATEngineNativeSeeds:
         second = engine.compute_conditional_mse([0.0, 1.0], n_replications=50)
         replay = self._engine(3).compute_conditional_mse([0.0, 1.0], n_replications=50)
 
-        # A seeded engine used to return the same "new" estimate every call.
         assert not np.array_equal(first[2], second[2])
         for expected, actual in zip(first, replay, strict=True):
             np.testing.assert_array_equal(actual, expected)
@@ -951,8 +944,6 @@ class TestCATEngineNativeSeeds:
             engine = self._engine(seed)
             return engine.compute_conditional_mse([0.0], n_replications=2000)[1:]
 
-        # Seeds 10 and 11 used to share 1999 of their 2000 sessions, which
-        # bounds the differences by about 0.002 (bias) and 0.015 (length).
         bias_10, _, length_10 = errors(10)
         bias_11, _, length_11 = errors(11)
         assert (
@@ -990,9 +981,6 @@ class TestNativeCATKernelSeeds:
         return [tuple(path) for path in np.asarray(payload[4])]
 
     def test_neighbouring_seeds_and_thetas_do_not_share_streams(self):
-        # Additive seeds replayed replication r + 1 of seed s as replication r
-        # of seed s + 1, and replication 1000 of one theta as replication 0 of
-        # the next.
         first = self._paths(self._batch([0.0], 6, 10))
         second = self._paths(self._batch([0.0], 6, 11))
         assert not set(first[1:]) & set(second[:-1])
@@ -1035,7 +1023,6 @@ class TestNativeCATCalls:
 
         def fake_mse(thetas, *args):
             replications = args[-2]
-            # Each call reports moments equal to its replication count.
             moments = np.full(len(thetas), float(replications))
             return thetas, moments, 2 * moments, 3 * moments
 
@@ -1047,7 +1034,6 @@ class TestNativeCATCalls:
 
         _, bias, mse, lengths = engine.compute_conditional_mse([0.0, 1.0], 20)
 
-        # Calls of 7, 7 and 6 replications pool to (49 + 49 + 36) / 20.
         np.testing.assert_allclose(bias, [6.7, 6.7])
         np.testing.assert_allclose(mse, [13.4, 13.4])
         np.testing.assert_allclose(lengths, [20.1, 20.1])

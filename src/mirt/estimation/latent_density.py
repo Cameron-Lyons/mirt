@@ -140,11 +140,7 @@ def _normalize_probabilities(
     return scaled / scaled.sum()
 
 
-# Densities whose mean and variance are this close to 0 and 1 count as
-# standardized. Normal masses on the rectangular grid of [-6, 6] miss about
-# 4e-8 of the unit variance in the truncated tails.
 _STANDARD_MOMENT_TOL = 1e-6
-# Floor for histogram heights before taking logarithms.
 _TINY = 1e-300
 
 
@@ -526,7 +522,6 @@ class GaussianDensity(LatentDensity):
             self.mean = normalized_weights @ points
 
         if self.estimate_cov:
-            # Validation owns this scratch array; center it without copying inputs.
             points -= self.mean
             self.cov = points.T @ (normalized_weights[:, None] * points)
             self.cov = (self.cov + self.cov.T) / 2
@@ -613,7 +608,6 @@ def _constrained_gaussian_covariance(
     current = np.array(start, dtype=np.float64, copy=True)
     if rows.size == 0:
         return current
-    # Free entry (i, j) moves C along w * (e_i e_j' + e_j e_i').
     weight = np.where(rows == cols, 0.5, 1.0)
     value = _gaussian_deviance(current, second_moment)
     for _ in range(max_iter):
@@ -1000,9 +994,6 @@ class EmpiricalHistogramWoods(LatentDensity):
             return woods if candidate is None else candidate
         if candidate is None:
             return previous
-        # Both ends hold mean 0 and variance 1, and so does every point
-        # between them; the best of these fits the counts at least as well
-        # as the current histogram.
         return _best_on_segment(counts, previous, candidate)
 
     @property
@@ -1204,8 +1195,6 @@ class DavidianCurve(LatentDensity):
         if self.degree == 0:
             return
 
-        # Optimize over the coordinates of the orthonormal polynomials
-        # H_k / sqrt(k!), which keeps high degrees well conditioned.
         scale = 1.0 / np.sqrt(
             np.array([factorial(k) for k in range(self.degree + 1)], dtype=np.float64)
         )
@@ -1213,8 +1202,6 @@ class DavidianCurve(LatentDensity):
         norm, first, second = (
             scale[:, None] * matrix * scale for matrix in self._moments
         )
-        # Quadratic constraints c @ M @ c = target: unit normalization and,
-        # when standardizing, zero mean and unit second moment.
         matrices = [norm]
         targets = [1.0]
         if self.standardize:

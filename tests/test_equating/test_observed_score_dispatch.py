@@ -128,8 +128,6 @@ def test_lord_wingersky_preserves_custom_probability_hooks(monkeypatch, override
         elif override == "class":
             monkeypatch.setattr(TwoParameterLogistic, "probability", custom_probability)
         else:
-            # Changing an inherited hook keeps the public probability method
-            # intact, and must still rule out a compiled numerical shortcut.
             monkeypatch.setattr(
                 TwoParameterLogistic.__bases__[0],
                 "_evaluate_logistic",
@@ -214,7 +212,7 @@ def test_observed_score_equating_exposes_smoothing(two_pl, smoothing):
 
 def test_observed_score_equating_rejects_unknown_smoothing(two_pl):
     with pytest.raises(ValueError, match="smoothing must be one of"):
-        observed_score_equating(two_pl, two_pl, smoothing="unknown")  # type: ignore[arg-type]
+        observed_score_equating(two_pl, two_pl, smoothing="unknown")
 
 
 def test_backend_wrapper_returns_none_when_dispatch_is_disabled(monkeypatch):
@@ -272,8 +270,6 @@ def test_score_distribution_recovers_finite_logits_after_difference_overflow(
     finally:
         mirt.set_backend(previous_backend)
 
-    # The exact difference is +/-2e308, whose float representation overflows.
-    # Its product with the small discrimination has a finite logit of +/-1 or +/-2.
     logit = direction * 2.0 * (slope * 1e308)
     correct = 1.0 / (1.0 + np.exp(-logit))
     np.testing.assert_allclose(actual, [1.0 - correct, correct], atol=1e-15, rtol=1e-14)

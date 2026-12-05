@@ -458,8 +458,6 @@ class TestFitMixtureIRT:
         n_persons = 1200
         true_classes = rng.choice(2, size=n_persons, p=[0.35, 0.65])
         theta = rng.normal(size=n_persons)
-        # Six items identify the class split so weakly that EM needs about
-        # 640 iterations to meet the absolute tolerance; twelve need 150.
         difficulty = np.tile(
             [
                 [-1.2, -0.9, -0.7, -1.0, -0.5, -1.4],

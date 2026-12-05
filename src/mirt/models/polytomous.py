@@ -1609,7 +1609,6 @@ class NominalResponseModel(PolytomousItemModel):
         def kernel(block: NDArray[np.float64]) -> NDArray[np.float64]:
             probabilities = self.probability(block)
             expected = np.einsum("njc,jcf->njf", probabilities, slopes)
-            # Zero-probability padding adds nothing to the centered sum.
             centered = slopes[None, :, :, :] - expected[:, :, None, :]
             return np.einsum("njc,njcf,njcf->nj", probabilities, centered, centered)
 
@@ -1645,7 +1644,6 @@ class NominalResponseModel(PolytomousItemModel):
         return _sum_item_information_matrices(self, theta)
 
 
-# Captured at import so later class-level replacements are detected.
 _AUTHORED_INFORMATION_HOOKS: dict[type[PolytomousItemModel], dict[str, object]] = {
     owner: {name: getattr(owner, name) for name in _INFORMATION_HOOKS}
     for owner in (

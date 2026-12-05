@@ -95,7 +95,6 @@ def test_prepared_likelihood_counts_and_covariances_match_direct_nodes(
     spec, blocked, monkeypatch
 ):
     model, _, pseudo, traits, valid, quadrature, posterior, estimator = _problem(spec)
-    # Explicit masks can suppress a stored decision. Traits can differ by item.
     valid[::3, 0, 0] = False
     traits = (traits + np.arange(model.n_items)[:, None]) % model.n_traits
     for value in (pseudo, traits, valid, quadrature.nodes, posterior):
@@ -227,7 +226,6 @@ def test_node_objective_gradient_matches_node_likelihood(monkeypatch):
         points = theta[:, traits[item, node]]
 
         def reference(params):
-            # Saturated nodes keep the exact likelihood rather than a clip.
             logits = params[0] * (points - params[1])
             return np.sum(
                 correct[item, node] * np.logaddexp(0.0, -logits)

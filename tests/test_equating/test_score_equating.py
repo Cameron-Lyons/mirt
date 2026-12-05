@@ -176,8 +176,6 @@ class TestTrueScoreEndpoints:
 
         result = true_score_equating(old, new)
 
-        # Sum of guessing is 4 on the old form and 5 on the new form, so
-        # scores 0..4 lie on the line from (0, 0) to (4, 5).
         np.testing.assert_allclose(
             result.new_scores[:5], np.arange(5) * 5.0 / 4.0, rtol=1e-12
         )
@@ -218,7 +216,6 @@ class TestTrueScoreEndpoints:
 
         result = true_score_equating(old, new)
 
-        # Old upper limit 8.5 maps to 9; old maximum 10 maps to maximum 10.
         np.testing.assert_allclose(
             result.new_scores[[0, 1, 9, 10]],
             [0.0, 2.0, 9.0 + 1.0 / 3.0, 10.0],

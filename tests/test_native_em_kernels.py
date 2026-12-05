@@ -99,10 +99,6 @@ def _projected_3pl_scores(
 def test_em_iteration_3pl_m_step_reaches_the_bounded_optimum() -> None:
     from mirt.backends.rust.estimation import em_iteration_3pl
 
-    # Generating guessing values of 0.5 and zero put many optima on the guessing
-    # bounds, and the first discrimination lies above its bound. The former
-    # clipped joint Newton step stalled on such items, and projected Newton
-    # without an active band jammed with guessing just inside 0.35.
     rng = np.random.default_rng(39)
     n_items = 8
     n_persons = int(rng.integers(100, 3000))
@@ -233,10 +229,6 @@ def _bounded_reference_em(
 
 
 def test_bootstrap_items_on_a_bound_reach_the_box_optimum() -> None:
-    # Regression (EMCORE-4): clamping each coordinate of the joint Newton step
-    # left items whose difficulty sits on its bound at non-stationary slopes;
-    # on these data item 1 ended at a = 0.1, 1600 log-likelihood units below
-    # the box optimum of the same EM.
     from mirt.backends.rust.estimation import bootstrap_fit_2pl
 
     rng = np.random.default_rng(5)
@@ -264,7 +256,6 @@ def test_bootstrap_items_on_a_bound_reach_the_box_optimum() -> None:
     )
 
     assert expected_b[1] == 6.0 and np.all(b[:, 1] == 6.0)
-    # The replicate slopes scatter around the box optimum (sd 0.016).
     assert abs(a[:, 1].mean() - expected_a[1]) < 0.01
 
 
@@ -277,7 +268,6 @@ def test_bootstrap_replicates_of_neighbouring_seeds_are_unrelated() -> None:
     second, _ = bootstrap_fit_2pl(responses, seed=11, **options)
     repeated, _ = bootstrap_fit_2pl(responses, seed=10, **options)
 
-    # Replicate b used seed + b, so seed 11 replayed seed 10's replicates.
     assert not np.any(np.all(first[1:] == second[:-1], axis=1))
     np.testing.assert_array_equal(first, repeated)
 
@@ -298,8 +288,6 @@ def test_bootstrap_uses_the_given_grid_and_accurate_large_grids() -> None:
     for left, right in zip(default, explicit, strict=True):
         np.testing.assert_array_equal(left, right)
 
-    # The native Gauss-Hermite rule collapsed to two distinct nodes for 199 or
-    # more points; the grid now comes from the package's quadrature.
     large = bootstrap_fit_2pl(responses, n_quadpts=201, **options)
     for coarse, fine in zip(default, large, strict=True):
         np.testing.assert_allclose(fine, coarse, atol=0.02)

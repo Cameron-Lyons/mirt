@@ -21,7 +21,6 @@ pub(crate) enum CoordinatePrior {
     },
 }
 
-/// `coefficient / value`, zero for a zero coefficient, as `priors._ratio`.
 #[inline]
 fn ratio(coefficient: f64, value: f64) -> f64 {
     if coefficient == 0.0 {
@@ -31,7 +30,6 @@ fn ratio(coefficient: f64, value: f64) -> f64 {
     }
 }
 
-/// `coefficient * ln(value)`, zero for a zero coefficient, as `scipy.special.xlogy`.
 #[inline]
 fn coefficient_log(coefficient: f64, value: f64) -> f64 {
     if coefficient == 0.0 {

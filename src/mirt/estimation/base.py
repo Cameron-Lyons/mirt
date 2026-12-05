@@ -28,14 +28,6 @@ _ITEM_PARAMETER_BOUNDS: dict[str, tuple[float, float]] = {
     "upper": (0.5, 1.0),
     "asymmetry": (0.1, 5.0),
 }
-# Boxes of the logistic families (1PL-4PL and slope-intercept MIRT items),
-# whose slopes and intercepts R mirt leaves unbounded. Slopes reach 20 and
-# locations ``|b| = 30``, which covers intercepts ``|a b|`` up to 30 for
-# slopes of one. Multidimensional slopes may be negative, as unrotated
-# exploratory loadings are; their M-steps work on the intercept scale, so a
-# loading can change sign. Unidimensional slopes keep the positive lower
-# bound that linking, DIF and the other consumers of fitted models assume;
-# a reverse-keyed item ends on it and needs recoding.
 _LOGISTIC_SLOPE_LIMIT = 20.0
 _LOGISTIC_LOCATION_LIMIT = 30.0
 
@@ -106,11 +98,8 @@ def _parameter_bounds(model: BaseItemModel, name: str) -> tuple[float, float]:
         component, local = model.parameter_component(name)
         return _parameter_bounds(model.component_models[component], local)
     if isinstance(model, CustomItemModel):
-        # Unbounded coordinates are (-inf, inf), which L-BFGS-B accepts.
         low, high = model.item_type.par_bounds.get(name, (-np.inf, np.inf))
         return (float(low), float(high))
-    # The generic boxes below would let optimizers propose values that a
-    # family's setters reject, such as a negative lower asymptote.
     declared = getattr(type(model), "_parameter_boxes", None) or {}
     if name in declared:
         low, high = declared[name]
@@ -490,15 +479,8 @@ def _reject_parameter_restrictions(model: BaseItemModel, estimator: str) -> None
 
 
 class BaseEstimator(ABC):
-    # Whether the M-step also updates parameters shared by all items, such as
-    # rating-scale thresholds. Itemwise estimators without that step refuse
-    # models whose shared parameters are free rather than leave them unchanged.
     _estimates_shared_parameters: bool = False
-    # Whether the estimator also updates model-level parameters that no item
-    # owns, such as mixing proportions. Itemwise estimators refuse models
-    # whose model-level parameters are free.
     _estimates_global_parameters: bool = False
-    # Whether the estimator honors coordinates fixed by set_free_parameter_masks.
     _holds_fixed_parameters: bool = True
 
     def __init__(
@@ -631,8 +613,6 @@ class BaseEstimator(ABC):
 
         self._reject_unsupported_models(model)
         if isinstance(model, MixedItemModel):
-            # Its parameters are not item-indexed, so itemwise optimization
-            # would silently leave them unchanged.
             raise MirtModelError(
                 f"{type(self).__name__} cannot optimize a MixedItemModel; fit "
                 "it with MixedFormatEMEstimator or fit_mirt(model=[...])",
@@ -643,7 +623,6 @@ class BaseEstimator(ABC):
         if tied and (
             resolved is None or any(resolved.group_of(name, 0) is None for name in tied)
         ):
-            # Itemwise steps would give every item its own value.
             advice = (
                 "or hold it fixed with set_free_parameter_masks"
                 if self._holds_fixed_parameters

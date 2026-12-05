@@ -351,7 +351,6 @@ def _anchor_intercepts(
         raise ValueError(
             "corresponding anchor items must have the same number of categories"
         )
-    # Active intercepts lead each row, so equal counts align the categories.
     return (
         counts,
         target_values[old_indices][target_active[old_indices]],
@@ -465,7 +464,6 @@ def link_mirt(
         target_params, source_params, old_indices, new_indices
     )
     if translation:
-        # Every category intercept of an anchor shares its rotated slopes.
         shift, _, _, _ = linalg.lstsq(
             np.repeat(A_source @ R, counts, axis=0),
             source_intercepts - target_intercepts,
@@ -566,8 +564,6 @@ def oblique_procrustes_rotation(
     atb = source.T @ target
     orthogonal_transform = orthogonal_scale * orthogonal
     if gamma == 1.0:
-        # Normal equations square the condition number and can lose an
-        # identifiable factor when anchor slopes are nearly collinear.
         transform, _, _, _ = linalg.lstsq(source, target, check_finite=False)
     else:
         matrix_scale = max(float(np.trace(ata) / ata.shape[0]), np.finfo(float).tiny)

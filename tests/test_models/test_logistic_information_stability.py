@@ -146,7 +146,6 @@ def test_finite_offset_overflow_is_recovered_before_information(model_class):
     model = model_class(1).set_parameters(
         discrimination=np.array([0.0]), difficulty=np.array([-largest])
     )
-    # A zero slope at an overflowing offset must still describe a flat curve.
     with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
         np.testing.assert_array_equal(model.information([largest]), [[0.0]])
     model.set_parameters(discrimination=np.array([1e-308]))

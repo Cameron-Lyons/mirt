@@ -32,8 +32,6 @@ _PLCI_METHODS = ("profile", "conditional")
 _SCORE_CI_METHODS = ("wald", "likelihood")
 _MIN_DISCRIMINATION = 1e-8
 _MAX_SEARCH_DISTANCE = 100.0
-# EM settings of profile refits. Each refit starts from the nearest profiled
-# solution, so a tight log-likelihood tolerance costs few iterations.
 _PROFILE_REFIT_TOL = 1e-6
 _PROFILE_REFIT_MAX_ITER = 1000
 
@@ -520,10 +518,6 @@ def delta_method(
     contributing = (gradient != 0.0) & (parameter_errors > 0.0)
     if not np.any(contributing):
         return transformed, 0.0
-    # Weight each derivative by its parameter standard error before choosing
-    # a common binary scale. Zero-variance directions cannot hide uncertainty
-    # in other coordinates, and neither variance squares nor intermediate
-    # derivative/error products need to be representable as ordinary floats.
     gradient_mantissa, gradient_exponent = np.frexp(gradient[contributing])
     error_mantissa, error_exponent = np.frexp(parameter_errors[contributing])
     exponents = gradient_exponent + error_exponent
@@ -836,8 +830,6 @@ def _validate_covariance(
     if not np.any(positive):
         return np.empty((size, 0)), errors
 
-    # Coordinate scaling retains small positive variances when another
-    # parameter's variance is hundreds of orders of magnitude larger.
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         correlation = covariance[np.ix_(positive, positive)] / errors[positive, None]
         correlation /= errors[None, positive]
@@ -857,8 +849,6 @@ def _validate_covariance(
             parameter="vcov",
         )
     np.fill_diagonal(correlation, 1.0)
-    # Average only bounded correlation entries, preserving original positive
-    # variances, including subnormal values, without overflowing large inputs.
     correlation = 0.5 * (correlation + correlation.T)
     eigenvalues, eigenvectors = np.linalg.eigh(correlation)
     if float(eigenvalues.min()) < -roundoff * float(np.max(np.abs(eigenvalues))):
@@ -867,8 +857,6 @@ def _validate_covariance(
             parameter="vcov",
             value=float(eigenvalues.min()),
         )
-    # Tolerated negative eigenvalues represent roundoff in a singular PSD
-    # matrix. Clipping them here also prevents spurious negative variances.
     factor = np.zeros((size, eigenvalues.size))
     factor[positive] = eigenvectors * np.sqrt(np.maximum(eigenvalues, 0.0))
     return factor, errors

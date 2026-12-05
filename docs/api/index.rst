@@ -1,7 +1,7 @@
-API Reference
+API reference
 =============
 
-Core Functions
+Core functions
 --------------
 
 .. currentmodule:: mirt
@@ -84,7 +84,7 @@ Models
    CDMResult
    IRTreeModel
 
-Custom Models
+Custom models
 -------------
 
 .. autosummary::
@@ -99,7 +99,7 @@ Custom Models
    CustomGroupModel
    GroupSpec
 
-Network Models
+Network models
 --------------
 
 .. autosummary::

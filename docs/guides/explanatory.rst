@@ -1,11 +1,11 @@
-Explanatory IRT Predictions
+Explanatory IRT predictions
 ===========================
 
 Explanatory IRT combines item features with person covariates. Item features
 explain difficulty, while a latent regression explains the expected ability of
 each respondent.
 
-Model Setup
+Model setup
 -----------
 
 Create the model with one row of item features per item and one column per
@@ -34,7 +34,7 @@ feature:
    model.set_regression_weights(np.array([0.1, 0.5, 0.8]))
    model.set_residual_variance(0.7)
 
-Conditional and Marginal Predictions
+Conditional and marginal predictions
 ------------------------------------
 
 ``probability_given_covariates`` evaluates responses at the latent-regression
@@ -60,7 +60,7 @@ include unexplained ability variation:
 The marginal method uses Gauss-Hermite quadrature and returns one probability
 per respondent and item. Supply ``item_idx`` to evaluate a single item.
 
-Estimating Item Features
+Estimating item features
 ------------------------
 
 ``EMEstimator`` fits the item side of :class:`~mirt.models.LLTM`,
@@ -88,7 +88,7 @@ covariates of ``ExplanatoryIRT``, whose latent regression keeps its values;
 together. Estimators without a shared-parameter step raise
 ``MirtModelError`` for these models.
 
-Joint Response Likelihoods
+Joint response likelihoods
 --------------------------
 
 Use ``marginal_log_likelihood_given_covariates`` to evaluate complete response

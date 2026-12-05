@@ -72,7 +72,6 @@ def prepare_affine_objective(
             logits += params[-1]
         else:
             logits = _affine_logits(points, params[:-1], params[-1])
-        # Saturated nodes below need the logits.
         probability = _logistic_probability(logits.copy(), None, None)
         interior = (probability > epsilon) & (probability < 1.0 - epsilon)
         np.clip(probability, epsilon, 1.0 - epsilon, out=probability)
@@ -80,8 +79,6 @@ def prepare_affine_objective(
         residual = observed * probability - correct
         saturated = np.flatnonzero(~interior)
         if saturated.size:
-            # The clipped objective is flat beyond each probability bound,
-            # which stalls the optimizer on items whose responses lie there.
             residual[saturated] = 0.0
             rows = saturated[np.isfinite(logits[saturated])]
             terms[rows], residual[rows] = logistic_tails(

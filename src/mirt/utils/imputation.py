@@ -496,8 +496,6 @@ def _impute_em(
     observed_responses = np.where(missing_mask, -1, responses)
     if isinstance(model, str):
         try:
-            # EM marginalizes over missing cells, so one fit on the observed
-            # data calibrates the items without contamination by fill-ins.
             model = fit_mirt(
                 observed_responses,
                 model=model,
@@ -868,8 +866,6 @@ def pairwise_available(
     n_available = valid.sum(axis=0, dtype=np.int_)
     joint_available = np.zeros((n_items, n_items), dtype=np.int_)
 
-    # Float64 products use optimized BLAS kernels. Counts in each bounded block
-    # are exact; accumulate as integers to keep totals independent of chunking.
     rows_per_block = max(1, _PAIRWISE_CHUNK_ELEMENTS // n_items)
     for start in range(0, len(valid), rows_per_block):
         block = valid[start : start + rows_per_block].astype(np.float64)

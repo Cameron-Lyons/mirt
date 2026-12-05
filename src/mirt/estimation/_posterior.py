@@ -5,12 +5,7 @@ from numpy.typing import NDArray
 
 from mirt.backends.rust._helpers import mirt_rs, rust_enabled
 
-# Row blocks of at most this many entries, with their scratch copy, stay in
-# cache across the passes over them.
 _MAX_NORMALIZATION_ELEMENTS = 131_072
-# Rows whose joint mass, scaled by the largest prior mass, falls below this
-# are normalized again from their own maximum, so that no term underflows
-# relative to it.
 _MIN_SCALED_TOTAL = 1e-100
 
 
@@ -74,7 +69,6 @@ def normalize_log_posterior(
             scratch, ones = workspace
             work = scratch[: stop - start]
             np.exp(block, out=work)
-            # A matrix-vector product sums the nonnegative rows fastest.
             total = work @ ones
             marginal = shift + (peak + np.log(total))
             redo = np.flatnonzero(~(np.isfinite(total) & (total >= _MIN_SCALED_TOTAL)))

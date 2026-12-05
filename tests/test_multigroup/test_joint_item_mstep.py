@@ -178,7 +178,6 @@ def test_item_update_is_the_joint_expected_likelihood_maximum(model_class, invar
         for group, difficulty in zip(model.group_models, (-0.4, 0.6), strict=True):
             group.set_parameters(difficulty=np.array([difficulty]))
 
-    # Oracle variables: one per shared name, otherwise one per group.
     names = list(model.parameter_names)
     layout = []
     for name in names:
@@ -234,7 +233,6 @@ def test_item_update_is_the_joint_expected_likelihood_maximum(model_class, invar
     np.testing.assert_allclose(fitted, oracle.x, atol=1e-3)
 
     if invariance == "metric":
-        # One coordinate sweep of the previous M-step stops short of the optimum.
         sweep = MultigroupModel(model_class(1), 2)
         sweep.set_shared_parameter("discrimination")
         for group, difficulty in zip(sweep.group_models, (-0.4, 0.6), strict=True):
@@ -252,8 +250,6 @@ def test_item_update_is_the_joint_expected_likelihood_maximum(model_class, invar
     "model_class, seed", [(ThreeParameterLogistic, 3), (FourParameterLogistic, 2)]
 )
 def test_default_item_update_reaches_the_joint_optimum(model_class, seed):
-    # Item losses are large sums: L-BFGS-B's default relative ftol stopped
-    # these flat lower/upper-asymptote solves about 0.03 short of the optimum.
     nodes = np.linspace(-4.0, 4.0, 15)[:, None]
     rng = np.random.default_rng(seed)
     upper = 0.92 if model_class is FourParameterLogistic else 1.0
@@ -312,8 +308,6 @@ def test_default_item_update_reaches_the_joint_optimum(model_class, seed):
 
 
 def test_groups_with_custom_curves_are_not_pooled_into_the_builtin_kernel():
-    # Equal shared parameters used to pool every group's counts into the
-    # built-in kernel, silently ignoring the other group's probability hook.
     from types import MethodType
 
     rng = np.random.default_rng(4)
@@ -348,7 +342,6 @@ def test_groups_with_custom_curves_are_not_pooled_into_the_builtin_kernel():
         bounds=[(0.1, 5.0), (-6.0, 6.0)],
         options={"ftol": 1e-15, "gtol": 1e-10},
     )
-    # The hook sends the item to the per-parameter path; repeat its sweeps.
     estimator = MultigroupEMEstimator(item_optim_ftol=1e-12, item_optim_maxiter=500)
     for _ in range(60):
         estimator._optimize_item(model, 0, responses, posterior, NODES)
@@ -407,7 +400,6 @@ def test_unadministered_item_keeps_its_group_specific_parameters():
     for name in ("difficulty", "guessing"):
         assert second.parameters[name][1] == before[name][1]
         assert first.parameters[name][1] != before[name][1]
-    # The shared slope is estimated from the administering group and kept equal.
     assert (
         second.parameters["discrimination"][1]
         == (first.parameters["discrimination"][1])
@@ -445,7 +437,6 @@ def test_custom_and_restricted_items_use_the_per_parameter_path(monkeypatch):
     )
     assert calls == []
 
-    # Restricted coordinates are constants of the joint polytomous solve.
     restricted_graded = GradedResponseModel(1, 3)
     restricted_graded.set_free_parameter_masks({"discrimination": np.array([False])})
     model = MultigroupModel(restricted_graded, 2)
@@ -475,8 +466,6 @@ def _polytomous_item(rng, shift, n_categories=4, n_persons=400):
 def test_polytomous_item_update_is_the_joint_expected_likelihood_maximum(
     model_class, invariance
 ):
-    # One sweep over parameter names, the previous M-step, stops short of the
-    # joint optimum of an item's expected log-likelihood.
     rng = np.random.default_rng(23)
     data = [_polytomous_item(rng, shift) for shift in (-0.3, 0.5)]
     responses = [block[0] for block in data]
@@ -545,8 +534,6 @@ def test_polytomous_item_update_is_the_joint_expected_likelihood_maximum(
 
 
 def test_graded_thresholds_stay_ordered_when_the_free_optimum_crosses():
-    # Group 1 never uses the middle category, so its free optimum puts the
-    # two inner thresholds in reverse order.
     rng = np.random.default_rng(5)
     data = [_polytomous_item(rng, shift) for shift in (0.0, 0.2)]
     responses = [block[0] for block in data]

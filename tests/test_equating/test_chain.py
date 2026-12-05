@@ -539,7 +539,6 @@ class TestConcurrentLink:
 
         concurrent_link(models, anchor_matrices)
 
-        # One residual evaluation per free form plus two theta probes each.
         assert calls == [1, 3, 3]
         x = np.array([0.1, -0.2, 0.3, 0.05])
         step = 1e-6
@@ -636,7 +635,6 @@ class TestConcurrentLink:
         for scale, shift in zip(
             [1.0, 1.3, 0.8, 1.1], [0.0, 0.4, -0.3, 0.2], strict=True
         ):
-            # Noisy affine copies of one calibration keep the fit well posed.
             form_slopes = slopes / scale * np.exp(rng.normal(0.0, 0.05, n_items))
             form_locations = scale * locations + shift
             form_locations += rng.normal(0.0, 0.05, (n_items, 1))
@@ -719,8 +717,6 @@ class TestConcurrentLink:
             [constants[1] for constants in result[1:]],
         ]
         assert result[0] == (1.0, 0.0)
-        # The tolerance-limited oracle stops slightly above the minimum, up to
-        # about 1e-6 away along its flattest direction.
         assert objective(fitted) <= oracle.fun * (1.0 + 1e-12) + 1e-15
         assert_allclose(fitted, oracle.x, atol=1e-5)
         step = 1e-6
@@ -729,7 +725,6 @@ class TestConcurrentLink:
             / (2.0 * step)
             for unit in np.eye(6)
         ]
-        # Rounding of the criterion value limits stationarity near 1e-9.
         assert_allclose(central_gradient, 0.0, atol=1e-8)
 
     def test_stocking_lord_and_haebara_use_distinct_losses(self, monkeypatch):
@@ -951,7 +946,6 @@ def _noisy_chain(family, seed=7):
                 + rng.normal(0.0, 0.05, (n_items, 1)),
             )
         models.append(model)
-    # The middle form links both neighbours through overlapping anchors.
     pairs = [([0, 1, 2, 3, 4], [0, 1, 2, 3, 4]), ([2, 3, 4, 5, 6], [1, 2, 3, 4, 5])]
     vcovs = []
     for model in models:
@@ -970,7 +964,6 @@ class TestChainStandardErrors:
             ("2PL", "mean_sigma", 1e-6, 0),
             ("2PL", "mean_sigma", 1e-6, 1),
             ("2PL", "mean_sigma", 1e-6, 2),
-            # Relinked curve constants carry Nelder-Mead noise near 1e-8.
             ("GRM", "stocking_lord", 2e-3, 1),
         ],
     )

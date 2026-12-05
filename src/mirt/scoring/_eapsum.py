@@ -31,14 +31,7 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.results.fit_result import FitResult
 
-# Item probabilities are floored before the recursion so every category keeps
-# a finite log probability.
 _PROBABILITY_FLOOR = 1e-300
-# The probability-space recursion can lose only terms below the double
-# underflow threshold (about 1e-308). When every sum score's largest
-# unnormalized log posterior term exceeds this bound, such losses are far
-# below double precision in its posterior; otherwise the score table is
-# recomputed with the log-space recursion.
 _MIN_PROBABILITY_SPACE_LOG_POSTERIOR = -600.0
 
 

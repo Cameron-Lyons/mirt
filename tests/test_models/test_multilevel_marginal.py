@@ -150,7 +150,7 @@ def test_marginal_likelihood_validates_quadrature_count(n_quadpts: object) -> No
     with pytest.raises(ValueError, match="n_quadpts"):
         model.marginal_log_likelihoods(
             np.zeros((2, 2), dtype=int),
-            n_quadpts=n_quadpts,  # type: ignore[arg-type]
+            n_quadpts=n_quadpts,
         )
 
 
@@ -171,5 +171,5 @@ def test_marginal_likelihood_validates_chunk_size(chunk_size: object) -> None:
     with pytest.raises(ValueError, match="chunk_size"):
         model.marginal_log_likelihoods(
             np.zeros((2, 2), dtype=int),
-            chunk_size=chunk_size,  # type: ignore[arg-type]
+            chunk_size=chunk_size,
         )

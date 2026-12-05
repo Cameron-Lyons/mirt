@@ -51,12 +51,6 @@ CASES = {
         15,
     ),
 }
-# A two-factor fit leaves its staggered start and then converges slowly along
-# a weakly identified rotation, so plain EM at tol=1e-6 stops slightly short
-# of the optimum that SQUAREM reaches.
-# Exploratory loadings, which may be negative, are identified only up to a
-# rotation, so the two fixed points can differ along the nearly flat
-# rotational direction (here by 0.025 on a loading of -4.3).
 TOLERANCES = {"2PL-2D": (1e-4, 5e-2)}
 
 
@@ -77,7 +71,6 @@ def _fit(factory, responses, n_quadpts, **options):
 def test_squarem_reaches_the_plain_em_optimum_in_fewer_e_steps(kind):
     factory, simulation, n_quadpts = CASES[kind]
     responses = simdata(n_persons=500, seed=3, **simulation)
-    # Plain EM with precise item optimizers is the reference fixed point.
     plain, plain_fit, _ = _fit(
         factory, responses, n_quadpts, use_rust=False, item_optim_ftol=1e-10
     )
@@ -122,9 +115,7 @@ def test_squarem_3pl_extrapolates_the_fused_native_iteration(monkeypatch):
         lambda: ThreeParameterLogistic(8), responses, 15, accelerate="squarem"
     )
 
-    # Every E-step runs the fused iteration, whose M-step SQUAREM installs.
     assert len(calls) == fit.n_iterations
-    # The 3PL likelihood is flat, so plain EM stops short of the optimum.
     assert fit.converged
     assert fit.n_iterations < plain_fit.n_iterations
     assert fit.log_likelihood >= plain_fit.log_likelihood - 1e-6
@@ -178,7 +169,6 @@ def test_graded_bifactor_intercepts_must_keep_decreasing():
     intercepts = model.parameters["intercepts"]
 
     assert _keeps_threshold_order(model, {"intercepts": intercepts - 0.5})
-    # The padding of the two-category item never enters a curve.
     padded = intercepts.copy()
     padded[0, 1:] = [5.0, 9.0]
     assert _keeps_threshold_order(model, {"intercepts": padded})
@@ -196,9 +186,7 @@ def test_rejected_extrapolations_fall_back_to_the_em_step(monkeypatch, ordered):
 
     def far(start, first, second, alpha, lower, upper):
         if ordered:
-            # Steep slopes with ordered thresholds lower the likelihood.
             return np.where(np.arange(start.size) < 6, upper, second)
-        # Alternating threshold bounds violate the GRM ordering.
         return np.where(np.arange(start.size) % 2, lower, upper)
 
     monkeypatch.setattr(_acceleration, "squarem_point", far)
@@ -214,8 +202,6 @@ def test_rejected_extrapolations_fall_back_to_the_em_step(monkeypatch, ordered):
     model, fit, estimator = _fit(CASES["GRM"][0], responses, 15, accelerate="squarem")
 
     assert fit.converged
-    # Worse ordered points are evaluated, then rejected; disordered points
-    # are refused unevaluated. Neither enters the recorded history.
     assert (min(evaluated[1:]) < evaluated[0]) == ordered
     assert set(estimator.convergence_history) <= set(evaluated)
     assert np.all(np.diff(estimator.convergence_history) >= -1e-8)
@@ -224,7 +210,6 @@ def test_rejected_extrapolations_fall_back_to_the_em_step(monkeypatch, ordered):
         np.testing.assert_allclose(model.parameters[name], values, atol=1e-3)
 
 
-# Caps cover every exit point of the first SQUAREM cycles.
 @pytest.mark.parametrize("max_iter", range(1, 9))
 def test_squarem_counts_e_steps_and_bounds_m_steps(monkeypatch, max_iter):
     responses = simdata(model="2PL", n_items=8, n_persons=300, seed=4)
@@ -256,7 +241,6 @@ def test_squarem_counts_e_steps_and_bounds_m_steps(monkeypatch, max_iter):
     assert calls["m"] == max_iter
     assert fit.n_iterations == calls["e"] > calls["m"]
     assert not estimator._precise_m_steps
-    # Every exit point reports the likelihood of the parameters it returns.
     _, log_marginal = e_step(model, responses)
     assert fit.log_likelihood == pytest.approx(np.sum(log_marginal), rel=1e-12)
     assert estimator.convergence_history[-1] == fit.log_likelihood
@@ -286,7 +270,6 @@ def test_estimated_latent_densities_fall_back_to_plain_em(density):
         model, result = fit("squarem")
     assert result.n_iterations == plain_fit.n_iterations
     assert result.converged == plain_fit.converged
-    # Independent optimizer runs can differ in the last bits of float reductions.
     roundoff = 32 * np.finfo(np.float64).eps
     np.testing.assert_allclose(
         result.log_likelihood, plain_fit.log_likelihood, rtol=roundoff, atol=roundoff
@@ -349,7 +332,6 @@ def test_step_length_solves_a_linear_contraction():
     alpha = squarem_step_length(start, first, second, step_max=100.0)
     lower, upper = np.full(3, -6.0), np.full(3, 6.0)
 
-    # One SqS3 step is exact when every coordinate contracts at one rate.
     assert alpha == pytest.approx(5.0)
     np.testing.assert_allclose(
         squarem_point(start, first, second, alpha, lower, upper), fixed_point
@@ -362,7 +344,6 @@ def test_step_length_solves_a_linear_contraction():
         squarem_point(start, first, second, alpha, lower, np.full(3, 1.0)),
         [0.5, -1.0, 1.0],
     )
-    # Without curvature between the EM steps there is nothing to extrapolate.
     assert squarem_step_length(start, first, 2 * first - start, 100.0) == 1.0
 
 
@@ -387,7 +368,6 @@ def test_free_item_parameters_pack_only_free_coordinates():
     )
     np.testing.assert_allclose(parameters.get(model), vector + 0.25)
 
-    # Reversing thresholds is refused and leaves the model unchanged.
     reversed_vector = parameters.get(model)
     reversed_vector[2:] = reversed_vector[2:][::-1]
     current = model.parameters

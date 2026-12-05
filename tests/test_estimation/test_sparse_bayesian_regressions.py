@@ -491,8 +491,6 @@ def noise_item_fit() -> tuple[
 
 
 def test_items_without_loadings_keep_their_intercepts(noise_item_fit) -> None:
-    # The 2PL difficulty form cannot hold an intercept when the loadings sum
-    # to zero, so the fitted model predicted 0.5 for these items.
     responses, _, result = noise_item_fit
 
     assert_allclose(result.sparse_loadings[10:], 0.0, atol=0.0)
@@ -505,8 +503,6 @@ def test_items_without_loadings_keep_their_intercepts(noise_item_fit) -> None:
 
 
 def test_log_likelihood_is_the_marginal_likelihood(noise_item_fit) -> None:
-    # The conditional log-likelihood at the variational means exceeded the
-    # marginal likelihood by hundreds and made BIC favor extra dimensions.
     responses, estimator, result = noise_item_fit
     quadrature = GaussHermiteQuadrature(n_points=41, n_dimensions=2)
     logits = quadrature.nodes @ result.sparse_loadings.T + result.intercepts

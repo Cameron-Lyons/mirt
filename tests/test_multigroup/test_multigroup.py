@@ -326,8 +326,6 @@ def _far_group_data(seed=4, n_persons=300, n_items=20):
 
 
 def test_default_grid_recovers_a_distant_group_like_a_fine_grid():
-    # A fixed 21-node standard-normal Gauss-Hermite grid left the focal
-    # group about three effective nodes and biased its mean by 0.26 here.
     data, groups = _far_group_data()
     default = fit_multigroup(data, groups, invariance="scalar")
     fine = fit_multigroup(data, groups, invariance="scalar", n_quadpts=121)
@@ -392,12 +390,10 @@ def test_item_not_administered_to_a_group_has_no_group_parameters_there():
         metric = fit_multigroup(data, groups, invariance="metric")
     scalar = fit_multigroup(data, groups, invariance="scalar")
 
-    # Group B's slope and difficulty of the omitted item are unidentified.
     assert configural.n_parameters == 2 * 12 - 2
     assert metric.n_parameters == 6 + 12 - 1 + 1
     assert configural.n_parameters - metric.n_parameters == 4
     assert scalar.n_parameters == 12 + 2
-    # coef() reports the unestimated group-specific parameters as NaN.
     rows = configural._coefficient_rows(1, include_standard_errors=False)
     assert np.isnan(rows[5]["discrimination"])
     assert np.isnan(rows[5]["difficulty"])
@@ -418,7 +414,6 @@ def test_unused_category_with_group_specific_thresholds_is_rejected():
     for level in ("configural", "metric"):
         with pytest.raises(MirtValidationError, match="never uses categories"):
             fit_multigroup(data, groups, model="GRM", invariance=level, max_iter=5)
-    # Shared thresholds remain identified through the other group.
     result = fit_multigroup(data, groups, model="GRM", invariance="scalar", max_iter=5)
     assert result.n_parameters == 4 * 3 + 2
 
@@ -441,7 +436,6 @@ def test_fit_multigroup_accepts_exploratory_factors_and_model_syntax():
     options = {"n_quadpts": 9, "max_iter": 150}
 
     exploratory = fit_multigroup(data, groups, n_factors=2, **options)
-    # Two slopes and a difficulty per item and group, less one rotation each.
     assert exploratory.model.n_factors == 2
     assert exploratory.n_parameters == 2 * 24 - 2
     assert exploratory.latent_distributions[0].cov[0, 1] == 0.0
@@ -477,7 +471,6 @@ def test_fit_multigroup_rejects_unsupported_model_syntax():
 
 @pytest.mark.parametrize("kind", ["nan", "none"])
 def test_rows_with_missing_group_labels_are_dropped_with_a_warning(kind):
-    # NaN labels used to form an empty group and None labels broke sorting.
     data, groups = _two_group_2pl(n_persons=80)
     dropped = [0, 3, 150]
     if kind == "nan":
@@ -531,7 +524,6 @@ def test_group_density_beyond_the_rectangular_grid_warns():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         _warn_outside_grid(model, density, (-6.0, 6.0))
-    # N(4.5, 1) puts 6.7% of its mass above the grid's upper node at 6.
     density.set_group_distribution(2, mean=np.array([4.5]), cov=np.array([[1.0]]))
     with pytest.warns(
         UserWarning, match="'Group_2' has 6.68% .* outside the quadrature"
@@ -549,9 +541,6 @@ def test_rectangular_grid_grows_to_cover_a_distant_group():
     density.set_group_distribution(1, mean=np.array([2.5]), cov=np.array([[0.36]]))
     assert _covering_grid(grid, density, 122) is None
 
-    # R's fixed [-6, 6] grid truncates N(4.5, 1), whose estimate then shrinks
-    # (to 3.99 and SD 0.75 instead of 4.72 and 0.99 for one simulated focal
-    # group); the grid gains whole 0.2 steps up to the mean + 6 SDs.
     density.set_group_distribution(1, mean=np.array([4.5]), cov=np.array([[1.0]]))
     wider = _covering_grid(grid, density, 122)
     assert wider.limits == pytest.approx((-6.0, 10.6))
@@ -595,7 +584,6 @@ def test_squarem_reaches_the_plain_em_maximum_with_fewer_e_steps():
         histories[accelerate] = np.array(estimator.convergence_history)
     plain, squarem = fits["none"], fits["squarem"]
 
-    # Plain EM needed 628 iterations, past the default max_iter of 500.
     assert plain.converged and plain.n_iterations > 500
     assert squarem.converged and squarem.n_iterations < plain.n_iterations / 4
     assert squarem.log_likelihood >= plain.log_likelihood - 1e-4
@@ -625,8 +613,6 @@ def test_squarem_keeps_ordered_means_and_follows_a_growing_grid():
     means = [distribution.mean[0] for distribution in ordered.latent_distributions]
     assert ordered.converged and np.all(np.diff(means) >= 0.0)
 
-    # A focal group 3.5 SDs up makes the grid grow during the fit, which
-    # restarts the extrapolation cycle; plain EM needs 781 iterations.
     rng = np.random.default_rng(9)
     slopes = rng.uniform(1.2, 2.0, 24)
     difficulty = np.linspace(-1.5, 5.0, 24)
@@ -686,9 +672,6 @@ def _r_reference_data():
     return data, np.array(["A"] * 800 + ["B"] * 800)
 
 
-# R: multipleGroup(dat, 1, grp, invariance=..., SE=TRUE, SE.type="Oakes",
-# TOL=1e-6) and coef(fit, printSE=TRUE, IRTpars=TRUE): (group, item) ->
-# (a, SE(a), b, SE(b)), and the focal (MEAN_1, SE, COV_11, SE).
 _R_STANDARD_ERRORS = {
     "configural": (
         {
@@ -826,8 +809,6 @@ def test_standard_errors_equal_the_inverse_marginal_hessian():
     expected = _numerical_standard_errors(result, estimator, graded)
     np.testing.assert_allclose(np.sqrt(np.diag(result.vcov)), expected, rtol=2e-3)
 
-    # Two correlated factors: the reference correlation and the focal
-    # covariance entries are estimated too.
     base = TwoParameterLogistic(n_items=6, n_factors=2)
     pattern = np.zeros((6, 2), dtype=bool)
     pattern[:3, 0] = pattern[3:, 1] = True

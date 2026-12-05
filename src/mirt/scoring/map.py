@@ -123,9 +123,6 @@ class MAPScorer:
             type(self) is MAPScorer
             and per_pattern_hook not in vars(self)
             and supports_row_batched_scoring(model)
-            # Newton search is local. Built-in multidimensional models have
-            # log-concave likelihoods, so their posterior mode is unique;
-            # noncompensatory and custom curves can be multimodal.
             and (n_factors == 1 or uses_builtin_model_hooks(model, likelihood=True))
         ):
 

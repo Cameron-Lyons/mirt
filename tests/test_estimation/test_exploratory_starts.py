@@ -42,7 +42,6 @@ def test_default_starts_stagger_exploratory_slopes():
     _initialize_free_parameters(nominal)
     slopes = nominal.parameters["slopes"]
     free = nominal.free_parameter_masks["slopes"]
-    # Fixed reference-category slopes keep their values.
     np.testing.assert_array_equal(slopes[~free], 0.0)
     assert not np.allclose(slopes[..., 0], slopes[..., 1])
 
@@ -69,7 +68,6 @@ def test_exploratory_fit_leaves_the_equal_slope_saddle(monkeypatch):
         for accelerate in ("none", "squarem")
     ]
     _equal_slope_starts(monkeypatch)
-    # Precise SQUAREM M-steps keep equal starting slopes equal.
     saddle = mirt.fit_mirt(responses, accelerate="squarem", **options)
     saddle_slopes = saddle.model.parameters["discrimination"]
     np.testing.assert_allclose(saddle_slopes[:, 0], saddle_slopes[:, 1], atol=1e-4)

@@ -51,7 +51,7 @@ factor, the diagonal element ``I_kk(theta)`` of the Fisher information matrix
 (``a_k^2 P Q`` for a compensatory 2PL item), as R's ``testinfo(mod, Theta,
 degrees = ...)`` with the angle pointing along that factor. The standard error
 is ``1 / sqrt(I_kk)``, the error of that factor when the others are known.
-Note that :func:`mirt.testinfo` and :func:`mirt.iteminfo` return the trace of
+:func:`mirt.testinfo` and :func:`mirt.iteminfo` return the trace of
 the information matrix, summed over all factors, for multidimensional models
 by default; their ``degrees`` argument gives these per-factor curves (see
 :doc:`information`).

@@ -83,9 +83,9 @@ def test_item_spec_infers_parameters_and_copies_metadata() -> None:
     "factory",
     [
         lambda: ItemTypeSpec("", logistic),
-        lambda: ItemTypeSpec("x", None),  # type: ignore[arg-type]
-        lambda: ItemTypeSpec("x", logistic, info_function=1),  # type: ignore[arg-type]
-        lambda: ItemTypeSpec("x", logistic, gradient_function=1),  # type: ignore[arg-type]
+        lambda: ItemTypeSpec("x", None),
+        lambda: ItemTypeSpec("x", logistic, info_function=1),
+        lambda: ItemTypeSpec("x", logistic, gradient_function=1),
         lambda: ItemTypeSpec("x", logistic, n_categories=1),
         lambda: ItemTypeSpec("x", logistic, par_names=["a", "a"]),
         lambda: ItemTypeSpec("x", logistic, par_names=[""]),
@@ -217,8 +217,6 @@ def partial_credit(theta: np.ndarray, a: float, b1: float, b2: float) -> np.ndar
 
 
 def test_polytomous_counts_are_per_item_and_em_fits_custom_items() -> None:
-    # Regression: n_categories was a scalar, so EM's category counts raised
-    # "IndexError: index 2 is out of bounds for axis 0 with size 2".
     spec = create_item_type(
         "PartialCredit",
         partial_credit,
@@ -252,7 +250,6 @@ def test_polytomous_counts_are_per_item_and_em_fits_custom_items() -> None:
 def test_custom_models_simulate_from_their_probabilities(
     logistic_spec: ItemTypeSpec, ordinal_spec: ItemTypeSpec, polytomous: bool
 ) -> None:
-    # Regression: CustomItemModel had no simulate() and simdata rejected it.
     spec = ordinal_spec if polytomous else logistic_spec
     model = CustomItemModel(3, spec)
     if polytomous:
@@ -521,10 +518,10 @@ def test_group_defaults_sampling_and_copy() -> None:
     "factory",
     [
         lambda: GroupSpec("", n_factors=1),
-        lambda: GroupSpec("x", mean_function=1),  # type: ignore[arg-type]
-        lambda: GroupSpec("x", cov_function=1),  # type: ignore[arg-type]
+        lambda: GroupSpec("x", mean_function=1),
+        lambda: GroupSpec("x", cov_function=1),
         lambda: GroupSpec("x", n_factors=0),
-        lambda: CustomGroupModel("x"),  # type: ignore[arg-type]
+        lambda: CustomGroupModel("x"),
     ],
 )
 def test_invalid_group_specs_fail_early(factory: Callable[[], object]) -> None:

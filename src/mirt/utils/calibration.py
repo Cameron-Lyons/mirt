@@ -463,7 +463,6 @@ def fixed_calib(
             parameter="anchor_model",
         )
 
-    # The calibration model holds the anchor columns first, then the new ones.
     calibration_responses = responses_int[:, anchor_items + new_items]
     n_anchor, n_new = len(anchor_items), len(new_items)
     template = TwoParameterLogistic(n_items=n_anchor + n_new).set_parameters(
@@ -486,7 +485,6 @@ def fixed_calib(
     parameters = calibration.model.parameters
     new_disc = np.clip(parameters["discrimination"][n_anchor:], *disc_bounds)
     new_diff = np.clip(parameters["difficulty"][n_anchor:], *diff_bounds)
-    # Scores and likelihood use the estimator's standard-normal grid.
     quadrature = estimator._quadrature
     assert quadrature is not None
     theta_est, log_likelihood = _fixed_calib_scores(
@@ -605,7 +603,6 @@ def _anchor_parameter_values(
     for name, values in current.items():
         item_indexed = model._item_indexed(name)
         if name not in supplied:
-            # Omission is safe only where no anchor coordinate is free.
             if np.any(masks[name][anchor_items] if item_indexed else masks[name]):
                 raise MirtValidationError(
                     f"anchor_parameters must provide {name}",
@@ -818,8 +815,6 @@ def _calibrate_fixed_items(
             parameter="model",
         )
     calibration_model.set_free_parameter_masks(masks)
-    # Fitted models keep their values as EM starting values, so the anchor
-    # coordinates are never reinitialized.
     calibration_model._is_fitted = True
 
     density = GaussianDensity(

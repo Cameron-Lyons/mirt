@@ -840,7 +840,6 @@ class TestGrowthMixtureVarianceEstimation:
 
         for source, expected in ((one_class, 1), (two_classes, 2)):
             observations, _ = source.simulate(600, time_values, seed=3)
-            # Start every fit from the default variances, not the truth.
             fits = {
                 k: GrowthMixtureModel(n_classes=k).fit(observations, time_values)
                 for k in (1, 2, 3)
@@ -872,7 +871,6 @@ class TestGrowthMixtureVarianceEstimation:
         observations[:, 0] = np.where(
             np.isnan(observations).all(axis=1), 0.1, observations[:, 0]
         )
-        # The coefficient update is unchanged and uses the starting variances.
         fixed = GrowthMixtureModel(**start, estimate_variances=False)
         fixed.fit_em(observations, time_values, max_iter=1)
         model = GrowthMixtureModel(**start)

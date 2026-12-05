@@ -187,8 +187,6 @@ def test_conditional_diagnostics_release_estimates_as_replications_finish(
     def capture(theta):
         live_counts.append(sum(reference() is not None for reference in estimates))
         result = original(theta)
-        # Track a distinct estimate array without retaining the result itself.
-        # CAT's scalar and MCAT's vector follow the same diagnostic contract.
         estimate = np.array(result.theta, dtype=np.float64, copy=True)
         estimates.append(weakref.ref(estimate))
         return SimpleNamespace(

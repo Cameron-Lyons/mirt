@@ -7,9 +7,6 @@ use rayon::prelude::*;
 
 use crate::utils::{EPSILON, sigmoid};
 
-/// Bounded Brent minimization, using the public scorer's existing tolerances.
-/// The parabolic steps also preserve its search behavior for non-concave
-/// three/four-parameter likelihoods where a pure golden search can disagree.
 fn bounded_minimum(f: impl Fn(f64) -> f64, mut lower: f64, mut upper: f64) -> f64 {
     let golden = (3.0 - 5.0_f64.sqrt()) / 2.0;
     let mut x = lower + golden * (upper - lower);
@@ -177,8 +174,6 @@ pub fn compute_optimized_scores<'py>(
             }
         }
         if map || information <= 0.0 {
-            // A step near eps^(1/4) balances the truncation and rounding
-            // errors of the second difference.
             let step = 1e-4;
             information = (objective(theta + step) - 2.0 * objective(theta)
                 + objective(theta - step))

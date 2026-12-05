@@ -235,7 +235,7 @@ def test_scalar_forecast_validates_inputs(
     with pytest.raises(ValueError, match=match):
         model.forecast_from_priors(
             prior_mastery,
-            n_steps,  # type: ignore[arg-type]
+            n_steps,
         )
 
 

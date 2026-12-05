@@ -44,12 +44,9 @@ _ITEMFIT_TARGET_CHUNK_ELEMENTS = 262_144
 _ITEMFIT_STATISTICS: tuple[str, ...] = get_args(ItemFitStatistic)
 _MEAN_SQUARE_STATISTICS = frozenset({"infit", "outfit", "z_infit", "z_outfit"})
 _STANDARDIZED_STATISTICS = frozenset({"z_infit", "z_outfit"})
-# Standardized statistics whose normal reference assumes known abilities.
 _ABILITY_REFERENCED_STATISTICS = _STANDARDIZED_STATISTICS | {"Zh"}
 _BINNED_STATISTICS = ("X2", "G2", "PV_Q1")
 _DEFAULT_THETA_GROUPS = 10
-# Default S-X2 Gauss-Hermite points per factor for one or two factors. More
-# factors take the dimension-aware rule of the diagnostics, which is smaller.
 _SX2_QUADPTS = 41
 
 
@@ -552,7 +549,6 @@ def _free_coordinate_counts(model: BaseItemModel, statistic: str) -> NDArray[np.
     from mirt.models.mixed_format import MixedItemModel
 
     if isinstance(model, MixedItemModel):
-        # Component arrays are indexed by each component's own items.
         for component, items in model.components:
             result[items] = _free_coordinate_counts(component, statistic)
         return result
@@ -676,7 +672,6 @@ def _antidiagonal_sums(matrices: NDArray[np.float64]) -> NDArray[np.float64]:
     rows, columns = matrices.shape[-2:]
     padded = np.zeros((*matrices.shape[:-2], rows, rows + columns - 1))
     row_stride, column_stride = padded.strides[-2:]
-    # Shift row a right by a places; the shifted cells never overlap.
     sheared = np.lib.stride_tricks.as_strided(
         padded,
         shape=matrices.shape,
@@ -746,8 +741,6 @@ def _conditional_category_probabilities(
     n_items = len(categories)
     joint = [np.zeros((n_scores, int(count))) for count in categories]
     marginal = np.zeros(n_scores)
-    # Suffix distributions hold about n_items * n_scores / 2 values per node.
-    # Larger node blocks keep the matrix products efficient on long forms.
     block_rows = max(1, _SX2_TARGET_CHUNK_ELEMENTS // (n_items * n_scores))
     for start in range(0, len(nodes), block_rows):
         stop = min(start + block_rows, len(nodes))
@@ -866,15 +859,9 @@ def _sx2_from_tables(
     minimum: float,
 ) -> tuple[float, float, float]:
     """Apply ordered pooling and count remaining independent category contrasts."""
-    # A pooled row's expected total equals its integer person count only up to
-    # rounding, so relax the threshold slightly; otherwise a one-person row at
-    # min_expected=1 is "sparse" or not depending on summation order.
     minimum *= 1.0 - _SPARSE_RELATIVE_TOLERANCE
     n_categories = observed.shape[1]
     n_scores = observed.shape[0]
-    # Perfect and zero total scores are deterministic and supply no item-fit
-    # information. For ordinal items, pool remaining structurally incomplete
-    # tail rows into the nearest full-category score row (Kang and Chen, 2008).
     observed = observed[1:-1].copy()
     expected = expected[1:-1].copy()
     if n_categories > 2 and len(observed):
@@ -899,11 +886,9 @@ def _sx2_from_tables(
     sparse_rows = np.zeros(len(expected), dtype=bool)
     if n_categories > 2 and minimum > 0 and len(expected):
         sparse_rows = np.min(expected, axis=1) < minimum
-    # Rows without sparse categories need no pooling and reduce together.
     statistic, contrasts, impossible, sparse_remaining = _chi_square_terms(
         observed[~sparse_rows], expected[~sparse_rows], minimum
     )
-    # Sparse rows pool a few cells each, which plain Python handles fastest.
     for observed_row, expected_row in zip(
         observed[sparse_rows].tolist(), expected[sparse_rows].tolist(), strict=True
     ):

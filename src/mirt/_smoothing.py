@@ -60,8 +60,6 @@ def smooth_response_curves(
             responses if np.max(responses) <= 1.0 else np.square(responses)
         )
 
-    # Squared weights require earlier recentering than means alone. This bound
-    # ensures at least one contributing squared weight remains representable.
     tiny = np.finfo(np.float64).tiny
     minimum_mass = np.sqrt(tiny) * samples.size if calculate_se else tiny
     grid_batch_size = max(1, max_elements // samples.size)
@@ -100,7 +98,6 @@ def smooth_response_curves(
             np.divide(second_moment, mass, out=second_moment, where=mass > 0.0)
             second_moment -= np.square(block_curves)
             np.maximum(second_moment, 0.0, out=second_moment)
-            # Divide successively to avoid squaring very small masses.
             np.divide(squared_mass, mass, out=squared_mass, where=mass > minimum_mass)
             np.divide(squared_mass, mass, out=squared_mass, where=mass > minimum_mass)
             second_moment *= squared_mass
@@ -165,8 +162,6 @@ def _stable_gaussian_weights(
             initial=-np.inf,
         )
     ordinary = np.isfinite(column_maximum)
-    # Remove the common distance before adding person weights; a large common
-    # distance can otherwise round away even substantial weight differences.
     np.subtract(log_weights, column_maximum, out=log_weights, where=ordinary)
     if log_sample_weight is not None:
         log_weights += log_sample_weight[:, None]
@@ -226,8 +221,6 @@ def _extreme_gaussian_log_weights(
         )
 
     log_penalty = log_squared_gap - np.log(2.0) - 2.0 * np.log(bandwidth)
-    # Infinite penalties correctly give zero mass. Capping them would make
-    # observations at arbitrarily different distances contribute equally.
     with np.errstate(over="ignore"):
         penalty = np.exp(log_penalty)
     return -penalty + log_sample_weight[:, None]

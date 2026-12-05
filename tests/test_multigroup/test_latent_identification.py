@@ -46,8 +46,6 @@ def test_configural_affine_likelihood_redundancy_requires_standardized_densities
         discrimination=original.discrimination / scale,
         difficulty=scale * original.difficulty + location,
     )
-    # The item parameters and latent population moments all change materially,
-    # while every marginal response-pattern probability stays exactly the same.
     assert_allclose(
         pattern_masses(original, 0.4, 1.2),
         pattern_masses(shifted, scale * 0.4 + location, scale * 1.2),
@@ -68,8 +66,6 @@ def test_metric_shared_slopes_leave_the_latent_mean_unidentified():
     )
     shifted = original.copy()
     shifted.set_parameters(difficulty=original.difficulty + 0.9)
-    # Translation preserves all shared discriminations and the entire marginal
-    # response law, so metric invariance cannot identify a freely varying mean.
     assert_allclose(shifted.discrimination, original.discrimination)
     assert_allclose(
         pattern_masses(original, -0.2, 1.3),
@@ -85,9 +81,6 @@ def test_metric_shared_slopes_leave_the_latent_mean_unidentified():
 def test_fixed_scale_and_location_anchor_eliminates_affine_null_directions():
     model = MultigroupModel(TwoParameterLogistic(4), 3)
     model.fix_item_parameters({"discrimination": {0: 1.4}, "difficulty": {0: -0.6}})
-    # At the identity transform, a' = a/c and b' = c*b+d. Holding both
-    # anchor values fixed gives a full-rank Jacobian in (c,d); fixing only
-    # the difficulty leaves a one-dimensional affine equivalence class.
     assert np.linalg.matrix_rank(np.array([[-1.4, 0.0], [-0.6, 1.0]])) == 2
     assert np.linalg.matrix_rank(np.array([[-0.6, 1.0]])) == 1
     assert infer_latent_identification(
@@ -132,7 +125,6 @@ def test_partial_invariance_uses_remaining_anchor_families():
             "scalar", free_discrimination=[0, 1, 2, 3], free_intercepts=[0, 1, 2, 3]
         ),
     )[1] == (False, False)
-    # A scale anchor and location anchor need not be the same physical item.
     assert infer_latent_identification(
         model,
         InvarianceSpec(
@@ -175,8 +167,6 @@ def test_user_fixed_masks_and_registered_rows_are_external_anchors():
     assert infer_latent_identification(
         MultigroupModel(base, 2), InvarianceSpec("configural")
     )[1] == (True, True)
-    # A zero slope makes an item independent of theta; fixing its thresholds
-    # does not create a latent origin or scale.
     base.set_parameters(discrimination=np.array([1.0, 0.0, 1.0]))
     assert infer_latent_identification(
         MultigroupModel(base, 2), InvarianceSpec("configural")
@@ -189,8 +179,6 @@ def test_known_flat_item_does_not_identify_location_despite_shared_difficulty():
     base.set_free_parameter_masks({"discrimination": np.array([False, True, True])})
     shifted = base.copy()
     shifted.set_parameters(difficulty=np.array([0.0, 0.7, 0.7]))
-    # Keeping the purported item-0 anchor fixed while translating every
-    # informative item's difficulty and the population preserves the full law.
     assert_allclose(
         pattern_masses(base, 0.0, 1.0), pattern_masses(shifted, 0.7, 1.0), rtol=1e-14
     )
@@ -240,9 +228,6 @@ def test_shared_location_anchor_must_load_in_reference_and_focal_groups():
     focal = model.get_group_model(2)
     focal.set_parameters(discrimination=np.array([0.0, 1.0, 1.0]))
     focal.set_free_parameter_masks({"discrimination": np.array([False, True, True])})
-    # Slopes of item 0 are free by group; its difficulty is the sole location
-    # anchor. It identifies group 0 relative to reference group1, but cannot
-    # identify the mean of the zero-loading group2.
     spec = InvarianceSpec("scalar", free_discrimination=[0], free_intercepts=[1, 2])
     assert infer_latent_identification(model, spec, reference_group=1) == (
         (True, True),
@@ -281,7 +266,6 @@ def test_configural_end_to_end_matches_sum_of_separate_standardized_model_likeli
     fit = MultigroupEMEstimator(n_quadpts=21, max_iter=150, tol=1e-6).fit(
         MultigroupModel(OneParameterLogistic(5), 2), data, "configural"
     )
-    # The multigroup 1PL holds the slopes at one on 21 Gauss-Hermite nodes.
     separate = [
         fit_mirt(
             group,
@@ -351,7 +335,6 @@ def test_free_means_and_variances_fix_or_free_latent_moments_independently():
         (None, False): 17,
         (False, False): 16,
     }
-    # The mean difference is tested by the nested fit without free means.
     assert fits[None, None].log_likelihood > fits[False, None].log_likelihood + 5
     assert fits[False, None].log_likelihood > fits[False, False].log_likelihood
     table = fits[False, None].latent_pars()

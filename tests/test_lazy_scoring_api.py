@@ -230,8 +230,6 @@ def test_submodule_import_fallback_and_unknown_attribute_error() -> None:
 
 
 def test_eapsum_name_stays_the_function_after_implementation_imports() -> None:
-    # The implementation module used to be ``mirt.scoring.eapsum``; importing
-    # it first replaced the public ``eapsum`` function with the submodule.
     result = _run_probe(
         """
         import json

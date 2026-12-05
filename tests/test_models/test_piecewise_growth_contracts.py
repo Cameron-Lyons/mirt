@@ -143,7 +143,7 @@ def test_compute_theta_rejects_nonfinite_person_parameters() -> None:
 @pytest.mark.parametrize("n_pieces", [0, -1, 1.5, True])
 def test_constructor_rejects_invalid_piece_count(n_pieces: object) -> None:
     with pytest.raises(ValueError, match="positive integer"):
-        PiecewiseGrowthModel(n_pieces=n_pieces)  # type: ignore[arg-type]
+        PiecewiseGrowthModel(n_pieces=n_pieces)
 
 
 @pytest.mark.parametrize(
@@ -165,7 +165,7 @@ def test_constructor_rejects_invalid_parameters(
     n_pieces: int, kwargs: dict[str, object], message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        PiecewiseGrowthModel(n_pieces=n_pieces, **kwargs)  # type: ignore[arg-type]
+        PiecewiseGrowthModel(n_pieces=n_pieces, **kwargs)
 
 
 def test_constructor_detaches_parameter_arrays() -> None:
@@ -193,4 +193,4 @@ def test_simulate_rejects_invalid_person_count(n_persons: object) -> None:
     model = PiecewiseGrowthModel(n_pieces=1)
 
     with pytest.raises(ValueError, match="positive integer"):
-        model.simulate(n_persons, np.array([0.0]))  # type: ignore[arg-type]
+        model.simulate(n_persons, np.array([0.0]))

@@ -169,8 +169,6 @@ def generate_plausible_values(
 
     from mirt.scoring._common import validate_scoring_responses
 
-    # validate_responses also rejects empty matrices; the scoring validator
-    # adds each item's category range.
     responses = validate_scoring_responses(
         model,
         validate_responses(
@@ -284,15 +282,10 @@ def _generate_pv_posterior(
     weights = quad.weights
     person_specific = prior is not None and prior.person_specific
     if prior is not None:
-        # Affine Gauss-Hermite nodes integrate N(mean, cov) with unchanged
-        # weights, keeping the prior's resolution wherever it lies.
         nodes = nodes @ prior.cholesky.T
         if not person_specific:
             nodes += prior.mean
 
-    # Generate draws before batching likelihood work so the seeded stream is
-    # independent of chunk_size. Quadrature nodes already represent posterior
-    # uncertainty; adding noise would inflate its variance.
     uniforms = rng.random((n_plausible, n_persons)).T
     pvs = np.empty((n_persons, n_factors, n_plausible), dtype=np.float64)
 

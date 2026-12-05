@@ -46,8 +46,6 @@ class TestM2:
         centered = compute_m2(model, responses, theta=np.zeros(4))
         high_ability = compute_m2(model, responses, theta=np.full(4, 2.0))
 
-        # With fixed zero abilities the nuisance tangent contains only the
-        # three item means. The remaining three pair associations are tested.
         assert centered["M2"] == pytest.approx(4.0)
         assert high_ability["M2"] > centered["M2"]
 
@@ -342,8 +340,6 @@ class TestCholeskyWhitening:
         statistic, degrees = modelfit._projected_chi_square(
             supported, covariance, jacobian
         )
-        # Weight the residual with the pseudoinverse after projecting out the
-        # tangent direction within the four-dimensional covariance support.
         coefficients = np.linalg.lstsq(loadings, supported, rcond=None)[0]
         tangent = np.linalg.lstsq(loadings, jacobian[:, 0], rcond=None)[0]
         tangent /= np.linalg.norm(tangent)
@@ -372,9 +368,6 @@ class TestCholeskyWhitening:
 
 
 def test_m2_of_a_1pl_fit_counts_the_common_slope_once_as_r_rasch():
-    # R mirt 1.48 on these data: M2(mirt(x, 1, "Rasch")) gives M2 = 44.986
-    # on 44 df, RMSEA = 0.00387 and SRMSR = 0.02296. The estimated common
-    # slope is one parameter, as R's latent variance is.
     from mirt import fit_mirt
 
     rng = np.random.default_rng(2024)

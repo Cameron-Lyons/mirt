@@ -6,15 +6,10 @@ ModelType = DichotomousModelType | PolytomousModelType
 
 CDMModelType = Literal["DINA", "DINO", "GDINA", "ACDM", "LLM", "RRUM"]
 
-# ``model_name`` values of advanced item-model classes. No fitting function
-# accepts these names: construct the class (for example
-# ``mirt.models.GeneralizedGradedUnfolding``) and fit it with an estimator.
 AdvancedModelType = Literal[
     "Testlet", "MixtureIRT", "ZI-2PL", "ZI-3PL", "GGUM", "IdealPoint", "HCM"
 ]
 
-# Every model name that a name-based fitting function accepts: the item
-# families of ``fit_mirt(model=...)`` and the models of ``fit_cdm(model=...)``.
 AllModelType = (
     Literal["1PL", "2PL", "3PL", "4PL", "GRM", "GPCM", "PCM", "NRM"] | CDMModelType
 )

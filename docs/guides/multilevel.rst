@@ -1,4 +1,4 @@
-Multilevel Models
+Multilevel models
 =================
 
 Hierarchical IRT models attach a normal ability distribution to each stored

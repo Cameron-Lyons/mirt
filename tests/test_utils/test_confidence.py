@@ -38,10 +38,6 @@ def response_matrix():
     return np.tile(np.array([[1, 1], [1, 0], [0, 1], [0, 0]]), (8, 1))
 
 
-# The responses of mirt.simdata(model="2PL", n_persons=500, n_items=10,
-# seed=11) with the native backend, on which the R references below were
-# computed, as row-major packed bits. Without the native backend, simdata
-# draws other responses for the same seed.
 _PLCI_RESPONSES = (
     "AvqxveiqkofgLXLQj7yqKp+3KatKwwalBqLAA3mpAA6JBTwCJyjPKQJJJi2bO6vzQYv0k66s"
     "CQCQIEhDaqiMaWpMhjptEdzDtAIrMASwZEL0gJbMs5bSuvhvSoi37/4Acl18ogALtKOqf9Ag"
@@ -68,10 +64,6 @@ def plci_fit():
 
 class TestParameterIntervals:
     def test_default_interval_matches_r_profile_likelihood(self, plci_fit):
-        # Regression: the default held the other item parameters at their
-        # estimates, giving (0.839, 1.296) for item 1, about 40% narrower
-        # than R. Reference: R mirt 1.48, PLCI.mirt(mirt(y, 1, "2PL",
-        # TOL = 1e-6), parnum = c(1, 13)) on the same responses.
         responses, fit = plci_fit
         for item, expected in ((0, (0.7101, 1.4655)), (3, (0.5221, 1.1246))):
             interval = PLCI(fit, responses, item)
@@ -330,8 +322,6 @@ class TestDeltaMethod:
     def test_linear_standard_error_scales_with_covariance(
         self, scale, analytic_gradient
     ):
-        # Independent factor oracle: C = L L', so Var(3X - 2Y) is
-        # ||L' [3, -2]||² = ||[2, -4]||² = 20.
         covariance = scale * np.array([[1.0, 0.5], [0.5, 4.25]])
         gradient = np.array([3.0, -2.0])
         transformed, standard_error = delta_method(
@@ -391,9 +381,6 @@ class TestDeltaMethod:
             lambda values: values[0] - values[1],
             gradient_func=lambda _values: [1.0, -1.0],
         )
-        # A fused BLAS multiply/subtract can leave a roundoff residual even
-        # when the two factor rows are equal. Bound it in standard-error units
-        # so neither small nor large covariance scales hide a real error.
         np.testing.assert_allclose(
             standard_error / np.sqrt(scale),
             0.0,
@@ -463,8 +450,6 @@ class TestDeltaMethod:
     def test_parameter_scales_do_not_erase_small_positive_variance(
         self, gradient, expected_error
     ):
-        # After changing units, the covariance is [[1, .5], [.5, 1]].
-        # The scaled contrast therefore has variance 1 + 1 - 2*.5 = 1.
         covariance = np.array([[1e250, 0.5], [0.5, 1e-250]])
         _, standard_error = delta_method(
             [0.0, 0.0],

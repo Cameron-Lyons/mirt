@@ -30,8 +30,6 @@ def _observed_item_groups(
     n_categories: NDArray[np.int_],
 ) -> Iterator[tuple[int, NDArray[np.intp], NDArray[np.int_]]]:
     """Yield observed items grouped by their shared category count."""
-    # ``NaN`` compares false, so a column with NaN-coded missing responses
-    # keeps its observed entries.
     observed_items = np.any(responses >= 0, axis=0)
     for n_cat_value in np.unique(n_categories):
         n_cat = int(n_cat_value)

@@ -1,4 +1,4 @@
-HTML Reports
+HTML reports
 ============
 
 The reporting API produces standalone HTML documents with embedded styling. Report

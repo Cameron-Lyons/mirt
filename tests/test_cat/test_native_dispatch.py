@@ -188,7 +188,6 @@ def test_custom_model_probability_controls_actual_simulation_and_diagnostics(
     )
     if operation == "batch":
         result = engine.run_batch_simulation([0.75], use_rust=True)[0]
-        # Constant item probabilities carry no information about ability.
         assert_allclose(result.theta, 0.0, atol=1e-14)
         assert_allclose(result.standard_error, 1.0, atol=1e-14)
     else:
@@ -206,7 +205,6 @@ def test_custom_model_probability_controls_actual_simulation_and_diagnostics(
     "n_quadpts", [1, 4, True, 5.0, np.float64(21), np.array(21), None]
 )
 def test_invalid_eap_controls_are_rejected_at_construction(n_quadpts):
-    # These used to fall back silently to a proportion-correct estimate.
     with pytest.raises(ValueError, match="n_quadpts must be an integer"):
         CATEngine(_model(), n_quadpts=n_quadpts, min_items=2, max_items=2)
 

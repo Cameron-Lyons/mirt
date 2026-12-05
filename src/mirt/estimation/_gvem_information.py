@@ -58,8 +58,6 @@ def gvem_standard_errors(
 
         slope_sum = abs(float(np.sum(a[item])))
         if weight_sum > 0.0 and slope_sum > 0.0:
-            # Taking the square root before multiplying avoids squaring very
-            # large or very small loadings just to undo it in the standard error.
             se_b[item] = (1.0 / np.sqrt(weight_sum)) / slope_sum
 
     se_a = np.full_like(information_a, np.nan)

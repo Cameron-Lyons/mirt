@@ -33,9 +33,6 @@ def _continuous_posterior_moments(likelihood):
 
 def _assert_sample_moments(draws, likelihood):
     mean, variance, fourth_moment = _continuous_posterior_moments(likelihood)
-    # Six Monte Carlo standard errors distinguish sampler error from sampling
-    # variation. References use adaptive integration rather than model scoring
-    # or the quadrature grid sampled by the implementation.
     assert np.mean(draws) == pytest.approx(
         mean, abs=6.0 * np.sqrt(variance / draws.size)
     )
@@ -1082,9 +1079,6 @@ class TestPopulationPrior:
             prior_cov=[[1.44]],
         )
 
-        # Plausible values reproduce the generating population; the sampling
-        # error of the realized abilities' mean and variance is far smaller
-        # than these tolerances.
         mean_error = 4.0 * 1.2 / np.sqrt(theta.size)
         variance_error = 4.0 * 1.44 * np.sqrt(2.0 / theta.size)
         assert conditioned.mean() == pytest.approx(theta.mean(), abs=mean_error)
@@ -1162,8 +1156,6 @@ class TestPopulationPrior:
         conditioned = slope_on_covariate(0.8 * covariate[:, None], [[0.36]])
         unconditioned = slope_on_covariate()
 
-        # Conditioning on the covariate removes the attenuation that a common
-        # standard normal prior imposes on the latent regression slope.
         assert conditioned == pytest.approx(0.8, abs=0.04)
         assert unconditioned < 0.75
 
@@ -1275,8 +1267,6 @@ def test_default_posterior_grid_reproduces_narrow_posteriors():
     draws = generate_plausible_values(model, responses, n_plausible=200, seed=1)
 
     ratio = draws[:, 0, :].var(axis=1, ddof=1) / posterior.standard_error**2
-    # With 200 draws a ratio has Monte Carlo SD of about 0.1. The former
-    # 21-node default gave a 10-90% range of 0.15-2.31 here.
     p10, p50, p90 = np.percentile(ratio, [10, 50, 90])
     assert p10 > 0.7 and p90 < 1.35 and abs(p50 - 1.0) < 0.06
     np.testing.assert_array_equal(

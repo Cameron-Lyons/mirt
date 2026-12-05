@@ -55,11 +55,8 @@ def _reference_optimum(
 @pytest.mark.parametrize(
     "free",
     [
-        # Chain F1-F2-F3 with free variances: no closed form.
         np.array([[1, 1, 0], [1, 1, 1], [0, 1, 1]], dtype=bool),
-        # Unit-variance correlation matrix with every pair free.
         np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]], dtype=bool),
-        # One fixed variance, one zero correlation.
         np.array([[0, 1, 0], [1, 1, 1], [0, 1, 1]], dtype=bool),
     ],
 )
@@ -182,9 +179,6 @@ def _fit(responses, pattern, density, tol, priors):
 
 @pytest.mark.parametrize("priors", [None, {"slopes": LogNormalPrior(0.0, 0.2)}])
 def test_correlation_em_ascends_and_converges(priors) -> None:
-    # Regression: rescaling the slopes after each M-step (parameter-expanded
-    # EM) cycled without converging under quadrature, and with slope priors
-    # it moved away from the posterior mode.
     responses, pattern = _simulate_cfa(seed=1, n_persons=600)
     density = FactorCovarianceDensity(2)
 

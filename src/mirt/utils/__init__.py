@@ -160,9 +160,6 @@ class _UtilityModule(ModuleType):
     """Keep function exports when Python attaches same-named submodules."""
 
     def __setattr__(self, name: str, value: Any) -> None:
-        # Importing residuals for Q3 (or importing the submodule directly)
-        # attaches the module to this package. Preserve its public function
-        # while leaving the genuine submodule available through sys.modules.
         if isinstance(value, ModuleType) and _LAZY_IMPORTS.get(name) == value.__name__:
             value = getattr(value, name, value)
         super().__setattr__(name, value)

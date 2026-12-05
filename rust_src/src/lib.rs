@@ -1,12 +1,12 @@
-//! High-performance Rust backend for MIRT (Multidimensional Item Response Theory).
+//! Rust backend for MIRT (Multidimensional Item Response Theory).
 //!
-//! This crate provides optimized implementations of IRT algorithms including:
+//! This crate implements native parallel IRT routines:
 //! - Log-likelihood computations for dichotomous and polytomous IRT models
 //! - E-step and M-step algorithms for EM estimation
-//! - Response simulation for various IRT models
+//! - Response simulation for IRT models
 //! - Parameter estimation (MHRM, bootstrap EM, fused 3PL EM iterations)
 //! - Diagnostic statistics (pointwise 2PL log-likelihood, alpha if item deleted)
-//! - Person scoring (optimized MAP/ML scoring)
+//! - Person scoring (MAP and ML scoring)
 //! - CAT (Computerized Adaptive Testing) simulation
 //! - Observed-score distributions by the Lord-Wingersky recursion
 

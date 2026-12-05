@@ -194,7 +194,6 @@ def test_seeded_recovery_with_four_specific_factors() -> None:
 
     result = bfactor(responses, labels)
 
-    # The product grid would need 21**5 = 4,084,101 nodes per person.
     assert result.model.n_factors == 5
     assert result.converged
     assert result.se_method == "oakes"
@@ -212,8 +211,6 @@ def test_relabelled_specific_factors_fit_identically() -> None:
     relabelled = np.array([7, 3, 7, 3, 12, 12, 7, 3])
     _, responses = _simulate(2, 350, contiguous, missing=0.05)
 
-    # Two-item specific factors converge slowly, so a fixed iteration count
-    # keeps the comparison fast.
     def fit(labels):
         return BifactorEMEstimator(n_quadpts=9, max_iter=40, tol=1e-12).fit(
             BifactorModel(8, labels), responses
@@ -283,8 +280,6 @@ def test_observed_information_matches_product_grid_louis() -> None:
     terms, block, _, frequencies = _reduced_terms(model, responses, 7)
     reference = _product_louis(model, responses, 7)
 
-    # Repeated patterns are compressed, so the reduced terms use frequencies.
-    # The product-grid reference differences item curves numerically.
     assert frequencies is not None
     for mine, theirs in (
         (terms.information, reference.information),
@@ -349,7 +344,6 @@ def test_standard_errors_invert_the_exact_information(method: str) -> None:
     }[method]
 
     assert result.se_method == ("oakes" if method == "auto" else method)
-    # The product-grid reference differences item curves numerically.
     scale = np.abs(expected).max()
     np.testing.assert_allclose(result.vcov, expected, rtol=0.0, atol=1e-4 * scale)
     errors = np.concatenate(
@@ -396,8 +390,6 @@ def test_m_step_matches_bounded_item_maximization() -> None:
     rng = np.random.default_rng(8)
     observed = rng.uniform(1.0, 20.0, (5, grid.design.shape[0]))
     correct = observed * rng.uniform(0.05, 0.95, observed.shape)
-    # The last item is answered correctly everywhere, so its optimum lies
-    # on the intercept bound.
     correct[-1] = observed[-1]
     fixed = np.array([False, True, False, False, False])
     model.set_free_parameter_masks({"general_loadings": ~fixed})
@@ -521,7 +513,6 @@ def test_em_warns_before_building_a_large_product_grid(monkeypatch) -> None:
     graded = GradedBifactorModel(8, np.arange(8) % 4, n_categories=3)
     with pytest.warns(RuntimeWarning, match=r"4,084,101 nodes.*mirt\.bfactor"):
         em_module._warn_large_grid(graded, 21, 4)
-    # 21 ** 15 wraps to a negative value in 64-bit NumPy integer arithmetic.
     with (
         pytest.warns(RuntimeWarning, match=r"68,122,318,582,951,682,301 nodes"),
         pytest.raises(Stop),
@@ -557,7 +548,6 @@ def test_testlet_errors_match_the_product_grid_information(kind) -> None:
     )
 
     membership = [0, 0, 0, 1, 1, 1, -1]
-    # Both testlet variances lie well inside their box for this sample.
     responses = _testlet_responses(1, 500, membership)
 
     def build():
@@ -574,8 +564,6 @@ def test_testlet_errors_match_the_product_grid_information(kind) -> None:
         build(), responses
     )
     model = build().set_parameters(**reduced.model.parameters)
-    # SQUAREM keeps EM on the product grid, whose errors difference the
-    # marginal likelihood of the same Gauss-Hermite rule.
     product = EMEstimator(
         n_quadpts=7,
         max_iter=1,

@@ -13,8 +13,6 @@ if TYPE_CHECKING:
 
     from mirt.results.fit_result import FitResult
 
-# Mean-square bands: values outside MISFIT are flagged "Misfit", values outside
-# CHECK but inside MISFIT are flagged "Check".
 _MEAN_SQUARE_CHECK = (0.8, 1.2)
 _MEAN_SQUARE_MISFIT = (0.7, 1.3)
 

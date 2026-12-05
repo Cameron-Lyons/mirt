@@ -75,8 +75,6 @@ def test_mcem_refreshes_existing_draw_after_last_m_step(monkeypatch):
     normalizer = logsumexp(log_likes, axis=1, keepdims=True)
     expected_ll = float(np.sum(normalizer.ravel() - np.log(estimator.n_samples)))
 
-    # The history keeps the estimate on the refreshed draw; the result reports
-    # the marginal log-likelihood on EM's grid at the final parameters.
     assert estimator.convergence_history[-1] == pytest.approx(expected_ll)
     assert result.log_likelihood == pytest.approx(
         _grid_log_likelihood(model, responses)
@@ -120,8 +118,6 @@ def test_stochastic_em_reuses_sampled_data_weights(monkeypatch):
     initial = model.copy()
     result = estimator.fit(model, responses)
 
-    # Stochastic EM records the estimate of each E-step, before its M-step,
-    # and reports the marginal log-likelihood at the final parameters.
     assert estimator.convergence_history == pytest.approx(
         [estimator._estimate_marginal_ll(initial, responses, samples, weights)]
     )

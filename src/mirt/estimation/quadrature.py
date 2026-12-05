@@ -30,18 +30,10 @@ from mirt.exceptions import MirtValidationError
 QuadratureRule: TypeAlias = Literal["auto", "rectangular", "gauss-hermite"]
 QUADRATURE_RULES: tuple[str, ...] = ("auto", "rectangular", "gauss-hermite")
 
-# Default EM points per latent dimension by number of factors, as R mirt's
-# ``select_quadpts``. Six factors keep the smallest count.
 _DEFAULT_QUADPTS_BY_FACTORS = {1: 61, 2: 31, 3: 15, 4: 9, 5: 7}
 _MIN_DEFAULT_QUADPTS = 5
-# Default grids may have at most this many nodes (R mirt's ``MAXQUAD``).
 MAX_DEFAULT_GRID_NODES = 20_000
-# Under ``"auto"``, grids with at least this many points per dimension are
-# rectangular. Gauss-Hermite nodes are spaced about pi / sqrt(n) apart near
-# the mode, against 12 / (n - 1) for the rectangular grid, so the
-# rectangular grid is the finer one from about 15 points on.
 _RECTANGULAR_MIN_POINTS = 15
-# Bounds of the rectangular grid in every dimension (R mirt's ``theta_lim``).
 RECTANGULAR_LIMITS = (-6.0, 6.0)
 
 

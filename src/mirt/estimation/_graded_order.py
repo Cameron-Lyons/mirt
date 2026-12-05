@@ -18,9 +18,6 @@ from mirt.exceptions import MirtValidationError
 if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
 
-# Smallest gap kept between adjacent movable graded thresholds. It keeps
-# roundoff and numerical derivative probes from creating negative category
-# probabilities; the native graded M-step uses the same gap.
 THRESHOLD_GAP = 1e-6
 
 
@@ -76,7 +73,6 @@ class GradedOrder:
             ordered values.
         """
         if self.sign < 0:
-            # Project the negated intercepts, which are increasing thresholds.
             flip = np.ones(len(params))
             flip[self.positions[self.positions >= 0]] = -1.0
             thresholds = GradedOrder(
@@ -112,7 +108,6 @@ class GradedOrder:
             if end + 1 < n_thresholds:
                 high = min(high, float(self.values[end + 1]) - THRESHOLD_GAP)
             offsets = THRESHOLD_GAP * np.arange(len(index))
-            # Beyond roundoff, no ordered values fit between the bounds.
             if high - offsets[-1] < low - THRESHOLD_GAP * 1e-6:
                 raise MirtValidationError(
                     f"fixed thresholds of GRM item {self.item} leave no room for "
@@ -123,8 +118,6 @@ class GradedOrder:
             levels = np.clip(
                 _pool_adjacent_violators(raw[index] - offsets), low, ceiling
             )
-            # Count down from a clipped ceiling so that the last threshold
-            # lands exactly on its bound.
             x[index] = np.where(
                 levels == ceiling, high - offsets[::-1], levels + offsets
             )
@@ -227,7 +220,6 @@ def graded_order(
         lower.append(THRESHOLD_GAP - fixed_difference)
     if not rows:
         return None
-    # Rows act on the thresholds, which are orientation times the coordinates.
     constraint = LinearConstraint(
         orientation * np.asarray(rows), np.asarray(lower), np.inf
     )

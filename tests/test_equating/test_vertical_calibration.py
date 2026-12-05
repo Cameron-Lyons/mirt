@@ -45,7 +45,6 @@ def _grade_fixture(n_persons=600, seed=1934):
         probability = expit(slopes[columns] * (theta[:, None] - locations[columns]))
         responses = (rng.random(probability.shape) < probability).astype(int)
         model = TwoParameterLogistic(len(columns))
-        # Separate grade calibrations standardize each population to N(0, 1).
         model.set_parameters(
             discrimination=sd * slopes[columns],
             difficulty=(locations[columns] - mean) / sd,
@@ -118,8 +117,6 @@ def _binary_eap_oracle(model, responses, mean, variance, n_quadpts):
     return expected_theta, np.sqrt(expected_variance)
 
 
-# Calibration defaults: 61 rectangular EM points, and EAP scores on the
-# default 49-point grid.
 _DEFAULT_EM_QUADPTS = 61
 _DEFAULT_EAP_QUADPTS = 49
 
@@ -762,9 +759,6 @@ def _weakly_anchored_grades(seed=31, n_persons=600):
 def test_floating_anchor_scale_converges_within_default_iterations(
     enforce_monotonicity,
 ):
-    # Grade means drift slowly along a flat likelihood ridge: plain EM needed
-    # 628 iterations, so the default max_iter=500 raised RuntimeError, and the
-    # ordered density update failed on an SLSQP line search at the start.
     result = vertical_scale(
         _weakly_anchored_grades(),
         method="floating_anchor",

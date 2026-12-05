@@ -135,7 +135,7 @@ def test_item_probabilities_are_evaluated_once_per_model_state() -> None:
         evaluated.append(item_idx)
         return original(theta, item_idx)
 
-    model.probability = counted  # type: ignore[method-assign]
+    model.probability = counted
     scorer = EAPSumScorer(n_quadpts=21)
 
     scorer.score(model, responses)
@@ -152,8 +152,6 @@ def test_item_probabilities_are_evaluated_once_per_model_state() -> None:
 def test_extreme_sum_scores_fall_back_to_log_space(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Very hard, very discriminating items make high sum scores so unlikely
-    # that probability-space terms underflow at every quadrature node.
     model = ThreeParameterLogistic(n_items=100)
     model.set_parameters(
         discrimination=np.full(100, 3.0),
@@ -171,7 +169,6 @@ def test_extreme_sum_scores_fall_back_to_log_space(
     )
     assert np.any(np.all(np.isneginf(probability_space), axis=1))
     log_space = eapsum_module._log_space_sum_score_distribution(tables, len(points))
-    # Without a prior, the conditional table alone triggers the fallback.
     assert_array_equal(
         scorer._compute_sum_score_distribution(model, points, 100, tuple(range(100))),
         log_space,

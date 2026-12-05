@@ -252,9 +252,6 @@ def _load_lsat6() -> dict[str, Any]:
         dtype=np.int_,
     )
 
-    # Bock & Lieberman (1970) LSAT Section 6 pattern counts (1000 examinees),
-    # as distributed with R's ltm and mirt packages. Patterns 01010 and 01100
-    # were not observed.
     frequencies = np.array(
         [3, 6, 2, 11, 1, 1, 3, 4, 1, 8, 0, 16, 0, 3, 2, 15]
         + [10, 29, 14, 81, 3, 28, 15, 80, 16, 56, 21, 173, 11, 61, 28, 298]
@@ -316,8 +313,6 @@ def _load_lsat7() -> dict[str, Any]:
         dtype=np.int_,
     )
 
-    # Bock & Lieberman (1970) LSAT Section 7 pattern counts (1000 examinees),
-    # as distributed with R's ltm and mirt packages.
     frequencies = np.array(
         [12, 19, 1, 7, 3, 19, 3, 17, 10, 5, 3, 7, 7, 23, 8, 28]
         + [7, 39, 11, 34, 14, 51, 15, 90, 6, 25, 7, 35, 18, 136, 32, 308]

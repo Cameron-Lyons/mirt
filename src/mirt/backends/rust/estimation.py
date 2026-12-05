@@ -520,7 +520,6 @@ def em_iteration_3pl(
     return None
 
 
-# Columns of a native prior table row: family code and two parameters.
 _PRIOR_CODES = {"NormalPrior": 1.0, "LogNormalPrior": 2.0, "BetaPrior": 3.0}
 _3PL_PARAMETERS = ("discrimination", "difficulty", "guessing")
 

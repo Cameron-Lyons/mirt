@@ -265,8 +265,6 @@ class SympsonHetter(ExposureControl):
         self._eligibility_counts: Counter[int] = Counter()
         self._opportunity_counts: Counter[int] = Counter()
         self._n_examinees = 0
-        # After reset_counts, the session open at that moment (or the next
-        # one) is counted when it records its first selection.
         self._uncounted_session = False
 
     @property

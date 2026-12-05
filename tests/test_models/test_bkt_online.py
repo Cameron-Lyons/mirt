@@ -255,6 +255,6 @@ def test_online_batch_validates_inputs(
     with pytest.raises(ValueError, match=match):
         model.online_step_batch(
             responses,
-            skills,  # type: ignore[arg-type]
-            prior_mastery=prior_mastery,  # type: ignore[arg-type]
+            skills,
+            prior_mastery=prior_mastery,
         )

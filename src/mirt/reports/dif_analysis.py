@@ -82,8 +82,6 @@ class DIFAnalysisReport(HTMLReport):
         super().__init__(title)
         from mirt.utils.data import _missing_coded_responses
 
-        # Nullable DataFrame columns (pd.NA) read as missing codes, as in
-        # compute_dif, instead of an object array.
         data_array = np.asarray(_missing_coded_responses(data))
         groups_array = np.asarray(groups)
         if data_array.ndim != 2 or 0 in data_array.shape:
@@ -211,7 +209,6 @@ class DIFAnalysisReport(HTMLReport):
         ets_effect = self.dif_results.get("ets_effect")
         headers = ["Item", "Statistic", "p-value", "Effect Size", "Class"]
         if ets_effect is not None:
-            # The MH D-DIF or SMD/SD behind the class (see the guide below).
             headers.insert(4, "ETS Effect")
         rows: list[list[str]] = []
 

@@ -11,7 +11,7 @@ Requirements
 Install from PyPI
 -----------------
 
-The easiest way to install MIRT is via pip:
+Install MIRT with pip:
 
 .. code-block:: bash
 
@@ -19,7 +19,7 @@ The easiest way to install MIRT is via pip:
 
 This will install pre-built wheels for most platforms (Linux, macOS, Windows).
 
-Install from Source
+Install from source
 -------------------
 
 To install from source, you'll need the Rust toolchain:
@@ -39,7 +39,7 @@ To install from source, you'll need the Rust toolchain:
 
       pip install -e .
 
-Optional Dependencies
+Optional dependencies
 ---------------------
 
 For pandas DataFrame support:

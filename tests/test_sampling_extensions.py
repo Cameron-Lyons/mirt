@@ -526,7 +526,6 @@ def test_draw_parameters_samples_asymptotes_from_their_uncertainty():
         difficulty=np.array([-0.5, 0.2, 0.9]),
         guessing=np.array([0.0, 0.2, 0.15]),
     )
-    # The first guessing coordinate sits on its lower bound.
     variances = np.array([0.04, 0.05, 0.03, 0.02, 0.03, 0.04, np.nan, 0.004, 0.009])
     covariance = np.diag(variances)
     covariance[6, :] = covariance[:, 6] = np.nan
@@ -552,8 +551,6 @@ def test_draw_parameters_samples_asymptotes_from_their_uncertainty():
 
 
 def test_explicit_vcov_holds_all_nan_rows_like_a_fit_result():
-    # Regression: draw_parameters(model, vcov=result.vcov) rejected the NaN
-    # rows that mark parameters on an optimizer bound.
     model = ThreeParameterLogistic(3).set_parameters(
         discrimination=np.array([1.0, 1.4, 0.8]),
         difficulty=np.array([-0.5, 0.2, 0.9]),
@@ -578,8 +575,6 @@ def test_explicit_vcov_holds_all_nan_rows_like_a_fit_result():
 def test_fit_result_draws_require_stored_item_parameters():
     from mirt.models.explanatory import LLTM
 
-    # Regression: an LLTM derives difficulty from its feature weights, and
-    # drawing from its fit result raised a bare KeyError.
     features = np.column_stack([np.ones(4), np.linspace(-1.0, 1.0, 4)])
     result = FitResult(LLTM(4, features), -1.0, 1, True, {}, 0.0, 0.0)
     with pytest.raises(MirtValidationError, match="stored discrimination and diff"):
@@ -604,8 +599,6 @@ def _numpy_simdata(**options):
 
 @pytest.mark.parametrize("family", ["GRM", "GPCM", "NRM"])
 def test_draw_parameters_supports_polytomous_fits(family):
-    # Regression: draw_parameters raised for every model without a stored
-    # discrimination and difficulty, unlike R's draw_parameters.
     from mirt.estimation.base import _parameter_bounds
 
     data = _numpy_simdata(
@@ -623,8 +616,6 @@ def test_draw_parameters_supports_polytomous_fits(family):
         draws = samples.parameters[name]
         errors = result.standard_errors[name]
         free = errors > 0.0
-        # Draws are redrawn inside the estimation boxes, which shifts those of
-        # an estimate near a box end; these estimates lie well inside theirs.
         lower, upper = _parameter_bounds(result.model, name)
         margin = np.minimum(values - lower, upper - values)[free] / errors[free]
         assert np.all(margin > 4.0)
@@ -659,8 +650,6 @@ def test_graded_draws_are_redrawn_until_thresholds_are_ordered():
 
     thresholds = samples.parameters["thresholds"][:, 0]
     assert np.all(thresholds[:, 1] > thresholds[:, 0])
-    # About half of the joint normal draws are disordered and redrawn, so
-    # the gap follows its N(0.1, 0.5) distribution truncated at zero.
     from scipy import stats
 
     gap = thresholds[:, 1] - thresholds[:, 0]

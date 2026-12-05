@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from itertools import combinations
-from typing import Literal
+from typing import Literal, overload
 
 import numpy as np
 from numpy.typing import NDArray
@@ -26,12 +26,7 @@ from mirt.utils.numeric import logsumexp
 
 _LONGITUDINAL_MAX_PROBABILITY_VALUES = 1_000_000
 _GROWTH_MIXTURE_MAX_RANDOM_VALUES = 1_000_000
-# Layouts shared by this many learners always get their own compiled call.
 _BKT_NATIVE_LAYOUT_MIN_LEARNERS = 32
-# Relative costs of the two person-specific BKT smoothing paths, in units of
-# one vectorized NumPy sweep step over a single trial: a compiled call per
-# layout costs about two steps, and every learner-trial costs about 1/400 of a
-# step more in the NumPy sweep than in the compiled kernel.
 _BKT_NATIVE_CALL_COST = 2.0
 _BKT_SWEEP_LEARNER_COST = 1.0 / 400.0
 BKTSkillCriterion = Literal[
@@ -226,7 +221,7 @@ class BKTPredictiveResult:
 
     Trial arrays have shape ``(n_trials,)``. Final skill arrays have shape
     ``(n_skills,)``. Predicted mastery conditions only on earlier
-    opportunities for the assigned skill, while updated mastery additionally
+    opportunities for the assigned skill, while updated mastery also
     conditions on the current response. Missing responses have zero log
     likelihood and ``numpy.nan`` residuals.
     """
@@ -1810,13 +1805,11 @@ class BKTModel:
         """
         n_persons, n_trials = responses.shape
         shared = skill_assignments.ndim == 1
-        # Trial-major arrays keep every per-trial row contiguous.
         trial_skills = (
             skill_assignments[:, None]
             if shared
             else np.ascontiguousarray(skill_assignments.T)
         )
-        # Emission tables are indexed by (skill, response + 1).
         response_columns = np.ascontiguousarray(responses.T) + 1
         no_response = np.ones(self.n_skills)
         assert self.p_guess is not None and self.p_slip is not None
@@ -1829,7 +1822,6 @@ class BKTModel:
         learn = self.p_learn[trial_skills]
         forget = self.p_forget[trial_skills]
 
-        # Each (skill, learner) chain keeps its pending state in these arrays.
         states = np.empty((2, self.n_skills, n_persons), dtype=np.float64)
         states[0] = (1.0 - self.p_init)[:, None]
         states[1] = self.p_init[:, None]
@@ -1890,8 +1882,6 @@ class BKTModel:
             posterior[0, trial] *= beta_unlearned
             posterior[1, trial] *= beta_learned
             if transition_out is not None:
-                # Each message to the previous opportunity sums over this
-                # trial's state, so its parts give the transition posteriors.
                 learned_part = learn[trial] * weighted_learned
                 unlearned_part = forget[trial] * weighted_unlearned
                 kept_unlearned = (1.0 - learn[trial]) * weighted_unlearned
@@ -2074,7 +2064,6 @@ class BKTModel:
 
         layout_ids, counts = _layout_groups(skill_assignments)
         small = counts < _BKT_NATIVE_LAYOUT_MIN_LEARNERS
-        # A compiled call per small layout against one sweep step per trial.
         per_layout = np.count_nonzero(small) * _BKT_NATIVE_CALL_COST <= n_trials * (
             1.0 + counts[small].sum() * _BKT_SWEEP_LEARNER_COST
         )
@@ -3377,9 +3366,6 @@ class PiecewiseGrowthModel:
             raise ValueError("at least two distinct observed time points are required")
         occasion_values = values[:, present]
         occasion_means = np.nansum(occasion_values, axis=0) / counts
-        # The design depends only on time, so the person-level SSE splits into
-        # the fixed spread around each occasion mean plus the count-weighted
-        # SSE of the occasion means.
         within = float(np.nansum((occasion_values - occasion_means) ** 2))
         n_values = float(np.sum(counts))
         grand_mean = float(counts @ occasion_means) / n_values
@@ -4322,16 +4308,35 @@ class GrowthMixtureModel:
         """
         if not isinstance(include_residual, (bool, np.bool_)):
             raise TypeError("include_residual must be a boolean")
-        predictions, prediction_variances = self._trajectory_prediction_moments(
+        return self._trajectory_prediction_moments(
             observations,
             time_values,
             prediction_times,
             include_residual=bool(include_residual),
             compute_variance=True,
         )
-        if prediction_variances is None:  # pragma: no cover - internal invariant
-            raise RuntimeError("trajectory prediction variance was not computed")
-        return predictions, prediction_variances
+
+    @overload
+    def _trajectory_prediction_moments(
+        self,
+        observations: NDArray[np.float64],
+        time_values: NDArray[np.float64],
+        prediction_times: NDArray[np.float64] | None,
+        *,
+        include_residual: bool,
+        compute_variance: Literal[False],
+    ) -> tuple[NDArray[np.float64], None]: ...
+
+    @overload
+    def _trajectory_prediction_moments(
+        self,
+        observations: NDArray[np.float64],
+        time_values: NDArray[np.float64],
+        prediction_times: NDArray[np.float64] | None,
+        *,
+        include_residual: bool,
+        compute_variance: Literal[True],
+    ) -> tuple[NDArray[np.float64], NDArray[np.float64]]: ...
 
     def _trajectory_prediction_moments(
         self,
@@ -4628,15 +4633,11 @@ class GrowthMixtureModel:
         observed_values = (
             observations if complete_data else observations[observation_mask]
         )
-        # Keeps the residual variance positive if trajectories fit exactly.
         residual_floor = 1e-10 * max(float(np.var(observed_values)), 1.0)
 
         def gls_terms(
             covariance: _MaskedGrowthCovariance,
         ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-            # Each person's GLS terms X_i^T Sigma_i^{-1} X_i and
-            # X_i^T Sigma_i^{-1} y_i change only with the variance components,
-            # so the M-step reduces to posterior-weighted sums.
             grams = np.stack(
                 [
                     covariance.solve(covariance.masked(column)) @ design

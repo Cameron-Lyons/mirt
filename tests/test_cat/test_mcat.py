@@ -792,7 +792,6 @@ class TestMCATEngineConfiguration:
         )
         actual = engine.run_simulation(np.zeros(2), answers)
 
-        # A lower-case name used to leave theta at the prior mean.
         assert engine.scoring_method == "EAP"
         assert_allclose(actual.theta_history, expected.theta_history)
 
@@ -860,7 +859,6 @@ class TestMCATEngineScoringPrior:
         state = engine.administer_item(1)
 
         mean, covariance = self._reference(model, [item], [1], self.SIGMA)
-        # Scoring used to ignore the correlation: covariance [[1, 0], [0, .645]].
         assert_allclose(state.theta, mean, atol=1e-12)
         assert_allclose(state.covariance, covariance, atol=1e-12)
         assert abs(state.covariance[0, 1]) > 0.4

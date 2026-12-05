@@ -65,7 +65,7 @@ def test_pointwise_numpy_fallback_matches_reference(aggregation: str) -> None:
         mirt.set_backend("numpy")
         actual = backend.compute_pointwise_loglik_2pl(
             *inputs,
-            aggregation=aggregation,  # type: ignore[arg-type]
+            aggregation=aggregation,
         )
     finally:
         mirt.set_backend(previous)
@@ -81,12 +81,12 @@ def test_pointwise_native_matches_numpy(aggregation: str) -> None:
         mirt.set_backend("auto")
         native = backend.compute_pointwise_loglik_2pl(
             *inputs,
-            aggregation=aggregation,  # type: ignore[arg-type]
+            aggregation=aggregation,
         )
         mirt.set_backend("numpy")
         numpy_result = backend.compute_pointwise_loglik_2pl(
             *inputs,
-            aggregation=aggregation,  # type: ignore[arg-type]
+            aggregation=aggregation,
         )
     finally:
         mirt.set_backend(previous)
@@ -195,7 +195,7 @@ def test_pointwise_backend_validates_aggregation() -> None:
     with pytest.raises(ValueError, match="aggregation must be"):
         backend.compute_pointwise_loglik_2pl(
             *_inputs(),
-            aggregation="item",  # type: ignore[arg-type]
+            aggregation="item",
         )
 
 
@@ -211,7 +211,7 @@ def test_pointwise_backend_supports_empty_person_batches(aggregation: str) -> No
         discrimination,
         difficulty,
         theta,
-        aggregation=aggregation,  # type: ignore[arg-type]
+        aggregation=aggregation,
     )
 
     assert result.shape == (3, 0)

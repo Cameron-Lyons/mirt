@@ -11,8 +11,6 @@ use rayon::prelude::*;
 
 use crate::utils::{EPSILON, sigmoid};
 
-/// Return a `PyValueError` for the first `(name, length, expected)` whose
-/// length differs; the kernels index every vector by person or item.
 fn check_lengths(checks: &[(&str, usize, usize)]) -> PyResult<()> {
     for &(name, length, expected) in checks {
         if length != expected {
@@ -24,7 +22,6 @@ fn check_lengths(checks: &[(&str, usize, usize)]) -> PyResult<()> {
     Ok(())
 }
 
-/// Check that a matrix argument has the shape of the response matrix.
 fn check_matrix(name: &str, shape: (usize, usize), expected: (usize, usize)) -> PyResult<()> {
     if shape != expected {
         return Err(PyValueError::new_err(format!(
@@ -34,7 +31,6 @@ fn check_matrix(name: &str, shape: (usize, usize), expected: (usize, usize)) -> 
     Ok(())
 }
 
-/// Log-normal density.
 #[inline]
 fn log_lognormal_density(log_x: f64, mean: f64, precision: f64) -> f64 {
     let var = 1.0 / precision;
@@ -399,7 +395,6 @@ pub fn rt_accept_person_proposals<'py>(
     ))
 }
 
-/// Log bivariate normal density for single observation.
 #[inline]
 fn log_mvn_density_single(
     x1: f64,

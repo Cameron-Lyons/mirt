@@ -295,7 +295,6 @@ class IsingModel:
         if values.ndim == 1:
             values = values.reshape(1, -1)
         if values.ndim == 2 and values.shape[1] == self._n_nodes - 1:
-            # The node's own value has no weight in its linear predictor.
             values = np.insert(values, node_idx, 0, axis=1)
         elif values.ndim != 2 or values.shape[1] != self._n_nodes:
             raise MirtDataError(
@@ -729,7 +728,6 @@ def _ising_pseudo_likelihood_terms(
     )
     residual = responses - _stable_sigmoid(linear)
     node_gradient = residual.T @ responses / n_samples
-    # Edge (i, j) enters the full conditionals of both node i and node j.
     edge_gradient = (node_gradient + node_gradient.T)[upper]
     return log_pseudo_likelihood, residual.mean(axis=0), edge_gradient
 
@@ -839,8 +837,6 @@ def fit_ising(
             return -log_pseudo_likelihood, -np.concatenate(
                 (threshold_gradient, edge_gradient)
             )
-        # With edges = positive - negative parts, both parts >= 0, the penalty
-        # is linear and the solver only needs simple bounds.
         penalty = regularization * float(np.sum(parameters[n_nodes:]))
         return -log_pseudo_likelihood + penalty, np.concatenate(
             (
@@ -874,7 +870,6 @@ def fit_ising(
             "maxiter": max_iter,
             "maxfun": max(15_000, 20 * max_iter),
             "gtol": tol,
-            # Stop on the optimality residual rather than on slow progress.
             "ftol": np.finfo(np.float64).eps,
         },
     )

@@ -74,8 +74,6 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.results.fit_result import FitResult
 
-# Bound the (session x position) paths of one native batch call, and the
-# sessions of one native conditional-MSE call.
 _NATIVE_PATH_VALUES = 1 << 21
 _NATIVE_MSE_SESSIONS = 1 << 18
 
@@ -118,7 +116,7 @@ def _accepts_test_length(strategy: ItemSelectionStrategy) -> bool:
         hook = getattr(hook, "__func__", hook)
         try:
             accepts = _cached_hook_accepts_test_length(hook)
-        except TypeError:  # unhashable callable
+        except TypeError:
             accepts = _hook_accepts_test_length(hook)
         if not accepts:
             return False
@@ -311,8 +309,6 @@ class CATEngine:
 
         if isinstance(item_selection, str):
             selection_kwargs: dict[str, Any] = {}
-            # Posterior-grid criteria (MEI, MPWI, MLWI, KLP, MEPV) integrate
-            # over the engine's quadrature settings.
             if issubclass(
                 _selection_strategy_class(item_selection), _PosteriorGridSelection
             ):
@@ -336,7 +332,6 @@ class CATEngine:
             base_rule = stopping_rule
 
         rules = [base_rule]
-        # A rule named "max_items" already enforces max_items.
         if max_items is not None and rule_name != "max_items":
             rules.append(MaxItemsStop(max_items))
         min_items = validate_test_length(
@@ -444,8 +439,6 @@ class CATEngine:
     def _select_next_item(self) -> int:
         """Internal item selection with constraint handling."""
         strategy = self._selection
-        # a-stratified strata and shadow tests span the engine's test horizon
-        # unless the strategy was configured with its own test length.
         options: dict[str, Any] = (
             {"test_length": self._selection_horizon}
             if isinstance(strategy, (AStratified, ShadowTestSelection))
@@ -970,9 +963,6 @@ class CATEngine:
         if calls is None:
             return None
 
-        # Preserve authored rule priority and distinguish an exhausted pool
-        # from a configured maximum. Evaluating an isolated copy also leaves
-        # the engine's previous interactive stopping state intact.
         stopping = deepcopy(self._stopping)
         results = []
         for *_, payload in calls:

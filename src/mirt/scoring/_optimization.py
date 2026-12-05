@@ -98,7 +98,6 @@ def bounded_scalar_minimize(
         e_i, rat_i = e[active], rat[active]
         tol1_i, tol2_i = tol1[active], tol2[active]
 
-        # Parabolic interpolation through the three best points.
         parabolic = np.abs(e_i) > tol1_i
         r = (xf_i - nfc_i) * (fx_i - ffulc_i)
         q = (xf_i - fulc_i) * (fx_i - fnfc_i)
@@ -119,7 +118,6 @@ def bounded_scalar_minimize(
         toward_middle = np.sign(xm_i - xf_i) + ((xm_i - xf_i) == 0)
         parabolic_rat = np.where(near_bound, tol1_i * toward_middle, parabolic_rat)
 
-        # Golden-section step for rows without an acceptable parabola.
         golden = ~accept
         golden_e = np.where(xf_i >= xm_i, a_i - xf_i, b_i - xf_i)
         e_i = np.where(golden, golden_e, e_i)
@@ -205,7 +203,6 @@ def finite_difference_derivatives(
         finite[:] &= np.isfinite(values)
         return values
 
-    # Rows with non-finite stencil values are reported through ``finite``.
     with np.errstate(invalid="ignore", over="ignore"):
         for row in range(n_dims):
             f_plus = shifted((row, 1.0))
@@ -365,7 +362,6 @@ def batched_newton_minimize(
         free = ~fixed
         reduced = np.where(free[:, :, None] & free[:, None, :], hessian, identity)
         reduced_gradient = np.where(free, gradient, 0.0)
-        # Shift indefinite or nearly singular blocks so the step descends.
         finite &= np.all(np.isfinite(reduced), axis=(1, 2))
         reduced[~finite] = identity
         eigenvalues = np.linalg.eigvalsh(reduced)
@@ -391,7 +387,6 @@ def batched_newton_minimize(
                 upper,
             )
             f_trial = np.asarray(objective(active[local], trial), dtype=np.float64)
-            # Projection can bend a descent step; never accept an increase.
             predicted = np.minimum(
                 np.sum(gradient[local] * (trial - x_active[local]), axis=1), 0.0
             )
@@ -406,8 +401,6 @@ def batched_newton_minimize(
             pending = pending[~accept]
             step_size[pending] *= 0.5
 
-        # Without an acceptable step, a row has stalled at the noise floor of
-        # its finite-difference derivatives only if the Newton step was tiny.
         stalled = searching[pending]
         converged[active[stalled[step_norm[stalled] <= 1e-6]]] = True
         keep = finite & ~done

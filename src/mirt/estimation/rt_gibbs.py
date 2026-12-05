@@ -20,19 +20,11 @@ from mirt.exceptions import MirtValidationError
 if TYPE_CHECKING:
     from mirt.models.response_time import ResponseTimeModel, ResponseTimeResult
 
-# Random-walk steps per sweep for log time discrimination. Each step only
-# touches per-item sufficient statistics, and five steps recover most of the
-# mixing of a direct draw.
 _TIME_DISCRIMINATION_MH_STEPS = 5
-# Random-walk scales for the accuracy item updates: (log a, b) jointly, and
-# guessing on the logit scale of c / guess_upper.
 _ACCURACY_PROPOSAL_SD = 0.1
 _GUESSING_LOGIT_PROPOSAL_SD = 0.3
 _GUESSING_LOGIT_LIMIT = 30.0
-# Person-by-item cells evaluated at once by the vectorized item updates.
 _ITEM_UPDATE_MAX_VALUES = 1_000_000
-# Population parameters fixed by the identification constraints. They stay in
-# ``chains`` as constants but are left out of the convergence diagnostics.
 _FIXED_POPULATION_PARAMETERS = ("mu_theta", "mu_tau", "sigma_11")
 
 
@@ -238,8 +230,6 @@ class RTModelPriors:
             )
         self.guess_upper = guess_upper
 
-        # The population mean is fixed at zero for identification, so these
-        # former priors are validated for compatibility but otherwise unused.
         if self.mu_mean is None:
             self.mu_mean = np.zeros(2)
         else:
@@ -727,7 +717,6 @@ class ResponseTimeGibbsSampler:
         )
         time_disc = np.ones(n_items)
         time_int = np.zeros(n_items)
-        # The identification constraints fix mu = 0 and sigma[0, 0] = 1.
         mu = np.zeros(2)
         sigma = np.eye(2)
         theta = rng.standard_normal(n_persons)
@@ -903,7 +892,6 @@ class ResponseTimeGibbsSampler:
                 - 0.5 * (b - priors.diff_mean) ** 2 / priors.diff_var
             )
 
-        # The walk and the prior both live on log a, so no Jacobian term.
         log_accept = (log_like_prop + log_prior(log_disc_prop, diff_prop)) - (
             log_like_curr + log_prior(log_disc, diff)
         )
@@ -937,8 +925,6 @@ class ResponseTimeGibbsSampler:
             log_guess = log_upper - np.logaddexp(0.0, -eta)
             log_gap = log_upper - np.logaddexp(0.0, eta)
             log_complement = np.log1p(-upper * expit(eta))
-            # alpha * log c combines the prior's (alpha - 1) log c with the
-            # Jacobian's log c; log_gap is the Jacobian's log(U - c).
             return alpha * log_guess + (beta - 1.0) * log_complement + log_gap
 
         eta = np.log(guess) - np.log(upper - guess)
@@ -957,8 +943,6 @@ class ResponseTimeGibbsSampler:
         log_accept = (log_like_prop + log_density(eta_prop)) - (
             log_like_curr + log_density(eta)
         )
-        # Rejecting |eta| >= 30 truncates the support to guessing values that
-        # stay distinguishable from 0 and U in floating point.
         accepted = (log_uniform < log_accept) & (
             np.abs(eta_prop) < _GUESSING_LOGIT_LIMIT
         )
@@ -1023,7 +1007,6 @@ class ResponseTimeGibbsSampler:
             accepted = threshold < proposal_target - log_target
             eta = np.where(accepted, proposal, eta)
             log_target = np.where(accepted, proposal_target, log_target)
-        # Items that rejected every proposal keep their exact previous value.
         new_time_disc = np.where(eta == eta_initial, time_disc, np.exp(eta))
         return new_time_disc, new_time_int
 

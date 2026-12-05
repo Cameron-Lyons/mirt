@@ -122,7 +122,6 @@ def item_category_frequencies(
         stop = start + rows_per_block
         block = responses[start:stop]
         block_valid = valid[start:stop]
-        # Encode (item, category) pairs into one histogram per bounded block.
         encoded = np.flatnonzero(block_valid)
         codes = block.ravel()[encoded].astype(np.intp, copy=False)
         encoded %= n_items
@@ -300,7 +299,6 @@ def draw_item_responses(
             probabilities, category_counts[width], uniforms
         )
         if binary is not None:
-            # The inverse CDF of [1 - p, p] codes 1 for u > 1 - p, not u < p.
             success = np.clip(probabilities[:, binary, 1], 0.0, 1.0)
             draws[:, binary] = uniforms[:, binary] < success
         responses[start:stop] = draws

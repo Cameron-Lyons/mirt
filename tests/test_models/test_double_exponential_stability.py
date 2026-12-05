@@ -25,8 +25,6 @@ def _decimal_curve(theta, slope, location, negative):
             return (1.0 if negative else 0.0), 0.0
         power = z.exp()
         if z < -100:
-            # Relative corrections are smaller than exp(-100), even when a
-            # large discrimination rescales an otherwise unrepresentable tail.
             cll_probability = power
             information = a * a * power
             probability = 1 - power if negative else power

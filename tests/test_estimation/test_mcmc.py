@@ -84,7 +84,6 @@ class TestMHRMEstimator:
         model = TwoParameterLogistic(n_items=dichotomous_responses["n_items"])
         estimator = MHRMEstimator(n_cycles=25, burnin=10, seed=42)
 
-        # Fifteen decreasing-gain cycles are too few for the stopping rule.
         with pytest.warns(RuntimeWarning, match="increase n_cycles"):
             result = estimator.fit(model, dichotomous_responses["responses"])
 
@@ -791,7 +790,6 @@ class TestGibbsChains:
                 TwoParameterLogistic(3), self._responses()
             )
 
-        # Workers come from the spawn pool that carries the backend choice.
         assert pools == [2]
         reference = GibbsSampler(n_iter=12, burnin=4, use_rust=False)
         chains = [
@@ -808,8 +806,6 @@ class TestGibbsChains:
 
     def test_2pl_chains_do_not_depend_on_use_rust(self):
         responses = self._responses()
-        # A native 2PL kernel used to replace these chains with draws from a
-        # sampler that clipped its proposals to the box.
         results = [
             GibbsSampler(n_iter=12, burnin=4, n_chains=2, seed=5, use_rust=flag).fit(
                 TwoParameterLogistic(3), responses
@@ -892,9 +888,6 @@ class TestConvergenceDiagnostics:
     """Rank-normalized split R-hat and bulk/tail ESS (Vehtari et al., 2021)."""
 
     def test_rhat_is_assessed_per_coordinate_within_chains(self):
-        # Two coordinates disagree between chains in opposite directions, so
-        # their item average looks converged. It was what R-hat assessed, on
-        # the stacked draws cut in two halves.
         rng = np.random.default_rng(3)
         draws = rng.normal(0.0, 0.1, (2, 400, 2))
         draws[0] += [1.0, -1.0]
@@ -902,8 +895,6 @@ class TestConvergenceDiagnostics:
         result = _stacked_result(draws)
 
         per_coordinate = result.convergence_diagnostics()["discrimination"]["rhat"]
-        # Rank normalization bounds R-hat; separated chains of 200 split
-        # draws give about 1.8.
         assert np.all(per_coordinate > 1.5)
         assert result.rhat["discrimination"] == pytest.approx(per_coordinate.max())
         assert result.converged is False
@@ -942,7 +933,6 @@ class TestConvergenceDiagnostics:
 
         expected = n_chains * n_draws * (1 - rho) / (1 + rho)
         assert result.ess["discrimination"] == pytest.approx(expected, rel=0.15)
-        # 100 effective draws per chain are required.
         short = _stacked_result(draws[:, :400])
         assert short.ess["discrimination"] < 400
         assert short.converged is False
@@ -1000,7 +990,6 @@ class TestNumPySampler:
     """Itemwise Metropolis-within-Gibbs updates of the NumPy sampler."""
 
     def test_items_are_accepted_individually(self):
-        # One joint accept/reject per parameter array accepted ~2% of moves.
         responses = _two_pl_data()
         result = GibbsSampler(n_iter=500, burnin=200, seed=1, use_rust=False).fit(
             TwoParameterLogistic(10), responses
@@ -1008,7 +997,6 @@ class TestNumPySampler:
         moved = np.diff(result.chains["discrimination"], axis=0) != 0
         acceptance = moved.mean(axis=0)
         assert np.all((acceptance > 0.15) & (acceptance < 0.7))
-        # Items move independently of one another.
         assert np.mean(moved.all(axis=1)) < 0.05
 
     def test_guessing_and_upper_draws_stay_inside_their_boxes(self):
@@ -1025,7 +1013,6 @@ class TestNumPySampler:
             if "upper" in result.chains:
                 upper = result.chains["upper"]
                 assert np.all((upper > 0.5) & (upper < 1.0))
-            # Negative guessing used to leave a state set_parameters rejects.
             result.model.set_parameters(**result.model.parameters)
 
     def test_graded_thresholds_stay_ordered_and_track_em(self):
@@ -1043,7 +1030,6 @@ class TestNumPySampler:
             seed=4,
         )
         em = mirt.fit_mirt(responses, "GRM").model.parameters
-        # Joint proposals for all thresholds used to miss EM by over 0.6.
         result = GibbsSampler(n_iter=1500, burnin=500, seed=3).fit(
             GradedResponseModel(n_items, 4), responses
         )
@@ -1080,7 +1066,6 @@ class TestNumPySampler:
             MirtModelError, match="cannot estimate discrimination.*equal across"
         ):
             make().fit(OneParameterLogistic(4, estimate_discrimination=True), responses)
-        # The unit-slope Rasch model keeps its slopes at one.
         with __import__("warnings").catch_warnings():
             __import__("warnings").simplefilter("ignore", RuntimeWarning)
             fitted = make().fit(OneParameterLogistic(4), responses)
@@ -1114,8 +1099,6 @@ class TestMarginalLogLikelihood:
         assert result.log_likelihood == pytest.approx(
             self._grid_log_likelihood(result.model, responses), rel=1e-10
         )
-        # The posterior mean of the conditional log-likelihood was reported,
-        # hundreds of units above the marginal likelihood.
         assert abs(result.log_likelihood - em.log_likelihood) < 3.0
         assert np.mean(result.chains["log_likelihood"]) > result.log_likelihood + 100
 

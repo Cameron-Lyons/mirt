@@ -39,7 +39,6 @@ def _data(model: str, dichotomous: np.ndarray, polytomous: np.ndarray) -> np.nda
 def test_fit_mirt_rejects_factors_for_unidimensional_families(
     model: str, dichotomous: np.ndarray, polytomous: np.ndarray
 ) -> None:
-    # These families used to fit one factor silently when n_factors=2.
     with pytest.raises(MirtModelError) as error:
         fit_mirt(
             _data(model, dichotomous, polytomous),
@@ -100,7 +99,7 @@ def test_native_2pl_path_receives_a_normalized_factor_count(
 
 def test_fit_mirt_unknown_model_is_a_model_error(dichotomous: np.ndarray) -> None:
     with pytest.raises(MirtModelError, match="Unknown model"):
-        fit_mirt(dichotomous, model="6PL")  # type: ignore[arg-type]
+        fit_mirt(dichotomous, model="6PL")
 
 
 def test_factory_covers_every_fit_mirt_family() -> None:
@@ -135,7 +134,7 @@ def test_factory_validates_codes_against_inferred_categories() -> None:
 
     with pytest.warns(UserWarning, match="Item_3 never uses categories 1, 2"):
         model = build_item_model("GPCM", 3, responses=responses)
-    assert model.n_categories == [2, 3, 4]  # type: ignore[attr-defined]
+    assert model.n_categories == [2, 3, 4]
 
     with pytest.raises(MirtDataError, match="below n_categories"):
         build_item_model("GPCM", 3, n_categories=3, responses=responses)
@@ -173,16 +172,14 @@ def unused_category_data() -> tuple[np.ndarray, np.ndarray]:
 def test_fit_multigroup_infers_categories_per_item(
     unused_category_data: tuple[np.ndarray, np.ndarray],
 ) -> None:
-    # A single global category count used to give item 0 a phantom category
-    # whose threshold was pushed to the optimizer bound.
     data, groups = unused_category_data
     result = fit_multigroup(data, groups, model="GRM", invariance="scalar", max_iter=15)
     reference = fit_mirt(data, model="GRM", max_iter=2)
 
     for group in range(2):
         group_model = result.model.get_group_model(group)
-        assert group_model.n_categories == [3, 4, 4, 4, 4]  # type: ignore[attr-defined]
-        assert group_model.n_categories == reference.model.n_categories  # type: ignore[attr-defined]
+        assert group_model.n_categories == [3, 4, 4, 4, 4]
+        assert group_model.n_categories == reference.model.n_categories
         thresholds = group_model.parameters["thresholds"][0, :2]
         assert np.all(np.isfinite(thresholds))
         assert np.all(np.abs(thresholds) < 5.0)
@@ -214,22 +211,19 @@ def test_fit_multigroup_rejects_codes_outside_dichotomous_range(
 
 
 def test_factory_rejects_family_sequences_with_a_clear_error() -> None:
-    # Regression: an unhashable list was reported as "Unknown model: [...]".
     for value in (["2PL", "2PL"], ("GRM",), np.array(["2PL"])):
         with pytest.raises(MirtValidationError, match="per-item family sequences"):
-            item_model_class(value)  # type: ignore[arg-type]
+            item_model_class(value)
     with pytest.raises(MirtModelError, match="Unknown model"):
         item_model_class("6PL")
-    # A nested sequence inside fit_mirt's per-item list is an unknown family.
     data = np.zeros((10, 2), dtype=int)
     with pytest.raises(MirtModelError, match=r"Unknown model: \['2PL'\]"):
-        fit_mirt(data, model=[["2PL"], ["2PL"]])  # type: ignore[list-item]
+        fit_mirt(data, model=[["2PL"], ["2PL"]])
 
 
 def test_fit_multigroup_accepts_single_family_sequences(
     dichotomous: np.ndarray,
 ) -> None:
-    # Regression: a per-item sequence reached the factory as "Unknown model".
     groups = np.repeat([0, 1], 60)
     named = fit_multigroup(dichotomous, groups, model="2PL", max_iter=3)
     listed = fit_multigroup(dichotomous, groups, model=["2PL"] * 5, max_iter=3)
@@ -246,8 +240,6 @@ def test_fit_multigroup_accepts_single_family_sequences(
 
 
 def test_factory_rejects_items_with_one_observed_category_like_r() -> None:
-    # Regression: an item answered 1 by everyone was fitted silently to
-    # a = 4.6, b = -6 (the bound) with SE(a) = 133; R mirt stops instead.
     responses = np.array([[1, 0, 2], [1, 1, -1], [1, 0, 0], [-1, 1, 1]])
     names = ["Q1", "Q2", "Q3"]
 
@@ -260,16 +252,11 @@ def test_factory_rejects_items_with_one_observed_category_like_r() -> None:
             build_item_model(family, 3, item_names=names, responses=codes)
     with pytest.raises(MirtDataError, match=r"estimated: Item_1, Item_3 \("):
         fit_mirt(np.array([[1, 0, 0], [1, 1, 0], [1, 0, 0]]), model="2PL")
-    # An item without any observed response keeps its starting values.
     unanswered = np.array([[0, -1], [1, -1], [1, -1]])
     assert build_item_model("2PL", 2, responses=unanswered).n_items == 2
 
 
 def test_fit_warns_about_unused_interior_categories_and_recoding_matches_r() -> None:
-    # Regression: category 1 of the first item is never used. GRM thresholds
-    # collapsed to [-0.979, -0.979, 0.954] with NaN standard errors, GPCM steps
-    # ran to the bound, and neither warned. R mirt recodes the item to three
-    # categories; recoding as the warning suggests reproduces R mirt 1.48.
     from mirt.utils import recode_responses
 
     rng = np.random.default_rng(11)
@@ -293,7 +280,6 @@ def test_fit_warns_about_unused_interior_categories_and_recoding_matches_r() -> 
         result = fit_mirt(recoded, model="GRM", compute_standard_errors=False)
     slope = result.model.discrimination[0]
     assert result.model.n_categories[0] == 3
-    # R: coef(mirt(data, 1, "graded"))$I1 = a1 1.4647, d1 1.5943, d2 -1.4797.
     assert slope == pytest.approx(1.4647, abs=5e-3)
     np.testing.assert_allclose(
         -slope * result.model.thresholds[0, :2], [1.5943, -1.4797], atol=5e-3

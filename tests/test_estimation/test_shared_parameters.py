@@ -79,7 +79,6 @@ def test_rating_scale_models_declare_their_shared_parameters():
 
 
 def test_shared_parameters_stay_whole_when_their_length_equals_n_items():
-    # Three thresholds for three items used to be read as one per item.
     model = RatingScaleModel(3, 4)
     item = model.get_item_parameters(1)
     np.testing.assert_array_equal(item["thresholds"], model.thresholds)
@@ -118,10 +117,8 @@ def test_em_recovers_shared_parameters(kind, rating_data):
     )
     if kind == "GRSM":
         assert estimates["discrimination"][0] == pytest.approx(1.7, abs=0.15)
-    # Shared parameters leave their starting values, where they used to stay.
     for name in FACTORIES[kind]._shared_parameters:
         assert not np.allclose(estimates[name], start[name], atol=0.3)
-    # The observed information covers the shared coordinates.
     assert result.se_method == "oakes"
     assert result.vcov.shape == (result.model.n_parameters,) * 2
     free = result.model.free_parameter_masks
@@ -167,7 +164,6 @@ def test_rating_scale_with_as_many_thresholds_as_items_fits():
 
 
 def test_results_label_shared_parameters_by_position():
-    # Three thresholds of three items were labeled and tabulated as one per item.
     truth = RatingScaleModel(3, 4)
     truth.set_parameters(difficulty=np.array([-0.5, 0.0, 0.6]), thresholds=THRESHOLDS)
     responses = _simulate(truth, 300, seed=11)
@@ -237,7 +233,6 @@ def test_custom_curves_use_marginal_differences_for_shared_errors(rating_data):
         for factory in (RatingScaleModel, _CustomRatingScale)
     ]
     assert fits[0].se_method == "oakes"
-    # Custom curves resolve to complete-data curvature unless asked.
     assert fits[1].se_method == "complete_data"
     differenced = EMEstimator(n_quadpts=11, tol=1e-7, se_method="oakes").fit(
         _CustomRatingScale(10, 4), responses
@@ -288,7 +283,6 @@ def test_itemwise_curvature_covers_shared_parameters(method, complete_data_grsm)
     posterior = np.exp(log_joint - log_joint.max(axis=1, keepdims=True))
     posterior /= posterior.sum(axis=1, keepdims=True)
     errors = compute_se(fitted.model, responses, quadrature, posterior, method=method)
-    # Differences of the summed objective agree with the closed form.
     for name in ("discrimination", "thresholds"):
         np.testing.assert_allclose(
             errors[name], fitted.standard_errors[name], rtol=2e-3, atol=1e-8
@@ -381,8 +375,6 @@ def test_estimators_without_a_shared_step_refuse_free_shared_parameters(
     ids=["mhrm", "gibbs"],
 )
 def test_sampler_refusal_suggests_masks_it_honors(estimator, rating_data):
-    # The samplers now hold fixed coordinates, so the advice to fix the shared
-    # thresholds leads to a fit that keeps them.
     _, responses = rating_data["RSM"]
     with pytest.raises(MirtModelError, match="cannot estimate thresholds") as error:
         estimator.fit(RatingScaleModel(10, 4), responses[:200])
@@ -395,8 +387,6 @@ def test_sampler_refusal_suggests_masks_it_honors(estimator, rating_data):
 
 
 def test_mhrm_item_vectors_leave_shared_parameters_whole():
-    # Three items share three thresholds; a test of the array length took
-    # the thresholds for an item-indexed parameter.
     model = RatingScaleModel(3, 4)
     model.set_parameters(difficulty=np.array([-0.5, 0.0, 0.6]), thresholds=THRESHOLDS)
     estimator = EMEstimator()
@@ -410,8 +400,6 @@ def test_mhrm_item_vectors_leave_shared_parameters_whole():
 
 
 def test_monte_carlo_errors_leave_held_shared_parameters_whole():
-    # Monte Carlo curvature restored three thresholds of three items one per
-    # item, which the shared parameter refuses.
     truth = RatingScaleModel(3, 4)
     truth.set_parameters(difficulty=np.array([-0.5, 0.0, 0.6]), thresholds=THRESHOLDS)
     responses = _simulate(truth, 200, seed=10)
@@ -524,7 +512,6 @@ def test_dichotomous_items_can_share_a_slope():
     np.testing.assert_allclose(
         result.model.parameters["difficulty"], np.linspace(-1.5, 1.5, 8), atol=0.15
     )
-    # Custom curves fall back to complete-data curvature for every coordinate.
     assert result.se_method == "complete_data"
     assert 0.0 < result.standard_errors["discrimination"][0] < 0.1
 
@@ -536,7 +523,6 @@ def test_shared_parameters_take_no_item_priors():
     estimator = EMEstimator(max_iter=2, item_priors={"thresholds": NormalPrior()})
     with pytest.raises(MirtValidationError, match="not an item parameter"):
         estimator.fit(RatingScaleModel(3, 4), responses)
-    # A specification's slope prior skips the shared GRSM slope.
     fitted = EMEstimator(
         max_iter=2, item_priors=PriorSpecification(), compute_standard_errors=False
     ).fit(GradedRatingScaleModel(1, 4), responses[:, :1])

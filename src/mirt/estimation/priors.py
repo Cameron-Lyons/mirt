@@ -27,7 +27,6 @@ from scipy import special
 
 _LOG_TWO_PI = float(np.log(2.0 * np.pi))
 _GRADIENT_STEP = 1e-6
-# Step for differencing gradients, which may themselves be differenced.
 _HESSIAN_STEP = 1e-4
 
 
@@ -619,8 +618,6 @@ class CustomPrior(Prior):
         return f"CustomPrior(mean={self._mean}, variance={self._variance})"
 
 
-# Item priors that ``PriorSpecification`` fills in for omitted fields, as
-# (family, mu, sigma).
 _SPECIFICATION_DEFAULTS: dict[
     str, tuple[type[LogNormalPrior] | type[NormalPrior], float, float]
 ] = {

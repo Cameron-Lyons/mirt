@@ -49,8 +49,6 @@ from mirt.cat.results import CATResult, CATState
 from mirt.cat.selection import MaxFisherInformation
 from mirt.constants import PROB_EPSILON
 
-# Examinees advanced together, and bounds on (examinee x item) work arrays and
-# on (examinee x position) draws and histories.
 _BLOCK_ROWS = 4096
 _MAX_WORK_VALUES = 1_048_576
 _MAX_HISTORY_VALUES = 262_144
@@ -136,7 +134,6 @@ class _Plan:
     nodes: NDArray[np.float64]
     log_weights: NDArray[np.float64]
     center: float
-    # log P(X_j = k | node q), shape (n_categories, n_items, n_quadpts).
     log_likelihood: NDArray[np.float64]
     binary_scoring: bool
     se_threshold: float
@@ -253,7 +250,6 @@ def _select_items(
     for start in range(0, len(theta), rows_per_chunk):
         stop = start + rows_per_chunk
         values = _item_information(model, theta[start:stop])
-        # MFI ranks NaN differently from argmax; leave such pools to it.
         if not np.all(np.isfinite(values)):
             raise _Fallback
         best = np.where(used[start:stop], -np.inf, values).argmax(axis=1)
@@ -290,7 +286,6 @@ def _posterior_moments(
     """Return EAP means and standard deviations of unnormalized posteriors."""
     normalizer = logsumexp(log_posterior, axis=1)
     if not np.all(np.isfinite(normalizer)):
-        # The engine would fall back to its crude estimates for this examinee.
         raise _Fallback
     posterior = np.exp(log_posterior - normalizer[:, None])
     if plan.binary_scoring:
@@ -328,7 +323,6 @@ def _run_block(
     """Administer items to every examinee in the block until each one stops."""
     model = engine.model
     n_rows, length = len(true_theta), plan.max_items
-    # Row r answers its t-th item with uniforms[r, t]; see the module notes.
     uniforms = engine.rng.random((n_rows, length))
     theta = np.full(n_rows, float(engine.initial_theta))
     standard_error = np.full(n_rows, np.inf)
@@ -366,8 +360,6 @@ def _run_block(
         block.se_history[active, step] = updated_se
         block.n_items[active] = step + 1
 
-        # The stopping controls cap max_items at the pool size and keep
-        # min_items <= max_items, so this also ends tests at pool exhaustion.
         administered = step + 1
         stop = (administered >= plan.min_items) & (
             (updated_se <= plan.se_threshold) | (administered >= plan.max_items)
@@ -392,8 +384,6 @@ def _iter_blocks(
 
 def _block_results(engine: Any, block: _Block) -> list[CATResult]:
     """Convert block arrays into session results with authored stop reasons."""
-    # Evaluate an isolated copy so the engine's interactive stopping state is
-    # left intact, as the native path does.
     stopping = deepcopy(engine._stopping)
     results = []
     for row in range(len(block.theta)):

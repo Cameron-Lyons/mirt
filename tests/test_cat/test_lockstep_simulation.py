@@ -26,7 +26,6 @@ from mirt.models import (
 )
 from mirt.scoring import fscores
 
-# Independently allocated sessions can round float64 reductions differently.
 _SESSION_ROUNDOFF = 32 * np.finfo(np.float64).eps
 
 
@@ -371,7 +370,6 @@ def test_nonfinite_posterior_restores_generator_and_uses_sequential_path(
         expected = reference.compute_conditional_mse(
             [-0.5, 0.5], n_replications=2, vectorized=False
         )
-        # Ability points and mean lengths depend only on exact inputs and counts.
         assert_array_equal(actual[0], expected[0])
         assert_array_equal(actual[3], expected[3])
         for left, right in zip(actual[1:3], expected[1:3], strict=True):

@@ -124,7 +124,6 @@ def test_small_batches_use_one_all_item_kernel(
         calls.append(values.shape[0])
         return per_item(self, values)
 
-    # Every family overrides the hook, so only the per-item fallback runs this.
     monkeypatch.setattr(PolytomousItemModel, "_information_by_item", counted)
 
     np.testing.assert_allclose(
@@ -180,7 +179,7 @@ def test_instance_curve_overrides_keep_per_item_information() -> None:
     def shifted(theta, item_idx=None):
         return original(np.asarray(theta) + 0.25, item_idx)
 
-    model.probability = shifted  # type: ignore[method-assign]
+    model.probability = shifted
     theta = _theta(model, 6)
 
     np.testing.assert_allclose(
@@ -201,8 +200,6 @@ def test_replaced_class_curve_hooks_keep_per_item_information(
     def shifted(self, theta, item_idx=None):
         return original(self, np.asarray(theta) + 0.25, item_idx)
 
-    # Per-item GRM information reads _category_probabilities, so the replaced
-    # all-item curves must not leak into the columns.
     monkeypatch.setattr(GradedResponseModel, "probability", shifted)
 
     np.testing.assert_allclose(
@@ -238,7 +235,6 @@ def test_class_level_hook_replacements_keep_per_item_information(
             return 2.0 * original(self, values, item_idx)
         return original(self, np.asarray(values) + 0.25, item_idx)
 
-    # Replacing the defining class's hook must not leave the kernel stale.
     monkeypatch.setattr(owner, hook, replaced)
     expected = _per_item(model, theta)
 

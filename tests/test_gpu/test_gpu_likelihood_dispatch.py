@@ -285,8 +285,6 @@ def test_binary_tensor_reduction_matches_public_curves(
     if kind == "3pl":
         args.append(params["guessing"])
     actual = getattr(backend, f"compute_log_likelihoods_{kind}_gpu")(*args)
-    # Near-unit probabilities amplify the existing tensor/NumPy sigmoid
-    # rounding difference, including in the former broadcast reduction.
     np.testing.assert_allclose(actual, expected, rtol=1e-7, atol=1e-9)
 
 

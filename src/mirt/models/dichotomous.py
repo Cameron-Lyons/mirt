@@ -31,8 +31,6 @@ def _double_exponential_log_information(
     logits: NDArray[np.float64], discrimination: NDArray[np.float64]
 ) -> NDArray[np.float64]:
     """Recover information when the unscaled double-exponential tail underflows."""
-    # I = a² exp(2z - exp(z)) / (1 - exp(-exp(z))). In the left tail
-    # its log is 2 log|a| + z to floating-point precision.
     result = 2.0 * np.log(np.abs(discrimination))
     with np.errstate(over="ignore", under="ignore"):
         result += logits
@@ -95,8 +93,6 @@ def _unidimensional_logits(
             logits *= discrimination[item_indices]
         recover = ~np.isfinite(logits)
         if np.any(recover):
-            # For finite inputs, an overflowing difference can still yield a
-            # finite logit with a small slope. Scale before subtracting here.
             if item_indices is None:
                 a, t, b = (
                     np.broadcast_to(value, logits.shape)[recover]
@@ -175,9 +171,6 @@ def _multidimensional_logits(
         recover = ~np.isfinite(logits) | (
             (bound > 1000.0) & (np.abs(logits) <= 2500.0 + error)
         )
-    # Outside this range both the sigmoid and Fisher-information tails have
-    # saturated even at the largest finite slope. Only uncertain cells need
-    # centered respondent-by-factor buffers, whose storage is bounded here.
     positions = np.flatnonzero(recover)
     per_block = max(1, _LOGISTIC_CURVE_CHUNK_ELEMENTS // theta.shape[1])
     for start in range(0, positions.size, per_block):
@@ -287,8 +280,6 @@ def _logistic_information(
             np.ones_like(z),
         )
     if norm_factor is not None:
-        # Both branches above scale by the largest slope only. The factor is
-        # between one and n_factors, so applying it last cannot underflow.
         with np.errstate(over="ignore"):
             information *= norm_factor
     return information
@@ -324,16 +315,12 @@ def _log_powered_sigmoid(
     log_power = np.abs(logits)
     np.negative(log_power, out=log_power)
     with np.errstate(over="ignore", under="ignore"):
-        # log(sigmoid(z)) = min(z, 0) - log1p(exp(-abs(z))). NumPy's
-        # vectorized elementary functions also keep paired queries inexpensive.
         np.exp(log_power, out=log_power)
         np.log1p(log_power, out=log_power)
         np.subtract(np.minimum(logits, 0.0), log_power, out=log_power)
         log_power *= asymmetry
         tail = logits > 700.0
         if np.any(tail):
-            # Combine the exponent with the shape parameter before exponentiating
-            # so a large shape can recover an otherwise underflowing tail.
             shape = np.broadcast_to(asymmetry, logits.shape)[tail]
             log_power[tail] = -np.exp(np.log(shape) - logits[tail])
     return log_power
@@ -442,8 +429,6 @@ def _five_pl_curve(
         finite = np.logical_and.reduce([np.isfinite(value) for value in arguments])
         positions = np.flatnonzero(exceptional)[finite]
         selected_theta, a, b, c, d, e = [value[finite] for value in arguments]
-        # Halve the difference before subtracting, then combine binary exponents
-        # so neither the difference nor a product needs to overflow prematurely.
         difference = 0.5 * selected_theta - 0.5 * b
         slope_fraction, slope_exponent = np.frexp(a)
         delta_fraction, delta_exponent = np.frexp(difference)
@@ -458,8 +443,6 @@ def _five_pl_curve(
         if positions.size:
             shape_fraction, shape_exponent = np.frexp(e)
             with np.errstate(over="ignore", under="ignore"):
-                # In this tail log(sigmoid(z)) equals z to floating-point
-                # precision. Apply the shape before materializing the product.
                 log_power = np.ldexp(
                     slope_fraction[negative]
                     * delta_fraction[negative]
@@ -518,8 +501,6 @@ def _five_pl_information(
         success += guessing
         information = expit(-logits)
         information *= asymmetry
-        # The product of the powered curve and its log derivative is bounded
-        # by one. Multiply these before the slope to avoid intermediate overflow.
         information *= power
         exceptional = (power < np.finfo(float).tiny) | (
             information < np.finfo(float).tiny
@@ -674,7 +655,7 @@ class _ParameterizedDichotomousModel(_AtomicParameterState, DichotomousItemModel
         information: bool = False,
         item_indices: NDArray[np.intp] | None = None,
     ) -> NDArray[np.float64]:
-        """Share bounded full, single-item, and paired evaluation across 1PL–4PL."""
+        """Share bounded full, single-item, and paired evaluation across 1PL-4PL."""
         if item_indices is None:
             theta = self._ensure_theta_2d(theta)
         slope = self._parameters["discrimination"]
@@ -694,8 +675,6 @@ class _ParameterizedDichotomousModel(_AtomicParameterState, DichotomousItemModel
         norm_factor = None
         magnitude = slope
         if information and self.n_factors != 1:
-            # Keep the squared norm factored until after the logistic tail
-            # reduction, including for exactly zero slope vectors.
             magnitude = np.max(np.abs(slope), axis=-1)
             normalized = np.divide(
                 slope,

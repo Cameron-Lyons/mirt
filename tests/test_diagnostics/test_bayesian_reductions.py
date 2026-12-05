@@ -76,8 +76,6 @@ def test_partition_cutoff_matches_full_sort(monkeypatch, n_samples, kind, effici
     values.setflags(write=False)
     original = values.copy()
     actual, actual_shape = bayesian._pareto_smooth_log_weights(values, efficiency)
-    # Full sorting is an independent order-statistic reference, including ties
-    # at the cutoff; only the selected upper tail should require ordering.
     monkeypatch.setattr(np, "partition", lambda data, kth: np.sort(data))
     expected, expected_shape = bayesian._pareto_smooth_log_weights(values, efficiency)
     np.testing.assert_array_equal(actual, expected)

@@ -46,31 +46,18 @@ if TYPE_CHECKING:
     from mirt.multigroup.latent import GroupLatentDistribution
     from mirt.multigroup.model import MultigroupModel
 
-# A pure item objective, its full parameter vector, the free vector positions
-# and the optimizer variables placed there.
 _BinaryTerm = tuple[
     Callable[[NDArray[np.float64]], tuple[float, NDArray[np.float64]]],
     NDArray[np.float64],
     NDArray[np.intp],
     NDArray[np.intp],
 ]
-# Largest relative L-BFGS-B tolerance for a joint binary item solve. Item
-# losses are large sums, so looser values stop on flat 3PL/4PL directions
-# long before the item optimum, and EM then crawls toward the maximum.
 _JOINT_ITEM_FTOL = 1e-10
-# A rectangular grid grows when a group puts more than this normal mass
-# beyond it (about 3.7 SDs), until every group's mean +/- 6 SDs is covered.
 _GRID_TAIL_MASS = 1e-4
 _GRID_COVERAGE_SD = 6.0
-# Parameters with one coordinate per response category, which a group that
-# never uses a category cannot identify.
 _CATEGORY_PARAMETERS = ("thresholds", "steps", "intercepts", "slopes")
 _ACCELERATIONS = ("none", "squarem")
-# Growth factor of the largest SQUAREM step length after an accepted
-# extrapolation at that length, as in single-group EM.
 _SQUAREM_STEP_FACTOR = 4.0
-# Largest violation of the latent-mean order that the ordered update treats
-# as SLSQP roundoff and removes.
 _ORDER_SLACK = 1e-6
 
 
@@ -134,7 +121,6 @@ def _warm_start_distribution(
     if free is not None:
         covariance = np.where(free, start.cov, current.cov)
         if not current.estimate_cov:
-            # Fixed variances keep the starting correlations.
             scale = np.sqrt(np.diag(start.cov))
             variances = np.sqrt(np.diag(current.cov))
             correlation = start.cov / np.outer(scale, scale)
@@ -144,7 +130,6 @@ def _warm_start_distribution(
     try:
         current._set_parameters(np.asarray(mean), covariance)
     except ValueError:
-        # A covariance pattern that the start does not fit keeps defaults.
         current._set_parameters(np.asarray(mean), current.cov)
 
 
@@ -538,8 +523,6 @@ class MultigroupEMEstimator:
 
         inv_spec = parse_invariance(invariance)
 
-        # One grid for every group: each group's prior reweights the fixed
-        # nodes, as in R, rather than shifting them.
         base_points = resolve_quadpts(self.n_quadpts, model.n_factors)
         self._quadrature = build_quadrature(
             base_points, model.n_factors, self.quadrature
@@ -555,7 +538,6 @@ class MultigroupEMEstimator:
         model._set_unobserved_items(
             [np.flatnonzero(np.all(data < 0, axis=0)).tolist() for data in responses]
         )
-        # Fixed zero loadings decide which factor correlations are identified.
         correlation_mask = _resolve_correlation_mask(model, free_correlations)
         for distribution in self._latent_density.distributions:
             distribution.correlation_mask = correlation_mask
@@ -588,8 +570,6 @@ class MultigroupEMEstimator:
         self._convergence_history = []
         squarem = self.accelerate == "squarem"
         run = self._run_squarem if squarem else self._run_em
-        # Extrapolation needs precise M-steps, so SQUAREM tightens the item
-        # optimizer tolerance while it runs.
         self._precise_m_steps = squarem
         try:
             posterior_weights, group_lls, converged, n_iterations = run(
@@ -723,8 +703,6 @@ class MultigroupEMEstimator:
 
             self._em_update(model, responses, posterior_weights, invariance, mean_order)
             if self._grow_grid(base_points):
-                # The likelihood is now integrated more accurately, so the
-                # next change does not measure convergence.
                 prev_ll = -np.inf
 
         else:
@@ -797,7 +775,6 @@ class MultigroupEMEstimator:
                 continue
 
             second = update(state[0])
-            # A unit step length reproduces the second EM step itself.
             alpha = squarem_step_length(start, first, second, step_max)
             accepted = alpha == 1.0
             if not accepted:
@@ -1143,7 +1120,6 @@ class MultigroupEMEstimator:
         (see ``_optimize_item``).
         """
         quad_points = self._quadrature.nodes
-        # Item updates never change which coordinates are free.
         masks = [model.effective_free_parameter_masks(g) for g in range(model.n_groups)]
         counts = [
             self._all_item_counts(group, data, posterior)
@@ -1265,8 +1241,6 @@ class MultigroupEMEstimator:
                 groups, np.flatnonzero(slopes_shared), group_counts, values, quad_points
             )
 
-        # One problem per pooled item (group -1) and per observed group of a
-        # group-specific item.
         separate_groups, separate_items = np.nonzero(separate & observed)
         items = np.concatenate([np.flatnonzero(pooled), separate_items])
         members = np.concatenate(
@@ -1643,8 +1617,6 @@ class MultigroupEMEstimator:
             per-parameter path: polytomous, custom, or restricted models.
         """
         first = groups[0]
-        # Pooled groups share one kernel, so every group needs the built-in
-        # curve, not only the group whose kernel is prepared.
         if first.is_polytomous or any(
             type(group) is not type(first) or not uses_builtin_model_hooks(group)
             for group in groups
@@ -1729,8 +1701,6 @@ class MultigroupEMEstimator:
                 index = np.asarray(positions[g], dtype=np.intp)
                 trial = rows[g].copy()
                 trial[index] = initial[variables[g]]
-                # The kernel skips overflow guards when every evaluated vector
-                # lies in its box, so cover fixed values and the start too.
                 kernel_box = list(
                     zip(
                         np.minimum(lower, np.minimum(rows[g], trial)),
@@ -1809,9 +1779,6 @@ class MultigroupEMEstimator:
             bounds=box,
             options=options,
         )
-        # Ordered graded thresholds are an interior optimum unless a
-        # category is nearly empty, so constraints are added only when the
-        # free solve crosses them.
         if order is not None and (
             not np.all(np.isfinite(result.x))
             or np.min(order[0] @ result.x + order[1]) < THRESHOLD_GAP
@@ -1890,14 +1857,11 @@ class MultigroupEMEstimator:
             return False
         parameters = [group.parameters for group in groups]
         names = list(parameters[0])
-        # Objectives use the family layout, without user restrictions.
         views = []
         for group in groups:
             view = copy.copy(group)
             view._free_parameter_restrictions = {}
             views.append(view)
-        # Each group's item coordinates in the objectives' free layout: per
-        # name, its offset there and the flat item indices it holds.
         layouts: list[dict[str, tuple[int, NDArray[np.intp]]]] = []
         rows: list[NDArray[np.float64]] = []
         for view, values in zip(views, parameters, strict=True):
@@ -2108,8 +2072,6 @@ class MultigroupEMEstimator:
             )
             for group, mask in zip(models, masks, strict=True)
         ):
-            # Identical curves share sufficient statistics; retain separate
-            # likelihood terms whenever another group parameter or hook differs.
             evaluations = [(models[0], originals[0], masks[0], np.sum(counts, axis=0))]
 
         def evaluate(params: NDArray[np.float64]) -> float:

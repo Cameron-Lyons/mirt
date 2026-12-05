@@ -1,4 +1,4 @@
-Joint Accuracy and Response-Time Models
+Joint accuracy and response-time models
 =======================================
 
 Response-time models combine response accuracy with the time taken on each

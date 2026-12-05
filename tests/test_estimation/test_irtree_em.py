@@ -191,7 +191,6 @@ def test_fit_reports_final_state_covariance_and_parameter_uncertainty() -> None:
         assert np.all(np.isfinite(parameter_se))
         assert np.all(parameter_se > 0.0)
 
-    # Trait means and variances are fixed; only the correlations are free.
     expected_parameters = (
         2 * model.n_items * model.n_nodes + model.n_traits * (model.n_traits - 1) // 2
     )
@@ -219,8 +218,6 @@ def test_free_slopes_fix_trait_scale_and_estimate_only_correlations() -> None:
 
     result = estimator.fit(model, responses)
 
-    # Free slopes and locations leave the trait scale unidentified, which
-    # used to let free means and variances drift without converging.
     assert result.converged
     np.testing.assert_array_equal(result.trait_means, np.zeros(2))
     np.testing.assert_allclose(np.diag(result.trait_covariance), 1.0)
@@ -281,12 +278,12 @@ def test_fit_preserves_response_validation_and_missing_values() -> None:
 @pytest.mark.parametrize("n_quadpts", [0, -1, 2.5, True])
 def test_quadrature_size_must_be_a_positive_integer(n_quadpts: object) -> None:
     with pytest.raises(MirtValidationError, match="positive integer"):
-        IRTreeEMEstimator(n_quadpts=n_quadpts)  # type: ignore[arg-type]
+        IRTreeEMEstimator(n_quadpts=n_quadpts)
 
 
 def test_correlation_option_must_be_boolean() -> None:
     with pytest.raises(MirtValidationError, match="boolean"):
-        IRTreeEMEstimator(estimate_correlations=1)  # type: ignore[arg-type]
+        IRTreeEMEstimator(estimate_correlations=1)
 
 
 def _full_product_grid(
@@ -302,7 +299,6 @@ def _full_product_grid(
     ("cov", "widths"),
     [
         (None, (4, 4, 4)),
-        # A rotated grid has 4, 16 and 64 distinct coordinates per trait.
         (np.array([[1.0, 0.5, 0.2], [0.5, 1.0, 0.3], [0.2, 0.3, 1.0]]), (4, 16, 64)),
     ],
 )
@@ -338,7 +334,6 @@ def test_marginal_grid_m_step_matches_full_product_grid(
 ) -> None:
     generating_model = IRTreeModel(n_items=4, tree_spec=spec)
     responses = _simulate_responses(generating_model, n_persons=250, seed=17)
-    # A constant extreme column drives several node optimizers onto bounds.
     responses[:, 0] = 4
 
     def fit() -> object:
@@ -352,8 +347,6 @@ def test_marginal_grid_m_step_matches_full_product_grid(
     full = fit()
 
     assert collapsed.n_iterations == full.n_iterations == 20
-    # The correlation M-step is iterative, so rounding differences between
-    # the grids reach the nearly flat node objectives of the constant item.
     np.testing.assert_allclose(
         collapsed.log_likelihood, full.log_likelihood, rtol=0.0, atol=1e-7
     )

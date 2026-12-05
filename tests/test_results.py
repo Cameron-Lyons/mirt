@@ -568,7 +568,6 @@ def _posterior_result() -> AbilityPosteriorResult:
 def test_classification_confidence_errors_match_across_result_types(
     confidence: Any,
 ) -> None:
-    # The two result types used to word these errors differently.
     messages = []
     for result in (ScoreResult(np.zeros(2), np.ones(2), "EAP"), _posterior_result()):
         with pytest.raises(MirtValidationError) as error:
@@ -753,7 +752,6 @@ def test_score_json_is_standard_and_restores_non_finite_values() -> None:
     assert payload["standard_error"] == ["Inf", "NaN", "Inf", 0.4]
     np.testing.assert_array_equal(restored.theta, original.theta)
     np.testing.assert_array_equal(restored.standard_error, original.standard_error)
-    # to_dict keeps Python floats; null is read as NaN.
     assert np.isposinf(original.to_dict()["standard_error"][0])
     payload["theta"][2] = None
     assert np.isnan(ScoreResult.from_dict(payload).theta[2])

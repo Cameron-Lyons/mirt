@@ -89,12 +89,10 @@ def test_update_matches_the_preconditioned_robbins_monro_reference(model_class, 
         ]
         np.testing.assert_allclose(fitted, expected, rtol=1e-4)
         np.testing.assert_allclose(information[item], expected_information, rtol=1e-4)
-    # An item without responses keeps its parameters and has no information.
     assert model.parameters["discrimination"][3] == initial["discrimination"][3]
     assert model.parameters["difficulty"][3] == initial["difficulty"][3]
     assert information[3] is None
     if model_class is _CountingTwoPL:
-        # The numerical path restores the model after each trial evaluation.
         assert model.probability_calls > 0
 
 
@@ -113,8 +111,6 @@ def test_fixed_slopes_never_move():
 def test_graded_thresholds_stay_ordered():
     rng = np.random.default_rng(4)
     theta = rng.normal(0.0, 1.0, (200, 1))
-    # With an empty middle category, crossing thresholds would raise the
-    # clipped complete-data likelihood without bound.
     responses = np.where(theta[:, 0] > 0.2, 2, 0)[:, None]
     model = GradedResponseModel(1, 3)
     information = [None]
@@ -162,14 +158,11 @@ def test_step_holds_coordinates_a_bound_would_cut():
     lower, upper = np.array([0.1, -6.0]), np.array([5.0, 6.0])
     gradient = np.array([3.0, -1.0])
 
-    # Descent would lower the first coordinate below its bound: hold it and
-    # solve the remaining one-coordinate block.
     step = _robbins_monro_step(
         information, gradient, np.array([0.1, 0.0]), lower, upper, 0.5
     )
     np.testing.assert_allclose(step, [0.0, 0.5 * 1.0 / 2.0])
 
-    # Inside the box the full block is solved and long steps are shortened.
     step = _robbins_monro_step(
         information, 50 * gradient, np.array([1.0, 0.0]), lower, upper, 1.0
     )
@@ -283,7 +276,6 @@ def _marginal_log_likelihood(model, responses):
 
 @pytest.mark.parametrize("family", list(FAMILIES))
 def test_every_family_reaches_the_em_likelihood(family):
-    # Previously guessing stayed at its start and polytomous items raised.
     simulate, build = FAMILIES[family]
     responses = simulate()
     em = fit_mirt(responses, family, compute_standard_errors=False).model
@@ -293,8 +285,6 @@ def test_every_family_reaches_the_em_likelihood(family):
         .model
     )
 
-    # Monte Carlo error should cost well under half a log-likelihood unit per
-    # parameter; weakly identified 3PL estimates can differ more than curves.
     gap = _marginal_log_likelihood(em, responses) - _marginal_log_likelihood(
         mhrm, responses
     )

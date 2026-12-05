@@ -81,15 +81,9 @@ if TYPE_CHECKING:
 
 _MAX_LIKELIHOOD_ELEMENTS = 2_000_000
 _MAX_QMC_COUNT_ELEMENTS = 1_000_000
-# Ascent-based MCEM (Caffo, Jank and Jones, 2005): one-sided 75% normal
-# quantile for the confidence bounds on the log-likelihood change, the factor
-# by which the Monte Carlo sample grows when a step is not a confirmed ascent,
-# and the number of unconfirmed steps at ``max_samples`` before stopping.
 _ASCENT_Z = 0.6744897501960817
 _SAMPLE_GROWTH = 1.5
 _STALLED_ITERATIONS = 3
-# Stochastic EM judges the Monte Carlo error of its average by batch means
-# only once this many iterates have entered it.
 _SEM_MIN_AVERAGED = 50
 
 
@@ -345,8 +339,6 @@ class MCEMEstimator(BaseEstimator):
     """
 
     _minimum_samples = 50
-    # QMCEM's shared grid makes its iterations deterministic, so it uses the
-    # plain change rule; stochastic EM averages its iterates instead.
     _adaptive_sample_size = True
 
     def __init__(
@@ -386,8 +378,6 @@ class MCEMEstimator(BaseEstimator):
             raise ValueError("se_step_size must be a finite positive number")
         self.se_step_size: float = float(se_step_size)
         self._rng: np.random.Generator | None = None
-        # Final posterior draws of the last E-step, where its Metropolis
-        # chains continue.
         self._chain_state: NDArray[np.float64] | None = None
 
     @property
@@ -549,7 +539,6 @@ class MCEMEstimator(BaseEstimator):
                     )
                 else:
                     stalled += 1
-            # The draws' likelihoods only serve the change estimate.
             del sample_ll
 
             if converged:
@@ -576,10 +565,8 @@ class MCEMEstimator(BaseEstimator):
                     model, responses, theta_samples, weights
                 )
                 self._convergence_history.append(current_ll)
-                # Both estimates use the last draw, so they share its noise.
                 converged = self._check_convergence(prev_ll, current_ll)
                 return iteration + 1, converged, theta_samples, weights
-            # Release the previous draw before allocating its replacement.
             del theta_samples, weights
 
         raise ValueError("max_iter must be positive")
@@ -666,7 +653,6 @@ class MCEMEstimator(BaseEstimator):
             values = self._validated_log_likelihoods(
                 model.log_likelihood_batch(responses, grid), expected_shape[:2]
             )
-            # The MC sampler owns its output and may update accepted cells in place.
             return np.array(values, dtype=np.float64, copy=True)
         prepared = sampled_log_likelihoods(model, responses, samples)
         if prepared is not None:
@@ -703,7 +689,6 @@ class MCEMEstimator(BaseEstimator):
         log_likelihoods: NDArray[np.float64],
     ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         """Normalize prior-sample likelihood ratios by person."""
-        # Custom callers may supply views or cache a read-only likelihood array.
         owned = np.array(log_likelihoods, dtype=np.float64, copy=True)
         weights, normalizer = normalize_log_posterior(owned)
         return weights, normalizer[:, None]
@@ -763,8 +748,6 @@ class MCEMEstimator(BaseEstimator):
             current += prior_mean
             del standard_normal
         expected_shape = (n_persons, self.n_samples)
-        # Custom callbacks may return cached views or read-only buffers, or
-        # share scratch between likelihood and prior evaluation.
         current_ll = np.array(
             self._validated_log_likelihoods(
                 self._sample_log_likelihoods(model, responses, current), expected_shape
@@ -951,7 +934,6 @@ class MCEMEstimator(BaseEstimator):
             weights, log_normalizer = self._normalized_importance_weights(log_likes)
             log_marginal = log_normalizer.ravel() - np.log(self.n_samples)
         else:
-            # Posterior draws satisfy E[1 / p(y | theta)] = 1 / p(y).
             inverse_normalizer = logsumexp(-log_likes, axis=1, keepdims=False) - np.log(
                 self.n_samples
             )
@@ -1125,8 +1107,6 @@ class MCEMEstimator(BaseEstimator):
         installed = False
         options = {
             "maxiter": 50,
-            # Loose relative-loss convergence leaves GRM slopes
-            # unstable; the next E-step magnifies those differences.
             "ftol": 1e-10 if type(model) is GradedResponseModel else 1e-6,
         }
 
@@ -1364,7 +1344,6 @@ class QMCEMEstimator(MCEMEstimator):
             raise ValueError("sequence must be 'sobol' or 'halton'")
 
         self.sequence = sequence
-        # Scramble seed of the current fit when ``seed`` is None.
         self._grid_seed: int | None = None
 
     def _start_draws(self) -> None:
@@ -1469,7 +1448,6 @@ class QMCEMEstimator(MCEMEstimator):
         values = self._validated_log_likelihoods(
             batch_likelihood(responses, grid), (n_persons, self.n_samples)
         )
-        # The MC sampler owns its output and may update accepted cells in place.
         return np.array(values, dtype=np.float64, copy=True)
 
     def _m_step_mc(
@@ -1488,7 +1466,6 @@ class QMCEMEstimator(MCEMEstimator):
         if weights.shape != (n_persons, self.n_samples):
             raise ValueError("weights has an incompatible shape")
         if theta_samples.strides[0] != 0 or not self._uses_default_item_methods():
-            # Independent draws and custom item callbacks use the MC item path.
             super()._m_step_mc(model, responses, theta_samples, weights)
             return
 
@@ -1742,7 +1719,6 @@ class StochasticEMEstimator(MCEMEstimator):
                     print(f"Converged at iteration {iteration}")
                 last_draw = iteration + 1, theta_samples, weights
                 break
-            # Release the previous draw before allocating its replacement.
             del theta_samples, weights
 
         if last_draw is None:

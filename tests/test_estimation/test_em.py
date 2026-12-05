@@ -114,9 +114,6 @@ class TestEMEstimator:
         assert result.converged or result.n_iterations == 50
 
 
-# Quadrature defaults
-
-
 def test_default_quadrature_points_follow_r_mirt_by_dimension():
     assert [default_quadpts(f) for f in range(1, 7)] == [61, 31, 15, 9, 7, 5]
     with pytest.raises(MirtValidationError, match="MHRM"):
@@ -152,7 +149,6 @@ def test_em_resolves_the_grid_by_the_number_of_factors(monkeypatch):
             warnings.simplefilter("error")
             EMEstimator().fit(TwoParameterLogistic(8, n_factors=n_factors), responses)
     assert grids == [(61, 1, "auto"), (31, 2, "auto"), (9, 4, "auto")]
-    # The former 21 points per dimension give 194,481 nodes for four factors.
     with pytest.warns(RuntimeWarning, match="194,481 nodes.*MHRM"), pytest.raises(Stop):
         EMEstimator(n_quadpts=21).fit(
             TwoParameterLogistic(8, n_factors=4), np.tile(responses, (700, 1))
@@ -172,8 +168,6 @@ def test_four_factor_default_fit_is_feasible():
 
 
 def test_default_grid_integrates_long_discriminating_tests():
-    # 21 Gauss-Hermite nodes, the former default, shrink these slopes by 15%
-    # on average and report a log-likelihood 54 units below the fine grid's.
     rng = np.random.default_rng(5)
     true = GradedResponseModel(25, n_categories=4).set_parameters(
         discrimination=rng.uniform(2.0, 3.5, 25),
@@ -193,9 +187,6 @@ def test_default_grid_integrates_long_discriminating_tests():
     np.testing.assert_allclose(
         default.model.discrimination, fine.model.discrimination, atol=0.01
     )
-
-
-# Convergence controls
 
 
 @pytest.mark.parametrize("model", ["2PL", "GRM"])
@@ -219,9 +210,6 @@ def test_fit_mirt_validates_controls_on_every_path(model, options, use_rust):
     data = mirt.simdata("2PL", n_persons=50, n_items=4, seed=1)
     with pytest.raises(MirtValidationError):
         mirt.fit_mirt(data, model=model, use_rust=use_rust, **options)
-
-
-# Parameter expansion (PX-EM)
 
 
 def _px_cases():
@@ -385,8 +373,6 @@ def test_rejected_expansion_steps_are_undone(monkeypatch):
     monkeypatch.setattr(em_module, "_latent_scale_updates", harmful)
     model, fit, estimator = _px_fit(lambda: TwoParameterLogistic(10), responses)
 
-    # The rejected step is undone and plain EM takes over from its own
-    # M-step point, so the fit follows plain EM exactly.
     assert len(calls) == 1
     assert fit.n_iterations == plain_fit.n_iterations
     np.testing.assert_allclose(
@@ -457,7 +443,6 @@ def test_expansion_step_keeps_every_item_curve(kind):
     n_factors = model.n_factors
     grid = RectangularQuadrature(31 if n_factors > 1 else 61, n_factors)
     nodes = grid.nodes
-    # Expected counts of a correlated population with mean m and covariance C.
     mean = np.array([0.3, -0.2])[:n_factors]
     covariance = np.array([[1.4, 0.3], [0.3, 0.8]])[:n_factors, :n_factors]
     centered = nodes - mean
@@ -473,7 +458,6 @@ def test_expansion_step_keeps_every_item_curve(kind):
     spread = nodes - moments
     factor = np.linalg.cholesky((spread * counts[:, None]).T @ spread / total)
     if kind == "MIRT-pattern":
-        # Loading patterns keep their zeros under a diagonal rescaling.
         factor = np.diag(np.sqrt(np.diag(factor @ factor.T)))
         assert np.all(updates["slopes"][model.loading_pattern == 0] == 0.0)
     rescaled = model.copy()
@@ -496,7 +480,6 @@ def test_expansion_step_is_skipped_outside_the_parameter_box():
         discrimination=np.ones(3), steps=np.array([[-1.0, 5.5], [0.0, 1.0], [-1, 1]])
     )
     nodes = RectangularQuadrature(61).nodes
-    # Mean -0.5 and SD 0.9 move the step at 5.5 to 6.7, beyond the box of 6.
     counts = np.exp(-0.5 * ((nodes[:, 0] + 0.5) / 0.9) ** 2)
     layout = em_module._latent_scale_layout(model)
     assert em_module._latent_scale_updates(model, layout, nodes, counts) is None

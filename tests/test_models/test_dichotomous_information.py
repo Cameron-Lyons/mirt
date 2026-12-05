@@ -205,8 +205,6 @@ def test_multifactor_guessing_information_tail_keeps_the_slope_norm() -> None:
         difficulty=np.array([1.0]),
         guessing=np.array([0.25]),
     )
-    # The logit is 700, where the squared derivative underflows and the
-    # log-space branch takes over: I = |a|^2 (1 - c) exp(-700).
     information = model.information(np.array([[176.0, 176.0]]), 0)
 
     assert_allclose(information, 8.0 * 0.75 * np.exp(-700.0), rtol=1e-12)

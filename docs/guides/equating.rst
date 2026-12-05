@@ -1,4 +1,4 @@
-Test Equating and Linking
+Test equating and linking
 =========================
 
 Link separately calibrated forms onto a common scale using anchor items.
@@ -27,7 +27,7 @@ Preferred API
 -------------
 
 Prefer :func:`mirt.equating.link` for unidimensional dichotomous linking with
-Stocking–Lord, Haebara, mean/sigma, mean/mean, and additional regression methods.
+Stocking-Lord, Haebara, mean/sigma, mean/mean, and additional regression methods.
 Curve matching includes the lower and upper asymptotes of 3PL and 4PL items and
 the 5PL asymmetry. Other dichotomous families, such as CLL, NLL, ULL, and
 zero-inflated models, and subclasses that override a built-in response
@@ -112,7 +112,7 @@ links is included.
 :func:`mirt.equating.concurrent_link` fits all form transformations jointly.
 Its connected anchor design can include adjacent and nonadjacent forms.
 ``reference_index`` fixes the chosen calibration at ``(A, B) = (1, 0)`` and
-defines the population-weighting grid used during optimization. Stocking–Lord
+defines the population-weighting grid used during optimization. Stocking-Lord
 and TCC match summed expected-score curves; Haebara matches paired item curves
 and the full category probabilities of polytomous items. The criterion is
 minimized by bounded trust-region least squares in each form's ``(log A, B)``,
@@ -285,8 +285,8 @@ from each test characteristic curve far outside ``theta_range``, so custom
 models must return valid probabilities at extreme abilities.
 
 Observed-score equating integrates conditional score probabilities with
-Lord–Wingersky recursion, then applies equipercentile equating as defined by
-Kolen and Brennan (2014, eqs. 2.14–2.18). Each integer score is spread
+Lord-Wingersky recursion, then applies equipercentile equating as defined by
+Kolen and Brennan (2014, eqs. 2.14 to 2.18). Each integer score is spread
 uniformly over ``[x - 0.5, x + 0.5]``. An old score's percentile rank is
 inverted within the new score interval that contains it, skipping new scores
 with zero probability. Equated scores therefore range over
@@ -360,7 +360,7 @@ bandwidths held fixed.
 
 :func:`mirt.equating.irt_kernel_equating` is the IRT observed-score variant
 (Andersson and Wiberg, 2017). It continuizes the model-implied score
-distributions from Lord–Wingersky recursion, using the same population,
+distributions from Lord-Wingersky recursion, using the same population,
 linking, and item-subset arguments as ``observed_score_equating``. It does not
 report standard errors because they depend on the item parameter covariance.
 
@@ -412,7 +412,7 @@ and ``NaN`` rows, such as asymptotes held at an optimizer bound, have zero
 variance. Native curve families propagate
 every per-item parameter of the anchors, including zero-inflation
 probabilities. Polytomous anchors propagate their discriminations (NRM category
-slopes) and every active threshold, step, or category intercept; Stocking–Lord
+slopes) and every active threshold, step, or category intercept; Stocking-Lord
 and Haebara constants are differentiated through the criterion's first-order
 condition with its analytic gradient, so no re-optimization is needed.
 

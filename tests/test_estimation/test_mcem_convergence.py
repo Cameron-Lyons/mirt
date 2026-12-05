@@ -40,9 +40,6 @@ def test_mcem_converges_near_the_em_estimate(responses, importance_sampling):
 
     assert result.converged
     assert result.n_iterations < 100
-    # Posterior chains continue across iterations, so short Metropolis runs
-    # track the posteriors and both variants target the maximum likelihood
-    # estimate; restarted chains used to leave slopes about 0.18 off.
     for name, values in reference.model.parameters.items():
         np.testing.assert_allclose(result.model.parameters[name], values, atol=0.1)
     sizes = estimator.sample_size_history
@@ -78,8 +75,6 @@ def test_deterministic_and_stochastic_variants_keep_the_plain_rule(responses):
 
 
 def test_qmcem_without_seed_scrambles_one_grid_per_fit(responses):
-    # A fresh scramble in every E-step kept the log-likelihood estimate moving
-    # by more than tol, so unseeded fits never converged.
     estimator = QMCEMEstimator(n_samples=64, max_iter=100)
     grids = []
     original = QMCEMEstimator._e_step_mc_state
@@ -128,8 +123,6 @@ def test_stochastic_em_returns_the_average_of_post_burn_in_iterates(responses):
     np.testing.assert_allclose(
         free.get(result.model), np.mean(iterates[20:], axis=0), rtol=1e-12
     )
-    # The last iterate of the noisy chain used to be returned instead, about
-    # 0.25 from the EM slopes after 1000 iterations.
     reference = _em_reference(responses)
     for name, values in reference.model.parameters.items():
         np.testing.assert_allclose(result.model.parameters[name], values, atol=0.1)
@@ -155,7 +148,6 @@ def test_batch_means_errors_match_the_error_of_an_autoregressive_mean():
     for index in range(1, n_iterates):
         chains[index] = rho * chains[index - 1] + rng.standard_normal(n_chains)
     errors = _batch_means_errors(chains)
-    # Var(mean) of a stationary AR(1) chain with unit innovations.
     expected = np.sqrt((1 + rho) / (1 - rho) / (1 - rho**2) / n_iterates)
     assert np.median(errors) == pytest.approx(expected, rel=0.15)
     assert chains.mean(axis=0).std() == pytest.approx(expected, rel=0.15)
@@ -171,17 +163,14 @@ def test_posterior_chains_continue_from_the_previous_draws():
     first, _ = estimator._e_step_mc(model, data, *prior)
     start = first.copy()
     second, _ = estimator._e_step_mc(model, data, *prior)
-    # The chains move on in place from the previous draw.
     assert second is first
     assert not np.array_equal(second, start)
 
-    # Sample-size growth adds chains that start at copies of existing ones.
     estimator.n_samples = 75
     grown, _ = estimator._e_step_mc(model, data, *prior)
     assert grown.shape == (30, 75, 1)
     assert estimator._chain_state is grown
 
-    # A new fit restarts the chains at the prior.
     estimator._start_draws()
     fresh, _ = estimator._e_step_mc(model, data, *prior)
     assert fresh is not grown
@@ -216,8 +205,6 @@ def test_change_estimate_reuses_the_e_step_likelihoods(
     checked = []
 
     def iterate_change(self, model, data, samples, *args, current_values=None):
-        # The E-step's likelihoods equal a fresh evaluation at the current
-        # parameters on the same draws.
         expected = self._sample_log_likelihoods(model, data, samples)
         np.testing.assert_array_equal(current_values, expected)
         checked.append(current_values.shape)

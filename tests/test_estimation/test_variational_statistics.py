@@ -203,7 +203,6 @@ def test_updates_bound_lambda_calls_and_fixed_updates_skip_covariance(
     setattr(estimator, "_lambda" if kind == "gvem" else "_lambda_jj", constant_lambda)
     expected = _reference_update(estimator, model, responses)
     calls.clear()
-    # Fixed updates do not need access to posterior covariance matrices.
     if fixed:
         estimator._sigma = None
     monkeypatch.setattr(statistics, "_MAX_WORKING_ELEMENTS", 300 if fixed else 400)

@@ -42,11 +42,8 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.models.mixed_format import MixedItemModel
 
-# Person-by-node-by-parameter scratch for one block of score vectors.
 _MAX_BLOCK_ENTRIES = 1 << 22
-# Relative step for item-local central differences of log-probabilities.
 _DERIVATIVE_STEP = 1e-4
-# Expected (Fisher) information enumerates every response pattern.
 MAX_ENUMERATED_PATTERNS = 1 << 16
 
 
@@ -363,7 +360,6 @@ def _graded_terms(
     v = u * (1.0 - 2.0 * s)
     n_points = theta.size
     k = n_categories
-    # Boundary curves P*_0 = 1 and P*_K = 0 pad the cumulative axis.
     cumulative = np.zeros((n_points, k + 1))
     cumulative[:, 0] = 1.0
     cumulative[:, 1:k] = s
@@ -404,7 +400,6 @@ def _partial_credit_terms(
     probabilities = np.exp(logits)
     probabilities /= probabilities.sum(axis=1, keepdims=True)
 
-    # Coordinate 1 + v moves every category above v.
     above = np.arange(k)[None, :] > np.arange(k - 1)[:, None]
     d_logit = np.empty((k, n_points, k))
     d_logit[0] = features
@@ -440,8 +435,6 @@ def _analytic_terms(
         return _logistic_terms(model, item, theta, names)
     parameters = model._parameters
     n_steps = n_categories - 1
-    # Rating-scale items are graded or partial-credit items whose steps are
-    # the item location plus the shared thresholds.
     if type(model) in (RatingScaleModel, GradedRatingScaleModel):
         steps = parameters["difficulty"][item] + parameters["thresholds"][:n_steps]
         a = float(parameters.get("discrimination", np.ones(1))[0])
@@ -453,7 +446,6 @@ def _analytic_terms(
         first, second = _graded_terms(a, steps, theta)
     else:
         first, second = _partial_credit_terms(a, steps, theta)
-    # Each coordinate is a linear combination of the (slope, steps) rows.
     jacobian = np.zeros((len(coordinates), n_categories))
     for row, (name, index, _) in enumerate(coordinates):
         if name == "discrimination":
@@ -496,7 +488,6 @@ def _numerical_terms(
     """
     names = {name for name, _, _ in coordinates}
     original = {name: model._parameters[name] for name in names}
-    # Shared coordinates carry their full storage index.
     keys = [
         index if name in model._shared_parameters else (item, *index)
         for name, index, _ in coordinates
@@ -614,7 +605,6 @@ def _mixed_item_terms(
     n_shared = 0
     for component, local_layouts in parts.items():
         part, items = components[component]
-        # Component columns follow ``local_layouts``; map them to the model's.
         placement = np.concatenate(columns[component])
         part_terms = item_terms(part, nodes, local_layouts)
         own_shared = next((t.n_shared for t in part_terms if t is not None), 0)
@@ -724,8 +714,6 @@ class _CategoricalScores(_Scores):
 
     def __init__(self, terms: list[_ItemTerms | None]) -> None:
         super().__init__(terms)
-        # Category-major tables with a trailing zero row for missing or
-        # out-of-range responses, so one gather fills each item's columns.
         self.tables = []
         for item in self.items:
             first = terms[item].first
@@ -818,7 +806,6 @@ class _BinaryScores(_Scores):
             PROB_EPSILON,
             1.0 - PROB_EPSILON,
         )
-        # Clipped cells already carry zero derivatives in ``vectors``.
         self.ratio = -(probability / (1.0 - probability))
         self.gram = np.zeros((n_points, len(self.items), len(self.items)))
         self.correct = np.zeros((n_points, len(self.items)))
@@ -837,13 +824,10 @@ class _BinaryScores(_Scores):
         values = responses[:, self.items]
         correct = (values == 1).astype(np.float64)
         incorrect = (values == 0).astype(np.float64)
-        # factors[q, i, j]: 1 for a correct response, -odds for an incorrect one.
         factors = incorrect[None, :, :] * self.ratio[:, None, :]
         factors += correct[None, :, :]
         weighted_factors = factors * posterior.T[:, :, None]
-        person = np.matmul(
-            weighted_factors.transpose(2, 1, 0), self.vectors
-        )  # (items, persons, width)
+        person = np.matmul(weighted_factors.transpose(2, 1, 0), self.vectors)
         person = person.transpose(1, 0, 2).reshape(responses.shape[0], -1)
         if observed:
             weighted = posterior * weights[:, None]

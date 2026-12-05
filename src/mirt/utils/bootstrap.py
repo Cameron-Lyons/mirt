@@ -39,7 +39,6 @@ _CI_METHODS = ("percentile", "BCa", "basic")
 _STATISTICS = ("parameters", "theta")
 _TaskInput = TypeVar("_TaskInput")
 _TaskResult = TypeVar("_TaskResult")
-# Convergence tolerance of parameter bootstrap replicates.
 _REPLICATE_TOL = 1e-3
 
 
@@ -212,8 +211,6 @@ class _JackknifeMoments:
             where=(scale > 0.0) & ~overflow,
         )
         if np.any(overflow):
-            # Applying this fallback only to overflowing coordinates prevents
-            # one extreme parameter from losing precision in another parameter.
             normalized = np.where(
                 overflow,
                 np.divide(value, scale, out=np.zeros_like(value), where=scale > 0.0)
@@ -492,7 +489,6 @@ def _prepare_bootstrap_model(
     boot_model._parameters = {
         name: values.copy() for name, values in original_params.items()
     }
-    # EM reinitializes the free coordinates of unfitted models only.
     boot_model._is_fitted = bool(warm_start)
     return boot_model
 
@@ -546,7 +542,6 @@ def _iter_statistic_fits(
             elif task.statistic == "theta":
                 from mirt.scoring import fscores
 
-                # Each replicate scores against its own estimated population.
                 scores = fscores(result, task.responses, method="EAP")
                 values_by_name = {
                     "theta": np.asarray(scores.theta, dtype=np.float64).copy()
@@ -617,7 +612,6 @@ def _bca_interval(
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     from scipy import stats
 
-    # Mid-ranks handle discrete statistics without treating ties as bias.
     percentile = np.mean(samples < original, axis=0) + 0.5 * np.mean(
         samples == original, axis=0
     )
@@ -724,7 +718,6 @@ def _native_2pl_bootstrap_samples(
         or not _uses_default_estimator(recipe)
     ):
         return None
-    # The native kernel estimates every parameter, so fixed ones need EM.
     if model.n_factors != 1 or model._free_parameter_restrictions:
         return None
 
@@ -733,7 +726,6 @@ def _native_2pl_bootstrap_samples(
     initial_difficulty = parameters["difficulty"] if warm_start else None
     rng = np.random.default_rng(seed)
     native_seed = int(rng.integers(0, 2**31))
-    # Replicates integrate on the fit's grid and keep EM's parameter boxes.
     if recipe is None:
         grid = build_quadrature(21, 1, "gauss-hermite")
     else:
@@ -1134,7 +1126,7 @@ def bootstrap_ci(
             lower = 2 * original - upper_pct
             upper = 2 * original - lower_pct
 
-        else:  # method == "BCa", validated before fitting
+        else:
             lower, upper = _bca_interval(
                 stacked,
                 original,
@@ -1586,7 +1578,7 @@ def bootstrap_lr(
         "compute_standard_errors": False,
         "verbose": False,
     }
-    EMEstimator(**estimator_options)  # Validate settings before any fitting.
+    EMEstimator(**estimator_options)
 
     reduced_refit = _refit_log_likelihood(
         reduced_model,

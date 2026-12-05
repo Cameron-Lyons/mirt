@@ -379,8 +379,6 @@ def calibrate_vertical_scale(
                 fixed_parameters.setdefault(name, {})[column] = value
 
     joint_model = MultigroupModel(global_model, len(grade_data))
-    # Grade means linked only through a few anchors drift slowly along a
-    # flat likelihood ridge; plain EM needs thousands of cycles there.
     estimator = MultigroupEMEstimator(
         n_quadpts=n_quadpts, max_iter=max_iter, tol=tol, accelerate="squarem"
     )

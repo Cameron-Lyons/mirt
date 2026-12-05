@@ -21,7 +21,6 @@ def _graded(n_factors: int) -> GradedResponseModel:
         thresholds[item, : count - 1] = np.sort(rng.normal(size=count - 1))
     discrimination = rng.uniform(0.3, 1.8, size=(4, n_factors))
     if n_factors > 1:
-        # A negative loading is valid while the summed slope stays positive.
         discrimination[1, 0] = -0.4
     return model.set_parameters(
         discrimination=discrimination.reshape(model.discrimination.shape),
@@ -133,7 +132,7 @@ def test_item_matrix_rejects_invalid_item_indices(
     model = factory()
 
     with pytest.raises(IndexError):
-        model.item_information_matrix(_theta(model.n_factors), item_idx)  # type: ignore[arg-type]
+        model.item_information_matrix(_theta(model.n_factors), item_idx)
 
 
 def test_mcat_uses_exact_graded_matrix_instead_of_first_category_fallback() -> None:

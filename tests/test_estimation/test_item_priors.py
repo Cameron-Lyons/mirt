@@ -137,7 +137,6 @@ def test_beta_prior_keeps_guessing_off_the_bounds():
     assert result.log_posterior == pytest.approx(
         result.log_likelihood + log_prior, rel=1e-12
     )
-    # Convergence is judged on the log-posterior, which MAP-EM never decreases.
     history = np.asarray(estimator.convergence_history)
     assert history[-1] == pytest.approx(result.log_posterior)
     assert np.all(np.diff(history) > -1e-6)
@@ -149,8 +148,6 @@ def test_beta_prior_keeps_guessing_off_the_bounds():
 def test_priors_take_batched_m_steps_instead_of_native_kernels(
     responses_2pl, monkeypatch
 ):
-    # Regression: any item prior sent every item to its own scipy optimizer,
-    # 4-8 times slower per EM cycle than the batched and native M-steps.
     def forbidden(*args, **kwargs):
         raise AssertionError("native kernels cannot apply item priors")
 
@@ -173,8 +170,6 @@ def test_priors_take_batched_m_steps_instead_of_native_kernels(
 
     mirt.fit_mirt(responses_2pl, priors=prior, max_iter=3)
     data_3pl = mirt.simdata("3PL", n_persons=200, n_items=5, seed=8)
-    # The native 3PL iteration applies these priors; without it the batched
-    # step does.
     EMEstimator(max_iter=3, item_priors=prior, use_rust=False).fit(
         ThreeParameterLogistic(5), data_3pl
     )
@@ -281,7 +276,6 @@ def test_batched_prior_m_steps_reach_the_itemwise_posterior_mode(kind, monkeypat
     monkeypatch.setattr(EMEstimator, "_optimize_item", record)
     batched._m_step(model, responses, posterior)
 
-    # Every item is solved by the batched step, at the itemwise optimum.
     assert itemwise == []
     for name, values in expected.parameters.items():
         np.testing.assert_allclose(model.parameters[name], values, atol=2e-5)
@@ -301,8 +295,6 @@ def test_batched_prior_m_steps_reach_the_itemwise_posterior_mode(kind, monkeypat
 
 @pytest.mark.parametrize("kind", ["1PL", "PCM"])
 def test_common_slope_step_applies_priors(kind, monkeypatch):
-    # Regression: priors made the 1PL and PCM skip the conditional common-slope
-    # step for one joint scipy optimization over every item.
     from mirt.models.dichotomous import OneParameterLogistic
     from mirt.models.polytomous import PartialCreditModel
 
@@ -326,7 +318,6 @@ def test_common_slope_step_applies_priors(kind, monkeypatch):
     options = dict(
         tol=1e-10, max_iter=3000, compute_standard_errors=False, item_priors=priors
     )
-    # The itemwise reference optimizes the tied items jointly.
     joint = _ItemwiseEM(item_optim_ftol=1e-15, item_optim_maxiter=2000, **options).fit(
         factory(), responses
     )
@@ -363,7 +354,6 @@ def test_threaded_and_constrained_m_steps_apply_priors():
     )
     for name, values in serial.model.parameters.items():
         np.testing.assert_allclose(threaded.model.parameters[name], values, atol=1e-8)
-    # The thresholds shrink toward zero and stay ordered.
     shrunk = np.abs(serial.model.parameters["thresholds"])
     assert np.sum(shrunk) < np.sum(np.abs(plain.model.parameters["thresholds"]))
     assert np.all(np.diff(serial.model.parameters["thresholds"], axis=1) > 0)
@@ -422,8 +412,6 @@ def test_prior_specification_resolution():
 
 
 def test_prior_specification_must_reach_the_fitted_model():
-    # Regression: fit_mirt and EMEstimator silently ignored a specification
-    # with no matching parameter, which fit_mirt(spec=...) rejected.
     data = mirt.simdata("GRM", n_persons=150, n_items=3, n_categories=3, seed=4)
     specification = PriorSpecification(difficulty=NormalPrior(5.0, 0.01))
     with pytest.raises(MirtValidationError, match="sets no prior on the param"):
@@ -441,12 +429,10 @@ def test_explicit_priors_on_missing_parameters_warn():
         result = EMEstimator(
             max_iter=2, item_priors=explicit, compute_standard_errors=False
         ).fit(GradedResponseModel(3, n_categories=3), data)
-    # The default discrimination prior still applies.
     assert result.log_posterior is not None
 
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        # Defaults, and guessing priors documented for 3PL and 4PL models.
         for specification in (
             PriorSpecification(),
             PriorSpecification(guessing=BetaPrior(2.0, 8.0)),
@@ -516,12 +502,8 @@ def test_optimizer_boxes_are_intersected_with_the_prior_support():
     )
     fit = narrow.fit(ThreeParameterLogistic(4), data)
     guessing = fit.model.guessing
-    # The support caps the guessing box [0, 0.5] at 0.1. Its lower end 0 has
-    # positive density, and an estimate may rest there under a flat prior.
     assert np.all((guessing >= 0.0) & (guessing < 0.1))
     assert np.isfinite(fit.log_posterior)
-    # A log-normal slope prior removes the negative loadings of a
-    # multidimensional box.
     responses = mirt.simdata("2PL", n_persons=300, n_items=6, n_factors=2, seed=3)
     fitted = EMEstimator(
         max_iter=5,
@@ -634,7 +616,6 @@ def test_bayes_modal_errors_invert_the_log_posterior_hessian():
         model, responses, quadrature, mass, 1e-4
     )
     values, layouts = _flatten_parameters(model)
-    # Second differences of the log-prior, independent of hess_log_pdf.
     step = 1e-4
     prior = np.empty_like(values)
     offset = 0
@@ -654,7 +635,6 @@ def test_bayes_modal_errors_invert_the_log_posterior_hessian():
         expected,
         rtol=1e-4,
     )
-    # The prior's curvature matters at this sample size.
     likelihood_only = np.sqrt(np.diag(np.linalg.inv(likelihood)))
     assert np.all(expected < likelihood_only * 0.999)
 
@@ -710,8 +690,6 @@ def test_prior_curvature_enters_crossprod_and_complete_data_errors():
     ],
 )
 def test_native_3pl_iteration_reaches_the_numpy_posterior_mode(monkeypatch, priors):
-    # The fused native 3PL iteration used to refuse item priors, so these
-    # fits ran the slower batched NumPy step.
     calls = []
     native = em_module.em_iteration_3pl
 

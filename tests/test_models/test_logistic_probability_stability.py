@@ -44,8 +44,6 @@ def test_nonfinite_multidimensional_abilities_do_not_enter_exact_recovery():
 
 def _decimal_curve(model, theta, item):
     with localcontext() as context:
-        # Exact float products can span more than 2,000 decimal places before
-        # cancellation. Reduce precision only after the centered dot product.
         context.prec = 3000
         parameters = model.parameters
         slopes = [

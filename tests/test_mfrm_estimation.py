@@ -119,7 +119,6 @@ def test_binary_rater_by_item_design_recovers_parameters() -> None:
     assert np.all(result.theta_se > 0) and np.all(result.theta_se < result.sigma)
     assert result.n_observations == responses.size
     assert result.n_parameters == len(ITEMS) + 3 + 1 + 1
-    # Six binary ratings per person leave wide posteriors: no refinement.
     assert result.n_quadpts == 41
 
 
@@ -241,12 +240,10 @@ def test_observed_information_matches_finite_differences(
     parameter_map = _parameter_map(model, n_categories, estimate_sd)
     likelihood = _MarginalLikelihood(design, parameter_map, 21)
     start = parameter_map.free(_starting_values(model, design, parameter_map))
-    # Away from the optimum, so the score terms of Louis' identity matter.
     point = start + np.random.default_rng(4).normal(0.0, 0.3, start.size)
 
     information = likelihood.information(point)
 
-    # Reference: central differences of the (separately tested) gradient.
     numerical = np.empty((point.size, point.size))
     for index in range(point.size):
         step = 1e-4 * max(1.0, abs(point[index]))
@@ -267,7 +264,6 @@ def test_facet_free_binary_model_matches_em_one_parameter_logistic() -> None:
     responses = truth.simulate(rng.normal(size=600), seed=3)
 
     result = fit_mfrm(ManyFacetRaschModel(5, []), responses, estimate_sd=False)
-    # Both hold the slope at one, the Rasch model for a standard-normal trait.
     reference = mirt.fit_mirt(
         responses, model="1PL", tol=1e-6, fixed={"discrimination": True}
     )
@@ -290,7 +286,6 @@ def test_facet_free_partial_credit_model_matches_em_pcm() -> None:
         responses,
         estimate_sd=False,
     )
-    # 21 Gauss-Hermite nodes are 6e-3 off this log-likelihood; 61 resolve it.
     reference = mirt.fit_mirt(
         responses,
         model="PCM",
@@ -299,7 +294,6 @@ def test_facet_free_partial_credit_model_matches_em_pcm() -> None:
         fixed={"discrimination": True},
     )
 
-    # Adjacent-category steps of the PCM are b_i + tau_ij here.
     steps = result.item_difficulty[:, None] + result.thresholds
     assert_allclose(result.log_likelihood, reference.log_likelihood, atol=1e-6)
     assert_allclose(steps, reference.model.steps, atol=1e-4)
@@ -333,7 +327,6 @@ def test_posterior_fit_statistics_match_a_direct_reference() -> None:
     result = fit_mfrm(_model("partial_credit"), responses, assignments)
 
     model = result.model
-    # The person grid: equally spaced over +-6 sigma with normal weights.
     nodes = np.linspace(-6.0, 6.0, result.n_quadpts)
     weights = np.exp(-0.5 * nodes**2) / np.exp(-0.5 * nodes**2).sum()
     nodes = result.sigma * nodes
@@ -396,7 +389,6 @@ def test_anchoring_constraint_standard_errors_cover_every_level() -> None:
 
     result = fit_mfrm(_model("binary"), responses, assignments)
 
-    # With two levels anchored at their mean, both share one standard error.
     task_se = result.facet_se["task"]
     assert task_se.shape == (2,)
     assert_allclose(task_se[0], task_se[1], rtol=1e-10)
@@ -432,8 +424,6 @@ def _fit_informative(**options: object) -> MFRMResult:
 
 
 def test_default_grid_resolves_narrow_person_posteriors() -> None:
-    # 21 Gauss-Hermite nodes scaled by sigma put sigma at 1.45 instead of 1.61
-    # here and shifted every item difficulty by about 0.06.
     default = _fit_informative()
     fine = _fit_informative(n_quadpts=401)
 
