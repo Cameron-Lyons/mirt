@@ -18,8 +18,6 @@ fn search_rows(
         for column in 0..targets.ncols() {
             let target = targets[[row, column]];
             let target_is_nan = target.is_nan();
-            // Interval targets are ascending. Resume at the preceding insertion
-            // point; unsorted quantiles and random draws reset the lower bound.
             let mut low = if target >= previous_target || target_is_nan {
                 previous_index
             } else {
@@ -79,7 +77,6 @@ fn interval_bounds(
         16.0 * f64::EPSILON * (coordinates[n_points - 1] - coordinates[0]).max(1.0);
     let mass_tolerance = 16.0 * f64::EPSILON;
     let mut bounds = Array2::zeros((cumulative.nrows(), 2));
-    // Reuse one grid-sized buffer instead of allocating person-by-grid matrices.
     let mut ends = vec![0; n_points];
     for row in 0..cumulative.nrows() {
         let cdf = cumulative.row(row);
@@ -102,7 +99,6 @@ fn interval_bounds(
             valid_starts += 1;
             minimum_width = minimum_width.min(coordinates[end - 1] - coordinates[start]);
         }
-        // Separate passes preserve the global width and mass tie tolerances.
         let mut greatest_mass = f64::NEG_INFINITY;
         for start in 0..valid_starts {
             if coordinates[ends[start] - 1] - coordinates[start] <= minimum_width + width_tolerance

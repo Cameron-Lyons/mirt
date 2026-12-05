@@ -59,7 +59,7 @@ def test_constructor_validates_q_matrix(
     message: str,
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        DINA(n_items=2, **kwargs)  # type: ignore[arg-type]
+        DINA(n_items=2, **kwargs)
 
 
 @pytest.mark.parametrize("factory", [DINA, DINO])
@@ -82,7 +82,7 @@ def test_probability_validates_mastery_patterns(
     model = factory(n_items=6, n_attributes=3, q_matrix=q_matrix)
 
     with pytest.raises(ValueError, match=message):
-        model.probability(alpha)  # type: ignore[arg-type]
+        model.probability(alpha)
 
 
 @pytest.mark.parametrize("item_idx", [-1, 6, True, 1.5])
@@ -93,7 +93,7 @@ def test_probability_validates_item_index(
     model = DINA(n_items=6, n_attributes=3, q_matrix=q_matrix)
 
     with pytest.raises(IndexError, match="item_idx"):
-        model.probability([[0, 0, 0]], item_idx=item_idx)  # type: ignore[arg-type]
+        model.probability([[0, 0, 0]], item_idx=item_idx)
 
 
 @pytest.mark.parametrize("factory", [DINA, DINO])
@@ -153,7 +153,7 @@ def test_map_classification_uses_pattern_prior(q_matrix: np.ndarray) -> None:
     mle = model.classify_respondents(responses, method="MLE")
     mapped = model.classify_respondents(
         responses,
-        method="map",  # type: ignore[arg-type]
+        method="map",
         pattern_prior=prior,
     )
 
@@ -179,7 +179,7 @@ def test_attribute_posteriors_validate_prior(
     model = DINA(n_items=6, n_attributes=3, q_matrix=q_matrix)
 
     with pytest.raises(ValueError, match=message):
-        model.attribute_posteriors([[0, 0, 0, 0, 0, 0]], prior)  # type: ignore[arg-type]
+        model.attribute_posteriors([[0, 0, 0, 0, 0, 0]], prior)
 
 
 def test_classification_validates_method_and_prior_use(q_matrix: np.ndarray) -> None:
@@ -187,7 +187,7 @@ def test_classification_validates_method_and_prior_use(q_matrix: np.ndarray) -> 
     responses = np.zeros((1, 6), dtype=int)
 
     with pytest.raises(ValueError, match="method"):
-        model.classify_respondents(responses, method="other")  # type: ignore[arg-type]
+        model.classify_respondents(responses, method="other")
     with pytest.raises(ValueError, match="only be used"):
         model.classify_respondents(responses, method="MLE", pattern_prior=np.ones(8))
 
@@ -210,7 +210,7 @@ def test_pattern_likelihood_validates_responses(
     model = DINA(n_items=6, n_attributes=3, q_matrix=q_matrix)
 
     with pytest.raises(ValueError, match=message):
-        model.pattern_log_likelihoods(responses)  # type: ignore[arg-type]
+        model.pattern_log_likelihoods(responses)
 
 
 @pytest.mark.parametrize(
@@ -251,7 +251,7 @@ def test_dino_items_without_required_attributes_are_always_ideal() -> None:
 )
 def test_fit_cdm_validates_inputs(kwargs: dict[str, object], message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        fit_cdm(**kwargs)  # type: ignore[arg-type]
+        fit_cdm(**kwargs)
 
 
 def test_fit_cdm_normalizes_model_name_and_missing_codes(
@@ -295,7 +295,7 @@ def test_fit_cdm_preserves_monotonic_item_probabilities(
         max_iter=20,
     )
 
-    assert np.all(1.0 - model.slip > model.guess)  # type: ignore[attr-defined]
+    assert np.all(1.0 - model.slip > model.guess)
 
 
 def _skewed_dina_data(
@@ -327,8 +327,6 @@ def test_fitted_model_classifies_with_estimated_class_probabilities() -> None:
         )
         for method in ("MLE", "MAP")
     }
-    # A uniform default prior made MAP identical to MLE (accuracy 0.697);
-    # the fitted prior gives 0.872.
     assert accuracy["MAP"] > accuracy["MLE"] + 0.1
     np.testing.assert_array_equal(model.class_probabilities, class_probabilities)
     np.testing.assert_array_equal(
@@ -395,7 +393,7 @@ def test_fit_cdm_validates_like_fit_gdina(
     arguments: dict[str, object] = {"responses": [[0, 1]], "q_matrix": np.eye(2)}
     arguments.update(kwargs)
     with pytest.raises(ValueError, match=message):
-        fit_cdm(**arguments)  # type: ignore[arg-type]
+        fit_cdm(**arguments)
 
 
 @pytest.mark.parametrize("model_name", ["DINA", "DINO"])

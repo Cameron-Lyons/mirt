@@ -290,8 +290,6 @@ def test_batched_m_step_with_fixed_loadings_updates_intercepts_given_slopes(
     cpu_tensor_runtime: Any,
     gvem_inputs: dict[str, np.ndarray],
 ) -> None:
-    # Regression: the 1PL intercepts were updated with freely solved slopes,
-    # which were only then reset to 1.
     responses = gvem_inputs["responses"]
     mu = gvem_inputs["mu"][:, :1]
     sigma = gvem_inputs["sigma"][:, :1, :1]

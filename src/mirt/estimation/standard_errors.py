@@ -43,9 +43,7 @@ if TYPE_CHECKING:
 
 StandardErrorMethod = Literal["auto", "oakes", "crossprod", "sandwich", "complete_data"]
 _STANDARD_ERROR_METHODS = ("auto", "oakes", "crossprod", "sandwich", "complete_data")
-# Coordinates this close to an optimizer bound are held fixed.
 _BOUND_TOLERANCE = 1e-6
-# Relative curvature below which a coordinate carries no information.
 _INFORMATION_TOLERANCE = 1e-12
 
 
@@ -146,14 +144,10 @@ def _infer_prior_mass(
     log_mass -= float(logsumexp(log_mass))
     mass = np.exp(log_mass)
 
-    # Posterior rows may be scaled, but they must imply the same normalized
-    # prior. Checking a small sample catches stale or unrelated posteriors.
     for other_row in usable_rows[1:9]:
         candidate = np.log(posterior[other_row]) - log_likelihood[other_row]
         candidate -= float(logsumexp(candidate))
         if not np.allclose(candidate, log_mass, rtol=0.0, atol=5e-8):
-            # Some advanced callers provide working weights rather than a
-            # final E-step posterior. Preserve their historical default.
             return _validate_prior_mass(quadrature.weights, nodes.shape[0])
     return mass
 
@@ -1044,7 +1038,6 @@ def estimate_covariance(
     51(3), 279-292.
     """
     mass = _validate_prior_mass(prior_mass, quadrature.nodes.shape[0])
-    # A misnamed prior would otherwise drop out of the information.
     names = list(model._parameters)
     unknown = sorted(set(prior_information or ()) - set(names))
     if unknown:
@@ -1081,7 +1074,6 @@ def estimate_covariance(
         if information is not None:
             information = jacobian.T @ information @ jacobian
         meat = jacobian.T @ meat @ jacobian
-        # A group is held at a bound when its coordinates are.
         reduced_active = np.ones(jacobian.shape[1], dtype=np.bool_)
         np.logical_and.at(reduced_active, tying, active)
         reduced = _covariance(method, information, meat, reduced_active)

@@ -223,8 +223,6 @@ class TestDIFAnalysisReport:
         data = simdata(n_persons=400, n_items=10)
         groups = np.array([0] * 200 + [1] * 200)
 
-        # Wald DIF needs two calibrations; the likelihood-ratio default refits
-        # a multiple-group model for every item.
         dif_results = compute_dif(data, groups, model="2PL", method="wald", max_iter=50)
         report = DIFAnalysisReport(dif_results, data, groups)
         html = report.generate()

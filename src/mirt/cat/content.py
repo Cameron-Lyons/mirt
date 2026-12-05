@@ -643,7 +643,6 @@ def create_content_constraint(
 
     if not isinstance(method, str):
         raise TypeError("method must be a string or None")
-    # Imported here so that importing content data classes stays minimal.
     from mirt.cat._names import resolve_name
 
     methods: dict[str, type[ContentConstraint]] = {

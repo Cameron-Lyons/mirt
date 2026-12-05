@@ -241,7 +241,6 @@ def test_complete_fits_agree_with_scalar_objective(
     assert actual.converged == expected.converged
     assert_allclose(histories[0], histories[1], rtol=1e-13, atol=1e-12)
     assert_allclose(actual.log_likelihood, expected.log_likelihood, rtol=1e-13)
-    # Separate fit buffers can change the last bits of floating reductions.
     tolerance = 32 * np.finfo(np.float64).eps
     assert actual.model.parameters.keys() == expected.model.parameters.keys()
     for name, values in actual.model.parameters.items():

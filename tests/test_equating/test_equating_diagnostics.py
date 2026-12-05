@@ -800,8 +800,6 @@ class TestDeltaMethodSE:
                 model = model_type(n_items)
                 model.set_parameters(**values[label], zero_inflation=zero_inflation)
                 if model_type is ZeroInflated3PL:
-                    # Guessing exactly on its lower bound makes ZI-3PL curves
-                    # identical to ZI-2PL curves.
                     model.set_parameters(guessing=np.zeros(n_items))
                 forms.append(model)
             vcov = np.zeros((forms[0].n_parameters, forms[0].n_parameters))
@@ -1325,10 +1323,8 @@ def fitted_form_pairs():
         probability = guessing + (1.0 - guessing) / (1.0 + np.exp(-logits))
         return (rng.random((n_persons, n_items)) < probability).astype(int)
 
-    # The first item, which is not an anchor, keeps a fixed slope.
     fixed = {"discrimination": np.arange(n_items) == 0}
     settings = {
-        # The unit-slope Rasch model, whose fixed slopes vcov leaves out.
         "1PL": ("1PL", {"fixed": {"discrimination": True}}, 0.0),
         "2PL-fixed": ("2PL", {"fixed": fixed}, 0.0),
         "3PL": ("3PL", {}, 0.15),
@@ -1490,8 +1486,6 @@ class TestDeltaMethodFittedCovariance:
         old.set_parameters(difficulty=locations)
         new.set_parameters(difficulty=(locations - 0.3) + np.linspace(-0.1, 0.1, 10))
         result = link(old, new, anchors, anchors)
-        # The free layout lists the difficulties only; the stored one adds the
-        # fixed slopes in front.
         offset = n_items if layout == "stored" else 0
         clean = np.eye(offset + n_items) * 0.01
         dirty = clean.copy()
@@ -1708,8 +1702,6 @@ class TestPolytomousLinkingUncertainty:
                 [model.free_parameter_masks[name].ravel() for name in names]
             )
             for coordinate in range(stored.size):
-                # Fixed coordinates, such as NRM reference categories and
-                # category padding, have zero variance.
                 if not free[coordinate]:
                     columns.append(np.zeros(2))
                     continue
@@ -1744,7 +1736,6 @@ class TestPolytomousLinkingUncertainty:
         expected = np.sqrt(np.diag(jacobian @ covariance @ jacobian.T))
 
         assert np.all(np.asarray(se) > 0.0)
-        # Relinked curve constants carry Nelder-Mead noise near 1e-8.
         np.testing.assert_allclose(se, expected, rtol=2e-3)
 
     def test_delta_method_accepts_polytomous_fit_results(self):
@@ -1851,6 +1842,5 @@ class TestPolytomousLinkingUncertainty:
         )
 
         assert refits == [(30, old.n_items)] * 6
-        # Unchanged refits reproduce the point estimate in every replicate.
         assert (se_a, se_b) == pytest.approx((0.0, 0.0), abs=1e-12)
         assert np.ptp(a_samples) == pytest.approx(0.0, abs=1e-12)

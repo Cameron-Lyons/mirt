@@ -41,8 +41,6 @@ def test_native_conditional_mse_uses_same_bounded_response_scores():
     model._is_fitted = True
     options = dict(n_quadpts=6, max_items=4, min_items=4, se_threshold=1e-8)
     engine = CATEngine(model, **options, seed=8)
-    # Saturated curves make each session's score a function of its number of
-    # correct answers, so the MSE is a mixture of the bounded fscores values.
     pattern_scores = []
     for n_correct in range(5):
         responses = np.zeros((1, 4), dtype=int)
@@ -55,7 +53,6 @@ def test_native_conditional_mse_uses_same_bounded_response_scores():
     thetas, bias, mse, average_items = native
     assert_allclose(thetas, [0.0])
     assert_allclose(average_items, [4.0])
-    # Correct answers are Binomial(4, 1/2) at theta = 0 on both paths.
     weights = np.array([1, 4, 6, 4, 1]) / 16
     expected_mse = weights @ np.square(pattern_scores)
     assert_allclose(mse, [expected_mse], rtol=0.05)

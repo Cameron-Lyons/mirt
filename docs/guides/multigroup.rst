@@ -1,4 +1,4 @@
-Multiple Group Analysis
+Multiple group analysis
 =======================
 
 Multigroup IRT estimates item parameters across groups with optional

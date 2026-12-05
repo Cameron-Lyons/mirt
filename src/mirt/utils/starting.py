@@ -275,7 +275,6 @@ def gen_random_pars(
     from mirt.models.mixed_format import MixedItemModel
 
     if isinstance(model, MixedItemModel):
-        # Parameter names identify a family only within its component.
         ranges = (discrimination_range, difficulty_range, guessing_range, upper_range)
         streams = np.random.default_rng(seed).integers(
             0, 2**63, size=len(model.component_models)
@@ -628,7 +627,7 @@ def multi_start_fit(
                 start_index = futures[future]
                 try:
                     outcomes.append(future.result())
-                except Exception as exc:  # Process and serialization failures.
+                except Exception as exc:
                     outcomes.append((start_index, -np.inf, None, str(exc)))
 
     outcomes.sort(key=lambda outcome: outcome[0])
@@ -642,16 +641,17 @@ def multi_start_fit(
                     f"LL = {result.log_likelihood:.4f}"
                 )
 
-    successful = [outcome for outcome in outcomes if outcome[2] is not None]
+    successful = [
+        (start_index, log_likelihood, result)
+        for start_index, log_likelihood, result, _ in outcomes
+        if result is not None
+    ]
     if not successful:
         first_error = next((outcome[3] for outcome in outcomes if outcome[3]), None)
         detail = f": {first_error}" if first_error else ""
         raise RuntimeError(f"All {n_starts} starting value sets failed{detail}")
 
-    best = max(successful, key=lambda outcome: (outcome[1], -outcome[0]))
-    best_result = best[2]
-    if best_result is None:  # Narrow the optional type for static checkers.
-        raise RuntimeError("No successful starting value set was retained")
+    _, _, best_result = max(successful, key=lambda outcome: (outcome[1], -outcome[0]))
     if not compute_errors:
         return best_result
     return _with_standard_errors(best_result, validated, fit_kwargs)
@@ -672,7 +672,6 @@ def _with_standard_errors(
     if recipe is None:
         options = {**fit_kwargs, **overrides}
     else:
-        # The recipe holds the start's settings and its fitted latent density.
         options = {**overrides, "verbose": fit_kwargs.get("verbose", False)}
     estimator = em_estimator_for(result.model, recipe=recipe, **options)
     final = estimator.fit(result.model, responses, start="model")
@@ -680,7 +679,6 @@ def _with_standard_errors(
     if recipe is None or final_recipe is None:
         final_recipe = recipe
     else:
-        # Later refits keep the start's iteration limit and the final density.
         settings = dict(final_recipe.options)
         settings.pop("max_iter", None)
         if "max_iter" in recipe.options:

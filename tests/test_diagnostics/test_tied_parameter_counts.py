@@ -33,10 +33,8 @@ def test_item_parameter_shares_split_a_tied_group_over_its_items():
 
     np.testing.assert_allclose(counts[:3], 1.0 + 1.0 / 3.0)
     assert counts[3] == 2.0
-    # The shares add up to the parameters the constrained fit estimates.
     assert counts.sum() == pytest.approx(model.n_parameters - 2)
     np.testing.assert_array_equal(_sx2_parameter_counts(model, None), 2.0)
-    # Explicit counts take precedence.
     explicit = np.array([1, 1, 1, 1])
     np.testing.assert_array_equal(
         _sx2_parameter_counts(model, explicit, constraints=TIED), explicit
@@ -46,7 +44,6 @@ def test_item_parameter_shares_split_a_tied_group_over_its_items():
 def test_sx2_degrees_of_freedom_count_tied_slopes_once(tied_fit):
     result, responses = tied_fit
 
-    # An empty sequence counts every free coordinate separately.
     free = compute_itemfit(result, responses, ["S_X2"], constraints=[])
     tied = compute_itemfit(result, responses, ["S_X2"], constraints=TIED)
     top_level = mirt.itemfit(result, responses, ["S_X2"], constraints=TIED)
@@ -67,9 +64,7 @@ def test_m2_projects_one_direction_per_tied_group(tied_fit):
     tied = compute_m2(result, responses, constraints=TIED)
 
     assert free["df"] == moments - 2 * n_items
-    # Three tied slopes are one parameter, so two degrees of freedom return.
     assert tied["df"] == free["df"] + 2
-    # The tied tangent spans a subspace of the free one, so less is removed.
     assert tied["M2"] >= free["M2"] - 1e-8
     indices = mirt.compute_fit_indices(result, responses, constraints=TIED)
     assert indices["M2_df"] == tied["df"]
@@ -84,7 +79,6 @@ def test_fit_result_supplies_its_own_constraints(tied_fit):
     assert compute_m2(result, responses) == compute_m2(
         result, responses, constraints=TIED
     )
-    # A bare model carries no constraints.
     assert compute_m2(model, responses) == compute_m2(result, responses, constraints=[])
     indices = mirt.compute_fit_indices(result, responses)
     assert indices["M2_df"] == compute_m2(result, responses, constraints=TIED)["df"]

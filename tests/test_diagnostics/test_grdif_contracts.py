@@ -143,7 +143,6 @@ def test_vectorized_statistics_match_independent_scalar_reference(
 
     for actual_values, expected_values in zip(actual, expected, strict=True):
         assert_allclose(actual_values, expected_values, rtol=1e-9, atol=1e-12)
-    # Item 0 has a single valid response in group 0, so three groups remain.
     assert_allclose(actual[3][0], stats.chi2.sf(actual[0][0], df=2))
     assert vectorized_model.calls == [None]
     assert len(scalar_model.calls) > n_items
@@ -299,7 +298,7 @@ def test_statistics_validate_direct_inputs(
             _DichotomousModel(2),
             masks,
             np.unique(groups),
-            scaling_method,  # type: ignore[arg-type]
+            scaling_method,
             expected_responses=expected,
         )
 
@@ -587,8 +586,6 @@ def _effect_size_inputs() -> tuple[np.ndarray, np.ndarray]:
         ],
         dtype=np.int64,
     )
-    # Group "c" has a single valid response to item 2, so only two groups
-    # contribute to that item's spread.
     groups = np.repeat(["a", "b", "c"], 3)
     return data, groups
 

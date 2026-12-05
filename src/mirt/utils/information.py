@@ -73,8 +73,6 @@ def _item_information_matrix(
         or (item_columns is None and getattr(model, "is_polytomous", False))
         or (item_indices is not None and len(set(indices)) * 4 < model.n_items)
     )
-    # Keep column writes within a bounded output block, including when an
-    # ordinal model evaluates each item separately.
     width = len(indices) if individual else model.n_items
     rows_per_block = max(1, _information._INFORMATION_CHUNK_ELEMENTS // width)
     for start in range(0, theta.shape[0], rows_per_block):
@@ -93,7 +91,6 @@ def _item_information_matrix(
                     f"model information has shape {values.shape}, expected "
                     f"{(block.shape[0], model.n_items)} or {(block.shape[0],)}"
                 )
-            # A model returning only totals needs item-wise evaluation.
             individual = True
         first_columns: dict[int, int] = {}
         for column, index in enumerate(indices):
@@ -155,7 +152,6 @@ def _direction_cosines(
             expected=f"({model.n_factors},)",
         )
     direction = np.cos(np.deg2rad(angles))
-    # cos(90 degrees) is 6e-17 in floating point; an axis must stay exact.
     direction[np.abs(direction) < 1e-15] = 0.0
     norm = float(np.linalg.norm(direction))
     if norm < 1e-12:
@@ -254,7 +250,6 @@ def _directional_item_information(
 ) -> NDArray[np.float64]:
     """Return ``u' I_j(theta) u`` for each selected item, shape ``(n_theta, S)``."""
     if model.n_factors == 1 or theta.shape[0] == 0:
-        # A unit direction in one dimension is +/-1.
         return _item_information_matrix(model, theta, indices)
     rank_one = _rank_one_weights(model, theta, indices)
     if rank_one is not None:
@@ -269,7 +264,6 @@ def _directional_item_information(
         matrices = _fisher_matrices(model, theta, index)
         result[:, column] = np.einsum("nfg,f,g->n", matrices, direction, direction)
         first_columns[index] = column
-    # Numerical matrices are positive semi-definite up to rounding.
     return np.maximum(result, 0.0)
 
 

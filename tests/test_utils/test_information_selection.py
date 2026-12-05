@@ -360,11 +360,8 @@ _TWO_FACTOR_THETA = np.array([[0.0, 0.0], [0.5, -1.0]])
 
 @pytest.mark.parametrize("rank_one", [True, False])
 def test_directional_information_matches_r_degrees(monkeypatch, rank_one) -> None:
-    # R mirt 1.48: testinfo(mod, Theta, degrees = ...) and
-    # iteminfo(extract.item(mod, 3), Theta, multidim_matrix = TRUE).
     model = _two_factor_model()
     if not rank_one:
-        # Exercise the general path through each item's Fisher matrices.
         monkeypatch.setattr(scoring_common, "_rank_one_slopes", lambda model: None)
 
     along_first = information_utils.testinfo(model, _TWO_FACTOR_THETA, degrees=[0, 90])
@@ -453,7 +450,6 @@ def test_directional_information_validates_options(kwargs, message) -> None:
 
 
 def test_areainfo_details_match_r_total_information() -> None:
-    # R mirt 1.48 areainfo(mod, c(-2, 2)) for a fitted graded model.
     slopes = np.array([0.8762755, 1.2927007, 0.9729110, 1.7112577])
     intercepts = np.array(
         [
@@ -477,7 +473,6 @@ def test_areainfo_details_match_r_total_information() -> None:
     assert details["proportion"] == pytest.approx(
         details["info"] / details["total_info"]
     )
-    # Two-parameter logistic items integrate to their slope over the real line.
     logistic = TwoParameterLogistic(n_items=3)
     logistic.set_parameters(
         discrimination=np.array([0.5, 1.0, 2.0]), difficulty=np.array([-1.0, 0.0, 2.0])
@@ -490,7 +485,7 @@ def test_areainfo_details_match_r_total_information() -> None:
     single = areainfo(logistic, item_idx=1, return_details=True)
     assert isinstance(single["total_info"], float) and single["n_items"] == 1
     with pytest.raises(MirtValidationError, match="return_details"):
-        areainfo(logistic, return_details="yes")  # type: ignore[arg-type]
+        areainfo(logistic, return_details="yes")
 
 
 def test_areainfo_details_match_r_for_test_information() -> None:
@@ -517,7 +512,6 @@ def test_areainfo_details_match_r_for_test_information() -> None:
 
     details = areainfo(model, (-2.0, 2.0), n_points=2001, return_details=True)
 
-    # R: Info 12.097715145, TotalInfo 15.5696992345, Proportion 0.777003779125.
     assert details["info"] == pytest.approx(12.097715145, rel=1e-6)
     assert details["total_info"] == pytest.approx(15.5696992345, rel=1e-6)
     assert details["proportion"] == pytest.approx(0.777003779125, rel=1e-6)
@@ -544,7 +538,7 @@ def test_information_utilities_accept_fit_results() -> None:
         information_intervals(fit, 0.5), information_intervals(model, 0.5)
     )
     with pytest.raises(MirtValidationError, match="item model or a FitResult"):
-        information_utils.testinfo(object(), theta)  # type: ignore[arg-type]
+        information_utils.testinfo(object(), theta)
 
 
 def test_directional_information_matches_plotted_factor_curves() -> None:

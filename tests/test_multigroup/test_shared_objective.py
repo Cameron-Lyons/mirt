@@ -67,7 +67,6 @@ def test_shared_dichotomous_parameter_uses_each_group_context() -> None:
         np.array([[0], [1], [1], [1]]),
     ]
     base = TwoParameterLogistic(1)
-    # Only the shared slope is free, so the item update maximizes over it alone.
     base.set_free_parameter_masks({"difficulty": np.array([False])})
     model = MultigroupModel(base, n_groups=2)
     for group_model, difficulty in zip(model.group_models, (-1.75, 1.25), strict=True):

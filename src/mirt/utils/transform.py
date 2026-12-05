@@ -215,7 +215,6 @@ def poly2dich(
         expanded = np.empty((n_persons, n_items, n_categories - 1), dtype=np.float64)
         np.greater_equal(observed[:, :, None], thresholds, out=expanded)
         if method == "adjacent":
-            # Only categories k - 1 and k inform the k-th adjacent split.
             difference = observed[:, :, None] - thresholds
             expanded[(difference != 0.0) & (difference != -1.0)] = np.nan
         expanded[missing] = np.nan

@@ -16,7 +16,6 @@ def test_validate_responses_rejects_non_integer_numeric_codes(value):
 
 
 def test_validate_responses_treats_nan_as_missing():
-    # NaN (R's NA) used to be rejected as a non-finite code; it now means missing.
     responses = validate_responses(np.array([[0.0, np.nan], [np.nan, 1.0]]))
 
     np.testing.assert_array_equal(responses, [[0, -1], [-1, 1]])
@@ -158,8 +157,6 @@ def _two_pl_fit(data: np.ndarray):
     ],
 )
 def test_estimators_reject_non_binary_codes_for_dichotomous_models(fit):
-    # Regression: only fit_mirt rejected a code 2, which the estimators read
-    # as a count (slopes ran to the bound) or, natively, as incorrect.
     with pytest.raises(MirtDataError, match="dichotomous responses must be coded"):
         fit(_recoded_binary_data())
 

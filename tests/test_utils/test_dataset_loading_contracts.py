@@ -62,7 +62,7 @@ def test_unknown_dataset_suggests_a_close_match() -> None:
 
 def test_non_string_dataset_name_has_clear_error() -> None:
     with pytest.raises(TypeError, match="name must be a string"):
-        load_dataset(6)  # type: ignore[arg-type]
+        load_dataset(6)
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-Mixed-Format Tests
+Mixed-format tests
 ==================
 
 Many tests combine item formats: multiple-choice items scored right or wrong

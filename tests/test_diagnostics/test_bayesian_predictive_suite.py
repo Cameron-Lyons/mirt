@@ -196,7 +196,7 @@ def test_suite_validates_statistic_collections(
             result,
             responses,
             model,
-            statistics,  # type: ignore[arg-type]
+            statistics,
         )
 
 
@@ -211,5 +211,5 @@ def test_suite_rejects_a_noniterable_collection() -> None:
             result,
             responses,
             model,
-            invalid,  # type: ignore[arg-type]
+            invalid,
         )

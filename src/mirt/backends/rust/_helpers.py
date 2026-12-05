@@ -4,14 +4,14 @@ Fallback contract
 -----------------
 Each wrapper module declares ``FALLBACK_MODE`` as one of:
 
-* ``"numpy"`` — pure NumPy implementation runs when Rust is unavailable or
+* ``"numpy"``: pure NumPy implementation runs when Rust is unavailable or
   disabled via ``mirt.set_backend("numpy")``.
-* ``"optional"`` — returns ``None`` when Rust cannot be used; callers must
+* ``"optional"``: returns ``None`` when Rust cannot be used; callers must
   provide their own Python path.
-* ``"required"`` — raises :class:`RuntimeError` when Rust cannot be used
+* ``"required"``: raises :class:`RuntimeError` when Rust cannot be used
   (accelerated-only entry points; higher-level public APIs still have Python
   estimators).
-* ``"mixed"`` — module contains more than one of the modes above; see the
+* ``"mixed"``: module contains more than one of the modes above; see the
   module docstring for per-function notes.
 
 Wrappers validate shapes, indices and controls before calling the extension,
@@ -100,7 +100,6 @@ def _category_codes(responses: NDArray[Any]) -> NDArray[np.int32]:
     values = np.asarray(responses)
     if values.dtype == np.int32:
         return np.ascontiguousarray(values)
-    # Codes that fit in int32 keep their sign, hence their missingness.
     if (values.dtype.kind in "iu" and values.size) and (
         values.min() >= _INT32_MIN and values.max() <= _INT32_MAX
     ):

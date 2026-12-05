@@ -1,4 +1,4 @@
-"""Prepared likelihoods and gradients for built-in 1PL–4PL items.
+"""Prepared likelihoods and gradients for built-in 1PL-4PL items.
 
 Nodes whose probability lies beyond ``[epsilon, 1 - epsilon]`` keep the
 exact likelihood where it is representable and the asymptote they approach
@@ -96,7 +96,6 @@ def prepare_dichotomous_objective(
     ):
         return None
 
-    # A 1PL slope is fixed unless the family estimates its common value.
     fixed_slope = (
         type(model) is OneParameterLogistic and not model.estimate_discrimination
     )
@@ -162,7 +161,6 @@ def prepare_logistic_objective(
         max_logit_bound = (
             float(np.abs(points).max(initial=0.0)) + float(location_limit)
         ) * float(slope_limit)
-        # This also keeps every exponential normal and finite on the fast path.
         ordinary = max_logit_bound <= 700.0
 
     def objective(params: NDArray[np.float64]) -> tuple[float, NDArray[np.float64]]:
@@ -197,7 +195,6 @@ def prepare_logistic_objective(
             p = np.where(positive, d - (d - c) * tail, c + (d - c) * tail)
             guessing_terms = c, d, tail, positive, failure
         elif ordinary:
-            # Saturated nodes below need the logits.
             p = np.negative(z)
             np.exp(p, out=p)
             p += 1.0
@@ -205,11 +202,6 @@ def prepare_logistic_objective(
         else:
             p = _logistic_probability(z.copy(), None, None)
         active = (p > epsilon) & (p < 1.0 - epsilon)
-        # The clipped objective is flat beyond each probability bound, which
-        # stalls the optimizer on items whose responses lie there. Near a free
-        # asymptote, however, the exact derivative in it exceeds 1/epsilon,
-        # which the optimizer cannot step against, so those nodes keep the
-        # clip.
         exact = np.flatnonzero(~active)
         unclipped = None
         if guessing_terms is not None:
@@ -310,9 +302,6 @@ def guessing_items_objective(
         p = np.where(positive, 1.0 - (1.0 - c) * tail, c + (1.0 - c) * tail)
         active = (p > epsilon) & (p < 1.0 - epsilon)
         hits, counts = correct[rows], observed[rows]
-        # As in the itemwise objective, nodes near the fixed upper asymptote
-        # keep the exact likelihood where it and its information are
-        # representable; those near the free guessing one keep the clip.
         saturated = np.nonzero(p >= 1.0 - epsilon)
         unclipped = p[saturated]
         failed = (1.0 - c[saturated[0], 0]) * failure[saturated]
@@ -337,7 +326,6 @@ def guessing_items_objective(
         weight = np.divide(counts, variance, out=np.zeros_like(p), where=active)
         score[exact], weight[exact] = scores[usable], weights[usable]
         slope = (1.0 - c) * tail * (1.0 - tail)
-        # Derivatives of p in (a, b, c); 1 - sigmoid(z) is the failure share.
         jacobian = np.stack((slope * centered, -a * slope, failure), axis=-1)
         gradient = np.einsum("iq,iqk->ik", score, jacobian)
         information = np.einsum("iq,iqk,iql->ikl", weight, jacobian, jacobian)

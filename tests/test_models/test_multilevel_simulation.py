@@ -223,7 +223,7 @@ def test_multilevel_simulation_rejects_invalid_chunk_sizes(chunk_size: object) -
         model.simulate(
             9,
             theta=np.array([-0.5, 0.5]),
-            chunk_size=chunk_size,  # type: ignore[arg-type]
+            chunk_size=chunk_size,
         )
 
 

@@ -2,41 +2,41 @@
 
 **Multidimensional Item Response Theory for Python**
 
-A comprehensive Python implementation of Item Response Theory (IRT) models with a high-performance Rust backend, inspired by R's [mirt](https://github.com/philchalmers/mirt) package.
+A Python implementation of Item Response Theory (IRT) models with a Rust backend, inspired by R's [mirt](https://github.com/philchalmers/mirt) package.
 
 ## Features
 
-### Core IRT Models
+### Core IRT models
 - **Dichotomous**: 1PL (Rasch), 2PL, 3PL, 4PL, 5PL, complementary and negative log-log
 - **Polytomous**: GRM, GPCM, PCM, NRM, rating scale (RSM) and graded rating scale (GRSM)
 - **Mixed formats**: One family per item, e.g. 3PL multiple choice with GRM constructed response
 - **Multidimensional**: Exploratory and confirmatory MIRT with estimated factor correlations
 - **Bifactor**: Bifactor and hierarchical models with dichotomous, graded (Likert) or mixed items, with dimension-reduction EM for any number of specific factors
 
-### Advanced Models
-- **Cognitive Diagnostic**: DINA, DINO, G-DINA with reduced models, higher-order CDMs and attribute hierarchies
+### Advanced models
+- **Cognitive diagnostic**: DINA, DINO, G-DINA with reduced models, higher-order CDMs and attribute hierarchies
 - **Testlet**: Random effects for item bundles
-- **Nested Logit**: Keyed multiple-choice items with informative distractors
+- **Nested logit**: Keyed multiple-choice items with informative distractors
 - **Mixture IRT**: Latent class IRT models
-- **Latent Class Analysis**: Unconstrained latent class models for binary and polytomous items, like R mirt's `mdirt()`, with multiple starts and observed-information standard errors
-- **Zero-Inflated**: ZI-2PL, ZI-3PL, Hurdle IRT
+- **Latent class analysis**: Unconstrained latent class models for binary and polytomous items, like R mirt's `mdirt()`, with multiple starts and observed-information standard errors
+- **Zero-inflated**: ZI-2PL, ZI-3PL, Hurdle IRT
 - **Unfolding**: GGUM, Ideal Point, Hyperbolic Cosine
 - **Nonparametric**: Monotonic spline and weighted kernel-smoothed IRFs
-- **Many-Facet Rasch**: Rater, task, and criterion facets by marginal maximum likelihood
+- **Many-facet Rasch**: Rater, task, and criterion facets by marginal maximum likelihood
 - **Knowledge tracing**: Bayesian knowledge tracing by Baum-Welch EM or Gibbs sampling, plus longitudinal and growth models
-- **Network Psychometrics**: Ising and sparse Gaussian graphical models
+- **Network psychometrics**: Ising and sparse Gaussian graphical models
 
-### Estimation Methods
-- **EM Algorithm**: R mirt's rectangular quadrature grid with dimension-dependent point counts (61 points for one factor, 31 for two, 15 for three; Gauss-Hermite nodes for coarser grids), Rust acceleration, and optional SQUAREM acceleration
+### Estimation methods
+- **EM algorithm**: R mirt's rectangular quadrature grid with dimension-dependent point counts (61 points for one factor, 31 for two, 15 for three; Gauss-Hermite nodes for coarser grids), Rust acceleration, and optional SQUAREM acceleration
 - **Estimation controls**: Starting values, fixed parameters, item priors (Bayes modal EM), and R-style model syntax
 - **Standard errors**: Observed-information (Louis/Oakes) standard errors and parameter covariance by default for EM fits of 1PL-4PL, graded, partial credit, nominal and rating scale models with any number of factors, and of model-syntax, bifactor, custom and mixed-format models; cross-product and sandwich alternatives, and design-based sandwich errors for survey-weighted fits
-- **GVEM**: Gaussian Variational EM for fast high-dimensional estimation (approximate: slopes are biased toward zero, Cho et al. 2021; use EM, QMC-EM or MH-RM when unbiased estimates matter)
+- **GVEM**: Gaussian Variational EM for fast high-dimensional estimation (approximate; slopes shrink toward zero, Cho et al. 2021. Use EM, QMC-EM, or MH-RM when unbiased estimates matter)
 - **Sparse Bayesian**: Spike-slab LASSO for automatic structure discovery
 - **MHRM**: Metropolis-Hastings Robbins-Monro (Cai, 2010) for dichotomous and polytomous items
 - **MCMC**: Gibbs sampling for Bayesian estimation
 - **MCEM/QMCEM**: Monte Carlo EM for high dimensions, with automatic MCEM sample-size growth
 
-### Computerized Adaptive Testing (CAT)
+### Computerized adaptive testing (CAT)
 - Item selection: MFI, MEI, KL divergence, a-stratified, Urry, shadow tests
 - Stopping rules: SE threshold, max items, classification, estimate or SE change, minimum information, predicted SE reduction
 - Exposure control: Sympson-Hetter, randomesque, progressive
@@ -45,7 +45,7 @@ A comprehensive Python implementation of Item Response Theory (IRT) models with 
 - Simulation studies: Vectorized lock-step batch simulation and catR-style reports (bias, RMSE, exposure, overlap)
 - **MCAT**: Multidimensional CAT with D-optimality and trace criteria
 
-### Diagnostics & DIF
+### Diagnostics and DIF
 - **Item fit**: Infit, outfit (with standardized z values), item-level Zh, S-X2, X2/G2, and PV-Q1 with multiple-testing control
 - **Person fit**: Zh, lz, infit/outfit
 - **Model fit**: M2, M2*, C2, RMSEA, CFI, TLI, SRMSR
@@ -55,7 +55,7 @@ A comprehensive Python implementation of Item Response Theory (IRT) models with 
 - **SIBTEST**: Simultaneous item bias test for binary and polytomous items, crossing DIF with a randomization test, and multi-group GSIBTEST
 - **Local dependence**: Q3, chi-square residuals, and pairwise multiplicity control
 
-### Additional Features
+### Additional features
 - Custom dichotomous, ordinal, multidimensional, and latent group models
 - Multiple group analysis with invariance testing
 - Bootstrap standard errors, confidence intervals, and likelihood-ratio tests
@@ -64,7 +64,7 @@ A comprehensive Python implementation of Item Response Theory (IRT) models with 
 - Built-in sample datasets: the published LSAT6 and LSAT7 tables, plus simulated stand-ins (not the R mirt data of the same names)
 - Simulation from fitted dichotomous and polytomous models
 - Plotting (ICC, information, Wright maps, DIF)
-- DataFrame input and output (pandas or polars): column names become item names, and NaN marks missing responses when fitting
+- DataFrame input and output (pandas or polars), where column names become item names and NaN marks missing responses when fitting
 - Fixed-item parameter calibration (FIPC), IRT linking (including polytomous chain linking), and true-score, observed-score, and kernel equating
 - **Vertical scaling**: Grade-level linking with growth constraints
 - Reliable Change Index (RCI) for clinical significance
@@ -91,7 +91,7 @@ For plotting support:
 pip install "mirt[plot]"
 ```
 
-## Quick Start
+## Quick start
 
 ```python
 import mirt
@@ -108,7 +108,7 @@ print(scores.theta[:5])
 
 ## Examples
 
-### Simulating Data
+### Simulating data
 
 ```python
 import mirt
@@ -144,7 +144,7 @@ zi_data, structural_zeros = mirt.simdata(
 )
 ```
 
-### Fitting Models
+### Fitting models
 
 ```python
 result_1pl = mirt.fit_mirt(responses, model="1PL")
@@ -169,7 +169,7 @@ new_likert = mirt.simdata(result_grm, n_persons=300, seed=1)
 result = result_2pl  # used by the examples below
 ```
 
-### Starting Values, Fixed Parameters, and Priors
+### Starting values, fixed parameters, and priors
 
 ```python
 from mirt.estimation.priors import BetaPrior
@@ -187,7 +187,7 @@ result_map = mirt.fit_mirt(
 print(result_map.log_likelihood, result_map.log_posterior)
 ```
 
-### Confirmatory Models with Model Syntax
+### Confirmatory models with model syntax
 
 ```python
 rng = np.random.default_rng(1)
@@ -207,7 +207,7 @@ result_cfa = mirt.fit_mirt(cfa_data, model="2PL", spec=spec, n_quadpts=15)
 print(result_cfa.factor_correlation)  # estimated correlation near 0.5
 ```
 
-### Mixed Item Formats and Bifactor Models
+### Mixed item formats and bifactor models
 
 ```python
 ability = rng.standard_normal(1000)
@@ -238,7 +238,7 @@ result_gbf = mirt.bfactor(likert_data, specific, model="graded")
 print(result_gbf.coef())  # general_loadings, specific_loadings, intercepts_1-4
 ```
 
-### Weighted Nonparametric Calibration
+### Weighted nonparametric calibration
 
 ```python
 from mirt.models import KernelSmoothingModel
@@ -253,7 +253,7 @@ kernel_model = KernelSmoothingModel(n_items=kernel_data.shape[1]).calibrate(
 smoothed_curves = kernel_model.probability(np.linspace(-3, 3, 121))
 ```
 
-### Person Scoring
+### Person scoring
 
 ```python
 eap = mirt.fscores(result, responses, method="EAP")
@@ -276,7 +276,7 @@ from mirt.scoring import eapsum_table
 sum_score_table = eapsum_table(result, responses)
 ```
 
-### Posterior Ability Distributions
+### Posterior ability distributions
 
 ```python
 posterior = mirt.ability_posterior(result, responses, batch_size=512)
@@ -330,7 +330,7 @@ results = [result_1pl, result_2pl, result_3pl]
 comparison = mirt.compare_models(results)
 ```
 
-### DIF Analysis
+### DIF analysis
 
 ```python
 groups = np.array([0] * 500 + [1] * 500)
@@ -361,7 +361,7 @@ grdif_result = compute_grdif(
 print(f"Flagged items: {np.where(grdif_result['flagged_rs'])[0]}")
 ```
 
-### Multiple Group Analysis
+### Multiple group analysis
 
 ```python
 from mirt.multigroup import fit_multigroup, compare_invariance
@@ -371,7 +371,7 @@ mg_result = fit_multigroup(responses, groups, model="2PL", invariance="metric")
 invariance = compare_invariance(responses, groups, model="2PL", verbose=True)
 ```
 
-### Computerized Adaptive Testing
+### Computerized adaptive testing
 
 ```python
 from mirt.cat import CATEngine, summarize_cat_simulation
@@ -430,7 +430,7 @@ print(f"Estimated theta: {mcat_result.theta}")
 print(f"Covariance: {mcat_result.covariance}")
 ```
 
-### Advanced Models
+### Advanced models
 
 ```python
 from mirt import fit_cdm
@@ -479,7 +479,7 @@ mfrm = mirt.fit_mfrm(
 print(mfrm.summary())  # measures, standard errors, infit and outfit
 ```
 
-### Custom Item Models
+### Custom item models
 
 ```python
 import numpy as np
@@ -505,7 +505,7 @@ model = CustomItemModel(n_items=10, item_type=spec)
 probabilities = model.probability(np.linspace(-3, 3, 61))
 ```
 
-### Exploratory Factor Analysis with Automatic Structure Discovery
+### Exploratory factor analysis with automatic structure discovery
 
 ```python
 from mirt import TwoParameterLogistic
@@ -523,7 +523,7 @@ estimator = GVEMEstimator(max_iter=200, tol=1e-4)
 gvem_result = estimator.fit(model, responses)
 ```
 
-### Test Equating & Calibration
+### Test equating and calibration
 
 ```python
 from mirt.equating import irt_kernel_equating, kernel_equating, link
@@ -566,7 +566,7 @@ resid = mirt.residuals(result.model, responses, eap.theta)
 print(f"Max Q3 (off-diagonal): {np.max(np.abs(np.triu(q3_matrix, 1))):.3f}")
 ```
 
-### Vertical Scaling
+### Vertical scaling
 
 ```python
 from mirt.equating import vertical_scale, GradeData, compute_vertical_diagnostics
@@ -591,7 +591,7 @@ diagnostics = compute_vertical_diagnostics(vertical, grade_data)
 print(f"Grade separation (effect sizes): {diagnostics.grade_separation}")
 ```
 
-### Bootstrap Tests, Plausible Values, and Portable Results
+### Bootstrap tests, plausible values, and portable results
 
 ```python
 # Parametric bootstrap likelihood-ratio test for a boundary comparison.
@@ -641,9 +641,9 @@ plot_category_curves(result_grm.model, item_idx=0)
 plot_person_item_map(result.model, eap.theta)
 ```
 
-## Supported Models
+## Supported models
 
-### Dichotomous Models
+### Dichotomous models
 
 | Model | Description | Parameters |
 |-------|-------------|------------|
@@ -653,7 +653,7 @@ plot_person_item_map(result.model, eap.theta)
 | 4PL | Four-parameter logistic | a, b, c, upper asymptote (d) |
 | 5PL | Five-parameter logistic | a, b, c, d, asymmetry (e) |
 
-### Polytomous Models
+### Polytomous models
 
 | Model | Description | Use Case |
 |-------|-------------|----------|
@@ -665,7 +665,7 @@ plot_person_item_map(result.model, eap.theta)
 | NRM | Nominal Response Model | Unordered categories |
 | 2PL/3PL/4PL-NRM | Nested Logit | Keyed multiple choice with distractor information |
 
-### Advanced Models
+### Advanced models
 
 | Model | Description |
 |-------|-------------|
@@ -681,9 +681,9 @@ plot_person_item_map(result.model, eap.theta)
 | MFRM | Many-facet Rasch models for rater and task effects |
 | BKT | Bayesian knowledge tracing of per-skill mastery |
 
-## API Reference
+## API reference
 
-### Main Functions
+### Main functions
 
 | Function | Description |
 |----------|-------------|
@@ -702,7 +702,7 @@ plot_person_item_map(result.model, eap.theta)
 | `fit_lca()`, `mdirt()` | Latent class analysis by EM, returning an `LCAResult` |
 | `load_dataset()` | Load sample datasets (LSAT6 and LSAT7 are published data; the others are simulated stand-ins) |
 
-### Estimator Classes
+### Estimator classes
 
 | Class | Description |
 |-------|-------------|
@@ -716,7 +716,7 @@ plot_person_item_map(result.model, eap.theta)
 | `QMCEMEstimator` | Quasi-Monte Carlo EM |
 | `StochasticEMEstimator` | Stochastic EM |
 
-### Diagnostic Functions
+### Diagnostic functions
 
 | Function | Description |
 |----------|-------------|
@@ -732,7 +732,7 @@ plot_person_item_map(result.model, eap.theta)
 | `mirt.diagnostics.psis_loo()` | PSIS-LOO with optional threaded observation smoothing |
 | `mirt.diagnostics.posterior_predictive_checks()` | Shared-simulation suites for built-in or custom fit statistics |
 
-### Utility Functions
+### Utility functions
 
 | Function | Description |
 |----------|-------------|
@@ -779,7 +779,7 @@ plot_person_item_map(result.model, eap.theta)
 | `itemGAM()` | Kernel-smoothed observed-versus-expected item scores |
 | `rotate_loadings()` | Orthogonal (varimax, quartimax, equamax, geominT, bifactorT, targetT, pstT) and oblique (oblimin, quartimin, promax, geominQ, bifactorQ, targetQ, pstQ) rotations by gradient projection, as GPArotation |
 
-### Data Transformation Functions
+### Data transformation functions
 
 | Function | Description |
 |----------|-------------|
@@ -792,7 +792,7 @@ plot_person_item_map(result.model, eap.theta)
 | `collapse_with_groups()` | Collapse response patterns independently within groups |
 | `recode_responses()` | Recode response values |
 
-### Information Functions
+### Information functions
 
 | Function | Description |
 |----------|-------------|
@@ -825,28 +825,28 @@ plot_person_item_map(result.model, eap.theta)
 | HTML reports | No | Built-in |
 | Rust acceleration | No | Yes (see below) |
 
-## Rust Acceleration
+## Rust acceleration
 
-When the Rust backend is available (automatically built during installation), the following operations are accelerated with parallel processing:
+When the Rust backend is installed, the following operations run in parallel native code:
 
-| Category | Accelerated Operations |
+| Category | Accelerated operations |
 |----------|------------------------|
-| **Likelihood** | GRM and GPCM log-likelihoods; posterior normalization of EM E-steps |
-| **EM Algorithm** | Fused 3PL EM iterations, GRM/GPCM/PCM M-steps, regularized coordinate-descent M-steps |
-| **Multigroup** | E-step for 2PL, 3PL, GRM, GPCM, and NRM |
-| **Scoring** | MAP and ML scores; posterior intervals |
-| **Equating** | Lord-Wingersky observed-score distributions of 2PL forms |
-| **Diagnostics** | Alpha if item deleted, pointwise 2PL log-likelihood |
-| **CAT** | Batch simulation and conditional MSE |
-| **Simulation** | Response generation for 2PL/3PL, GRM, GPCM |
-| **Bootstrap** | Parallel 2PL bootstrap fitting of Gauss-Hermite fits |
-| **MHRM** | Burn-in cycles of unidimensional 2PL MHRM fits |
-| **Knowledge tracing** | BKT forward-backward (single and batched) and Viterbi decoding |
-| **Response times** | Joint response and response-time log-likelihoods, Gibbs person updates |
-| **Explanatory** | Marginal log-likelihood of explanatory IRT models |
+| Likelihood | GRM and GPCM log-likelihoods; posterior normalization of EM E-steps |
+| EM algorithm | Fused 3PL EM iterations, GRM/GPCM/PCM M-steps, regularized coordinate-descent M-steps |
+| Multigroup | E-step for 2PL, 3PL, GRM, GPCM, and NRM |
+| Scoring | MAP and ML scores; posterior intervals |
+| Equating | Lord-Wingersky observed-score distributions of 2PL forms |
+| Diagnostics | Alpha if item deleted, pointwise 2PL log-likelihood |
+| CAT | Batch simulation and conditional MSE |
+| Simulation | Response generation for 2PL/3PL, GRM, GPCM |
+| Bootstrap | Parallel 2PL bootstrap fitting of Gauss-Hermite fits |
+| MHRM | Burn-in cycles of unidimensional 2PL MHRM fits |
+| Knowledge tracing | BKT forward-backward (single and batched) and Viterbi decoding |
+| Response times | Joint response and response-time log-likelihoods, Gibbs person updates |
+| Explanatory | Marginal log-likelihood of explanatory IRT models |
 
-Gibbs sampling, GVEM, WLE and EAPsum scoring, 2PL EM fits, residuals and Yen's
-Q3 run in NumPy on every backend: their former native kernels were no faster
+Gibbs sampling, GVEM, WLE and EAPsum scoring, 2PL EM fits, residuals, and Yen's
+Q3 run in NumPy on every backend. Their former native kernels were no faster
 than the vectorized NumPy paths.
 
 ### Fallback contract
@@ -855,12 +855,12 @@ Rust wrappers declare one of four modes (see each module's `FALLBACK_MODE`):
 
 | Mode | Behavior when Rust is unavailable or disabled |
 |------|-----------------------------------------------|
-| **numpy** | Pure NumPy implementation runs automatically |
-| **optional** | Returns `None`; the public caller supplies a Python path |
-| **required** | Raises `RuntimeError` (accelerated-only entry point; use the public Python estimator instead) |
-| **mixed** | Module contains more than one of the modes above |
+| `numpy` | Pure NumPy implementation runs automatically |
+| `optional` | Returns `None`; the public caller supplies a Python path |
+| `required` | Raises `RuntimeError` (accelerated-only entry point; use the public Python estimator instead) |
+| `mixed` | Module contains more than one of the modes above |
 
-Most hot paths (likelihood, E-step, scoring, diagnostics, simulation) are **numpy**. The accelerated-only helpers `bootstrap_fit_2pl` and `mhrm_fit_2pl` are **required**; `bootstrap_se()` and `MHRMEstimator` still work without Rust through their Python implementations.
+Most hot paths (likelihood, E-step, scoring, diagnostics, simulation) use `numpy` mode. The accelerated-only helpers `bootstrap_fit_2pl` and `mhrm_fit_2pl` use `required` mode; `bootstrap_se()` and `MHRMEstimator` still work without Rust through their Python implementations.
 
 Disable Rust globally with:
 
@@ -871,13 +871,13 @@ mirt.set_backend("numpy")
 
 Per-call `use_rust=False` also disables Rust for that call. `mirt.should_use_rust()` reports the effective decision.
 
-GPU dispatch (EM and GVEM, with PyTorch and CUDA) follows the same preference: `"auto"` and `"gpu"` use an available GPU, `"rust"` and `"numpy"` do not. An explicit `use_gpu=True` or `use_gpu=False` on `fit_mirt` or an estimator takes precedence for that fit.
+GPU dispatch (EM and GVEM, with PyTorch and CUDA) follows the same preference. `"auto"` and `"gpu"` use an available GPU; `"rust"` and `"numpy"` do not. An explicit `use_gpu=True` or `use_gpu=False` on `fit_mirt` or an estimator takes precedence for that fit.
 
-The Rust backend provides significant speedups for large datasets (1000+ persons) due to:
+The Rust backend speeds up large datasets (1000+ persons) through:
 
-- **Rayon parallelization**: Computation across persons or items runs in parallel
-- **SIMD optimizations**: Vectorized arithmetic where available
-- **Memory efficiency**: Reduced allocations compared to NumPy broadcasting
+- Rayon parallelism across persons or items
+- SIMD arithmetic where available
+- Lower temporary allocation overhead than NumPy broadcasting
 
 To check if Rust acceleration is available:
 ```python
@@ -888,20 +888,20 @@ print(f"Rust extension: {mirt.is_rust_available()}")
 
 ## Requirements
 
-### Core Dependencies (always required)
+### Core dependencies (always required)
 - Python >= 3.11
 - numpy >= 1.24
 - scipy >= 1.9
 
-### Optional Dependencies
+### Optional dependencies
 
 | Package | Purpose | Installation |
 |---------|---------|--------------|
-| **matplotlib** | Plotting (ICC, category and information curves, Wright maps, DIF) | `pip install "mirt[plot]"` |
-| **pandas** | DataFrame input and result output | `pip install mirt[pandas]` |
-| **polars** | DataFrame input and output (faster, preferred when both installed) | `pip install mirt[polars]` |
+| matplotlib | Plotting (ICC, category and information curves, Wright maps, DIF) | `pip install "mirt[plot]"` |
+| pandas | DataFrame input and result output | `pip install mirt[pandas]` |
+| polars | DataFrame input and output (faster, preferred when both installed) | `pip install mirt[polars]` |
 
-When neither pandas nor polars is installed, functions that return DataFrames will raise an `ImportError` with installation instructions. Plotting functions similarly require matplotlib.
+When neither pandas nor polars is installed, functions that return DataFrames raise `ImportError` with installation instructions. Plotting functions require matplotlib.
 
 To set your preferred DataFrame backend explicitly:
 ```python
@@ -960,15 +960,15 @@ Reports include workload sizes, backend details, runtime versions, every timing
 sample, distribution summaries, and comparison status. Baselines with different
 item counts, person counts, or effective backends are rejected instead of producing
 misleading ratios. A detected regression returns a nonzero process status for CI use.
-The hosted performance job also publishes its structured scoring report as a retained
-build artifact, making individual revisions directly comparable.
+The hosted performance job publishes its structured scoring report as a retained
+build artifact so revisions can be compared directly.
 
-## API Stability (v1.2)
+## API stability (v1.2)
 
 Starting with v1.0, this package follows [semantic versioning](https://semver.org/).
-The current release is **1.2.0**.
+The current release is 1.2.0.
 
-### Stable Public API
+### Stable public API
 
 The following are guaranteed stable and will not have breaking changes in v1.x releases:
 
@@ -984,10 +984,10 @@ The following are guaranteed stable and will not have breaking changes in v1.x r
 ### Experimental (may change in minor releases)
 
 - Internal `_rust_backend` / `backends.rust` module functions (use public wrappers instead)
-- MCMC samplers (`GibbsSampler`, `MHRMEstimator`) - API may be refined
-- Cognitive Diagnostic Models (`DINA`, `DINO`, `GDINA`, `HigherOrderCDM`, `fit_cdm()`, `fit_gdina()`, `fit_higher_order_cdm()`) - under active development
+- MCMC samplers (`GibbsSampler`, `MHRMEstimator`), whose API may change
+- Cognitive Diagnostic Models (`DINA`, `DINO`, `GDINA`, `HigherOrderCDM`, `fit_cdm()`, `fit_gdina()`, `fit_higher_order_cdm()`), under active development
 
-### Versioning Policy
+### Versioning policy
 
 - **Major version (2.0, 3.0)**: Breaking API changes
 - **Minor version (1.1, 1.2)**: New features, backward compatible
@@ -995,7 +995,7 @@ The following are guaranteed stable and will not have breaking changes in v1.x r
 
 ## License
 
-MIT License - see [LICENSE](LICENSE)
+MIT License. See [LICENSE](LICENSE).
 
 ## Citation
 

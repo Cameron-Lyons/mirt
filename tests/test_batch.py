@@ -52,7 +52,7 @@ def _result(model: str, *, bic: float = 10.0, converged: bool = True):
 def test_fit_models_rejects_invalid_model_sequences(models, message, monkeypatch):
     monkeypatch.setattr(mirt, "fit_mirt", lambda *args, **kwargs: _result("1PL"))
     with pytest.raises(MirtValidationError, match=message):
-        fit_models(models, RESPONSES)  # type: ignore[arg-type]
+        fit_models(models, RESPONSES)
 
 
 @pytest.mark.parametrize("n_jobs", [0, -2, True, 1.5])
@@ -63,7 +63,7 @@ def test_fit_models_rejects_invalid_worker_counts(n_jobs):
 
 def test_fit_models_rejects_unknown_error_policy():
     with pytest.raises(MirtValidationError, match="on_error"):
-        fit_models(["1PL"], RESPONSES, on_error="ignore")  # type: ignore[arg-type]
+        fit_models(["1PL"], RESPONSES, on_error="ignore")
 
 
 def test_fit_models_rejects_unknown_parallel_backend():
@@ -72,7 +72,7 @@ def test_fit_models_rejects_unknown_parallel_backend():
             ["1PL"],
             RESPONSES,
             parallel_backend="subprocess",
-        )  # type: ignore[arg-type]
+        )
 
 
 def test_process_backend_reports_platform_limit(monkeypatch):
@@ -315,7 +315,7 @@ def test_fit_model_grid_does_not_run_unidimensional_models_as_multidimensional(
 
     monkeypatch.setattr(mirt, "fit_mirt", fake_fit)
     grid = fit_model_grid(
-        [model],  # type: ignore[list-item]
+        [model],
         RESPONSES,
         n_factors_range=[2],
         n_quadpts_range=[5],

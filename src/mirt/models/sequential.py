@@ -591,7 +591,5 @@ class AdjacentCategoryModel(_OrdinalLogitModel):
         self,
         theta: NDArray[np.float64],
     ) -> NDArray[np.float64]:
-        # The centered score variance cannot cancel below zero in the tails,
-        # where E[k^2] - E[k]^2 loses all precision.
         variance = _score_variance(self._all_probabilities(theta))
         return self.discrimination[None, :] ** 2 * variance

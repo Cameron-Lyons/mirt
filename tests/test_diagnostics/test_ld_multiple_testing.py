@@ -111,7 +111,6 @@ def test_stored_degrees_of_freedom_drive_pair_selection():
     np.fill_diagonal(degrees, np.nan)
     result = LDResult(q3, chi2, chi2.copy(), q3.copy(), [], [], chi2_df_matrix=degrees)
 
-    # The one-df statistic of p = 0.01 has p = 0.17 on four degrees of freedom.
     assert flag_ld_pairs(result, method="chi2") == []
     table = ld_summary_table(result, top_n=1)
     assert f"{stats.chi2.sf(chi2[0, 1], df=4):.4f}" in table

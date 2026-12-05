@@ -146,8 +146,6 @@ class MonotonicSplineModel(DichotomousItemModel):
 
     model_name = "MonotonicSpline"
     supports_multidimensional = False
-    # Optimizer boxes that keep proposals valid: ordered asymptotes at least
-    # 0.1 apart, and log weights relative to the fixed first one.
     _parameter_boxes = {
         "log_weights": (-10.0, 10.0),
         "lower": (0.0, 0.45),
@@ -365,9 +363,6 @@ class MonotonicPolynomialModel(DichotomousItemModel):
 
     model_name = "MonotonicPolynomial"
     supports_multidimensional = False
-    # Optimizer boxes that keep proposals valid: a positive scale, an upper
-    # asymptote of at least 0.55, and log increments relative to the fixed
-    # first one.
     _parameter_boxes = {
         "log_coefficients": (-10.0, 10.0),
         "scale": (0.05, 10.0),

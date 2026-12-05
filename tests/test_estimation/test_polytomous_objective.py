@@ -78,8 +78,6 @@ def test_objective_and_gradient_match_public_curves(
 
 @pytest.mark.parametrize(("factory", "factors"), _MODELS)
 def test_fixed_coordinates_keep_the_prepared_objective(factory, factors):
-    # Items with coordinates fixed by masks used to fall back to numerical
-    # differentiation of the public curves.
     rng = np.random.default_rng(311)
     model = factory(2, n_categories=[3, 5], n_factors=factors)
     estimator = EMEstimator()
@@ -90,7 +88,6 @@ def test_fixed_coordinates_keep_the_prepared_objective(factory, factors):
         for name, mask in model.free_parameter_masks.items()
         if model._item_indexed(name)
     }
-    # Fix every other free coordinate of the second item.
     count = 0
     for mask in masks.values():
         row = mask.reshape(model.n_items, -1)[1]
@@ -314,8 +311,6 @@ def test_category_mstep_avoids_full_posterior_row_copies(monkeypatch, factory):
 
 
 def test_held_partial_credit_slope_is_the_stored_common_value():
-    # Regression: the itemwise PCM objective used a unit slope whenever the
-    # family held it, also while the common-slope step held an estimate.
     rng = np.random.default_rng(12)
     held = PartialCreditModel(2, n_categories=4, estimate_discrimination=True)
     held.set_parameters(discrimination=np.full(2, 1.7))

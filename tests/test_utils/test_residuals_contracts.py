@@ -190,7 +190,7 @@ def test_binary_residual_types_match_closed_form_values(residual_type: str) -> N
         model,
         responses,
         theta,
-        type=residual_type,  # type: ignore[arg-type]
+        type=residual_type,
         use_rust=False,
     )
 
@@ -218,7 +218,6 @@ def test_binary_standardized_residuals_floor_the_bernoulli_variance() -> None:
 
     result = residuals(model, responses, theta)
 
-    # p(1 - p) falls below the floor at the extreme abilities.
     assert np.any(variance < 1e-10)
     assert_allclose(result.standardized, expected, rtol=1e-12, equal_nan=True)
 
@@ -270,7 +269,6 @@ def test_polytomous_residuals_use_score_moments_and_category_likelihoods(
 def test_polytomous_ld_matches_generalized_scalar_reference(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Small blocks exercise the bounded person and node accumulation.
     monkeypatch.setattr(local_dependence, "_LD_CHUNK_ELEMENTS", 300)
     theta = np.linspace(-3.0, 3.0, 109)[:, None]
     model = GradedResponseModel(8, n_categories=[3, 5, 4, 3, 6, 4, 5, 3])
@@ -285,7 +283,6 @@ def test_polytomous_ld_matches_generalized_scalar_reference(
 
     assert_allclose(actual[0], expected[0], rtol=1e-11, equal_nan=True)
     assert_allclose(actual[1], expected[1], rtol=1e-10, atol=1e-14, equal_nan=True)
-    # Item 4 has four responses: its pairs and the diagonal are undefined.
     assert np.all(np.isnan(actual[0][4])) and np.all(np.isnan(actual[1][4]))
     assert np.all(np.isnan(np.diag(actual[1])))
 
@@ -357,18 +354,16 @@ def test_binary_q3_conventions_agree_across_apis(model_type: Any) -> None:
     theta = rng.normal(0.0, 1.3, (700, 1))
     responses = model.simulate(theta, seed=4).astype(np.float64)
     responses[rng.random(responses.shape) < 0.15] = np.nan
-    responses[:698, -1] = -1  # a sparse item: two responses
+    responses[:698, -1] = -1
     observed = np.isfinite(responses) & (responses >= 0)
     raw = np.where(observed, responses - model.probability(theta), np.nan)
 
     q3 = Q3(model, responses, theta)
     diagnostic = compute_q3(model, responses, theta)
 
-    # Q3 leaves sparse pairs undefined and has a unit diagonal.
     assert_allclose(q3, _scalar_q3(raw), atol=1e-12, equal_nan=True)
     assert np.all(np.isnan(q3[-1, :-1])) and np.all(np.diag(q3) == 1.0)
     assert_array_equal(residuals(model, responses, theta, "raw").ld_matrix, q3)
-    # compute_q3 zeroes sparse pairs and the diagonal.
     expected = np.nan_to_num(q3, nan=0.0)
     np.fill_diagonal(expected, 0.0)
     assert_allclose(diagnostic, expected, rtol=0, atol=1e-12)
@@ -473,11 +468,11 @@ def test_each_public_fallback_evaluates_probabilities_once() -> None:
     responses = np.zeros((7, 4))
     theta = np.zeros((7, 1))
 
-    residuals(model, responses, theta, use_rust=False)  # type: ignore[arg-type]
+    residuals(model, responses, theta, use_rust=False)
     assert model.calls == 1
-    Q3(model, responses, theta, use_rust=False)  # type: ignore[arg-type]
+    Q3(model, responses, theta, use_rust=False)
     assert model.calls == 2
-    LD_X2(model, responses, use_rust=False)  # type: ignore[arg-type]
+    LD_X2(model, responses, use_rust=False)
     assert model.calls == 3
 
 
@@ -542,7 +537,7 @@ def test_invalid_model_probability_outputs_are_rejected(
 
     with pytest.raises(ValueError, match=message):
         residuals(
-            InvalidModel(),  # type: ignore[arg-type]
+            InvalidModel(),
             np.zeros((4, 2)),
             np.zeros(4),
             use_rust=False,

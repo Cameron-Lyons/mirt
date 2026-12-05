@@ -27,14 +27,8 @@ if TYPE_CHECKING:
 
 
 _CONCURRENT_METHODS = frozenset({"stocking_lord", "tcc", "haebara"})
-# Central-difference step of the curves' theta slopes in the concurrent
-# Jacobian; truncation and rounding errors are both near 1e-10.
 _THETA_DIFFERENCE_STEP = 1e-5
-# Concurrent Jacobians with more entries are stored sparse: each residual
-# depends on the constants of at most two forms.
 _DENSE_JACOBIAN_ELEMENTS = 4_000_000
-# Termination on relative criterion reduction and on the scaled gradient,
-# as in :func:`mirt.equating.link`; ``tol`` bounds the parameter change.
 _CONCURRENT_FTOL = 1e-15
 _CONCURRENT_GTOL = 1e-12
 
@@ -287,8 +281,6 @@ def chain_link(
         )
         pairwise_results.append(result)
 
-    # link(left, right) maps right coordinates onto the left metric.
-    # accumulate_constants accepts the forward (left -> right) maps.
     pairwise_A = [1.0 / r.constants.A for r in pairwise_results]
     pairwise_B = [-r.constants.B / r.constants.A for r in pairwise_results]
 
@@ -393,7 +385,6 @@ def _chain_delta_covariance(
             )
         )
 
-    # Each model's coordinates from both of its links, in one shared order.
     positions: list[dict[tuple[str, int], int]] = []
     covariances = []
     for index, model in enumerate(models):
@@ -440,7 +431,6 @@ def _chain_delta_covariance(
             )
             for index, side in ((t, old), (t + 1, new))
         ]
-        # Coordinates without covariance cannot move the constants.
         active = np.flatnonzero(
             np.concatenate(
                 [
@@ -463,7 +453,6 @@ def _chain_delta_covariance(
         tolerance = 1e-10 * max(1.0, float(np.max(np.abs(covariance))))
         if np.any(np.diag(covariance) < -tolerance):
             raise ValueError("Propagated covariance produced a negative variance")
-        # Rounding can leave exactly known variances slightly negative.
         np.fill_diagonal(covariance, np.maximum(np.diag(covariance), 0.0))
     return pairwise, cumulative
 
@@ -481,7 +470,6 @@ def _cumulative_constant_jacobians(
     n_pairs = len(pairwise_constants)
     slopes = np.ones(n_pairs + 1)
     jacobians = np.zeros((n_pairs + 1, 2, 2 * n_pairs), dtype=np.float64)
-    # Below the reference: C_t = C_{t+1} / A_t, D_t = D_{t+1} - C_{t+1} B_t / A_t.
     for t in range(reference_index - 1, -1, -1):
         A, B = pairwise_constants[t]
         following = jacobians[t + 1]
@@ -491,7 +479,6 @@ def _cumulative_constant_jacobians(
         jacobians[t, 1, 2 * t] += slopes[t + 1] * B / A**2
         jacobians[t, 1, 2 * t + 1] -= slopes[t + 1] / A
         slopes[t] = slopes[t + 1] / A
-    # Above it: C_t = C_{t-1} A_{t-1}, D_t = C_{t-1} B_{t-1} + D_{t-1}.
     for t in range(reference_index + 1, n_pairs + 1):
         A, B = pairwise_constants[t - 1]
         previous = jacobians[t - 1]
@@ -622,7 +609,6 @@ def _compute_drift_accumulation(
         for left_item, right_item in zip(left_items, right_items, strict=True):
             left_root = find((t, int(left_item)))
             right_root = find((t + 1, int(right_item)))
-            # The earliest occurrence supplies a stable, order-independent ID.
             parents[max(left_root, right_root)] = min(left_root, right_root)
 
     item_ids = sorted({find(node) for node in parents})
@@ -650,8 +636,6 @@ def _compute_drift_accumulation(
             column = columns[find((t, int(index)))]
             drift_matrix[t, column] = z_score
             if has_location:
-                # Pair diagnostics use earlier - transformed later. Multiplying
-                # by the earlier slope puts the opposite change on reference.
                 difficulty_changes[t, column] = -cumulative_A[t] * difference
 
     return drift_matrix, item_ids, difficulty_changes
@@ -948,11 +932,9 @@ def concurrent_link(
     root_weights = np.sqrt(weights)
     n_free_models = n_models - 1
     free_indices = [index for index in range(n_models) if index != reference_index]
-    # The reference metric never changes during optimization.
     reference_curves = _expected_item_score_curves(
         models[reference_index], theta_grid[:, None], selected_items[reference_index]
     )
-    # Moving one form's (log A, B) only changes the relations that touch it.
     incident_relations = [
         [
             position
@@ -1026,7 +1008,6 @@ def concurrent_link(
         items = selected_items[left_model][anchors_left]
         return n_theta * sum(category_counts[int(item)] for item in items)
 
-    # First residual row of each relation, and the total, in stacking order.
     row_offsets = np.cumsum([0] + [relation_rows(relation) for relation in relations])
 
     def jacobian(

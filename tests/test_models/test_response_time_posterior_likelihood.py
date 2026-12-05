@@ -210,7 +210,7 @@ def test_sample_likelihoods_validate_chunk_size(chunk_size: object) -> None:
             log_rt,
             theta,
             tau,
-            sample_chunk_size=chunk_size,  # type: ignore[arg-type]
+            sample_chunk_size=chunk_size,
         )
 
 

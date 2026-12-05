@@ -1,4 +1,4 @@
-Working with Results
+Working with results
 ====================
 
 Fitting and scoring functions return structured result objects. These objects validate

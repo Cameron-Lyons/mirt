@@ -49,8 +49,6 @@ class MixtureIRT(BaseItemModel):
     model_name = "MixtureIRT"
     supports_multidimensional = False
     _global_parameters = frozenset({"class_proportions"})
-    # Generic estimators integrate ability without the respondent's latent
-    # class; this names the estimator that integrates both.
     dedicated_estimator = "mirt.fit_mixture_irt"
 
     def __init__(
@@ -918,7 +916,6 @@ def _run_mixture_em(
         )
         history.append(next_ll)
         improvement = next_ll - current_ll
-        # Decreases beyond floating-point noise indicate a failed M-step.
         if improvement < -1e-7 * (1.0 + abs(current_ll)):
             raise MirtEstimationError(
                 "Mixture EM decreased the marginal log likelihood",
@@ -945,7 +942,6 @@ def _run_mixture_em(
 def _randomize_mixture_start(model: MixtureIRT, rng: np.random.Generator) -> None:
     """Draw random class proportions and item parameters for one start."""
     n_classes, n_items = model.n_classes, model.n_items
-    # A concentrated Dirichlet keeps every class large enough to estimate.
     model._parameters["class_proportions"] = rng.dirichlet(np.full(n_classes, 4.0))
     for class_idx in range(n_classes):
         model._parameters[f"difficulty_class{class_idx}"] = rng.normal(

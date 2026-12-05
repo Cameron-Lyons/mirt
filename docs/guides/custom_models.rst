@@ -1,4 +1,4 @@
-Custom Models
+Custom models
 =============
 
 Custom item models let you supply a response-probability callback while using

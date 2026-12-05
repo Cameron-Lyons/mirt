@@ -29,7 +29,6 @@ def test_key2binary_keeps_missing_answers_missing_like_r_mirt():
     result = key2binary(responses, ["A", "B", "D"])
     scored_missing = key2binary(responses, ["A", "B", "D"], score_missing=True)
 
-    # R mirt 1.48 key2binary() with and without score_missing = TRUE.
     np.testing.assert_array_equal(
         result, [[1.0, 1.0, np.nan], [0.0, np.nan, 1.0], [0.0, 1.0, 1.0]]
     )
@@ -147,7 +146,6 @@ def test_reverse_score_keeps_missing_codes_missing():
 
     result = reverse_score(responses, items=[2])
 
-    # Item 2 is observed as 0-1; -1 and NaN stay missing.
     np.testing.assert_array_equal(result[:, 2], [-1.0, 0.0, 1.0, np.nan])
     np.testing.assert_array_equal(result[:, :2], responses[:, :2])
 

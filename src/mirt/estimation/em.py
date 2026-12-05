@@ -75,20 +75,10 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.results.fit_result import FitResult
 
-# Relative function-change tolerance for precise M-steps: analytic
-# dichotomous, graded, generalized partial credit and nominal items (native
-# or NumPy), shared and tied-item steps, and every item optimizer under
-# SQUAREM. Item objectives are large sums, so looser values can stop with
-# parameter errors near 1e-3, and the resulting noisy M-steps slow EM and
-# defeat extrapolation.
 _PRECISE_ITEM_FTOL = 1e-10
-# Quadrature grids with more nodes than this, or whose E-step arrays would
-# need more memory than this, trigger a warning.
 _LARGE_GRID_NODES = 1_000_000
 _LARGE_GRID_BYTES = 1 << 30
 _ACCELERATIONS = ("none", "squarem")
-# Latent densities that ``EMEstimator(latent_density=...)`` builds by name,
-# and those of them defined for several factors.
 _DENSITY_NAMES = (
     "gaussian",
     "normal",
@@ -101,10 +91,7 @@ _DENSITY_NAMES = (
     "mixture",
 )
 _MULTIVARIATE_DENSITY_NAMES = ("gaussian", "normal", "empirical", "histogram", "eh")
-# SQUAREM grows the maximum step length by this factor after a successful
-# step at the maximum and shrinks it after a rejected one.
 _SQUAREM_STEP_FACTOR = 4.0
-# Itemwise optimization methods that the batched Newton M-step stands in for.
 _ITEM_OPTIMIZATION_HOOKS = (
     "_optimize_item",
     "_optimize_item_return",
@@ -112,8 +99,6 @@ _ITEM_OPTIMIZATION_HOOKS = (
     "_get_item_params_and_bounds",
     "_set_item_params",
 )
-# Estimator methods whose EMEstimator versions parameter-expansion steps
-# assume: the item likelihood, the E-step and the M-step.
 _PX_HOOKS = (
     "_evaluate",
     "_e_step",
@@ -122,16 +107,8 @@ _PX_HOOKS = (
     "_m_step_common_slope",
     *_ITEM_OPTIMIZATION_HOOKS,
 )
-# Parameter-expansion steps stop once the objective changes by less than this
-# multiple of ``tol``, so the last iterations are plain EM and the fit ends at
-# the EM fixed point of the quadrature grid.
 _PX_FINISH = 100.0
-# Parameter expansion needs rectangular grids with nodes at most this far
-# apart. On coarser grids, and on Gauss-Hermite grids, the posterior moments
-# at the EM fixed point of the grid stray from those of the standard normal,
-# so expansion steps pull away from that fixed point and can slow EM down.
 _PX_MAX_SPACING = 0.4
-# Marks item priors that the native 3PL iteration cannot apply.
 _UNSUPPORTED_PRIORS = object()
 
 
@@ -267,8 +244,6 @@ def _common_slope_newton(
         n_categories = np.asarray(model.n_categories)
         width = statistics.category_counts.shape[1]
         steps = model.parameters["steps"][:, : width - 1]
-        # The logit of category c is a * F_c with F_c = c theta - S_c and
-        # S_c the sum of the first c steps; unused categories never occur.
         cumulative = np.column_stack(
             (np.zeros(model.n_items), np.cumsum(steps, axis=1))
         )
@@ -282,8 +257,6 @@ def _common_slope_newton(
             0.0,
             -np.inf,
         )
-        # Observed features sum over items: F = theta * total score - sum S,
-        # where the step sums of the observed categories are fit constants.
         observed_feature = float(
             theta @ (posterior.T @ statistics.scores)
             - np.sum(cumulative * statistics.category_counts)
@@ -337,7 +310,6 @@ def _common_slope_newton(
         step = -gradient / curvature
         trial = float(np.clip(slope + step, low, high))
         trial_value, trial_gradient, trial_curvature = objective(trial)
-        # Halve steps that overshoot; the objective is concave.
         while trial_value < value and abs(trial - slope) > 1e-12:
             trial = 0.5 * (trial + slope)
             trial_value, trial_gradient, trial_curvature = objective(trial)
@@ -563,7 +535,6 @@ def _latent_scale_updates(
             factors.append(np.linalg.cholesky(covariance))
     if n_factors > 1 or not factors:
         factors.append(np.diag(np.sqrt(np.diag(covariance))))
-    # The slopes of each item (or category) on the factors, as rows.
     per_factor = slopes.ndim > (locations.ndim if intercepts else 1)
     a = slopes if per_factor else slopes[..., None]
     shift = a @ mean
@@ -906,9 +877,7 @@ default="auto"
         self._prior_penalty: ItemPriorPenalty | None = None
         self.se_method = validate_se_method(se_method)
         self.constraints = validate_equality_constraints(constraints)
-        # Coordinates tied by ``constraints`` in the model being fitted.
         self._tied: TiedCoordinates | None = None
-        # Method and free-parameter covariance behind the latest standard errors.
         self._se_details: tuple[str, NDArray[np.float64] | None] | None = None
         self._quadrature: GaussHermiteQuadrature | RectangularQuadrature | None = None
         if isinstance(latent_density, str):
@@ -926,7 +895,6 @@ default="auto"
         self._pattern_frequencies: NDArray[np.float64] | None = None
         self._fit_context: EMFitContext | None = None
         self._precise_m_steps = False
-        # The fit's responses and their PCM slope-step statistics.
         self._slope_counts: tuple[NDArray[np.int_], _PartialCreditCounts] | None = None
 
     @property
@@ -988,15 +956,12 @@ default="auto"
         from mirt.estimation.latent_density import GaussianDensity, create_density
 
         start = _validate_start(start)
-        # A testlet model is a bifactor model, whose dimension reduction
-        # replaces the product grid over every testlet when no option needs it.
         reduced = reduced_testlet_estimator(self, model, prior_mean, prior_cov)
         if reduced is not None:
             result = reduced.fit(model, responses, start=start)
             self._convergence_history = reduced.convergence_history
             return result
         responses = self._validate_responses(responses, model.n_items, model)
-        # Family ties, such as the common slope of a 1PL, join the user's.
         self._tied = resolve_equality_constraints(
             _with_family_ties(self.constraints, model), model
         )
@@ -1061,8 +1026,6 @@ default="auto"
 
         self._convergence_history = []
         squarem = self._uses_squarem()
-        # Extrapolation needs precise M-steps, so SQUAREM tightens item
-        # optimizer tolerances while it runs.
         self._precise_m_steps = squarem
         try:
             run = self._run_squarem if squarem else self._run_em
@@ -1086,7 +1049,6 @@ default="auto"
 
         n_params = model.n_parameters + self._latent_density.n_parameters
         if self._tied is not None:
-            # The model counts its family-tied coordinates once already.
             n_params -= self._tied.n_redundant - _family_redundancy(model)
         aic = self._compute_aic(current_ll, n_params)
         bic = self._compute_bic(current_ll, n_params, n_persons)
@@ -1149,8 +1111,6 @@ default="auto"
         """
         use_rust_3pl = self._can_use_rust_3pl(model, responses)
         expand = not use_rust_3pl and self._uses_parameter_expansion(model)
-        # Parameter values before the latest expansion step, until the next
-        # E-step accepts it.
         expanded: dict[str, NDArray[np.float64]] | None = None
         prev_ll = -np.inf
         converged = False
@@ -1296,8 +1256,6 @@ default="auto"
         if self.accelerate != "squarem":
             return False
         density = self._latent_density
-        # The plain loop updates the density after each M-step; SQUAREM
-        # extrapolates item parameters only, so the density must stay fixed.
         if (
             type(density) is GaussianDensity
             and not density.estimate_mean
@@ -1342,7 +1300,6 @@ default="auto"
         history = self._convergence_history
         n_e_steps = n_m_steps = 0
         native = self._can_use_rust_3pl(model, responses)
-        # The parameters of the latest native E-step and their M-step update.
         pending: tuple[NDArray[np.float64], dict[str, NDArray[np.float64]]] | None
         pending = None
 
@@ -1399,7 +1356,6 @@ default="auto"
                 break
 
             second = update(posterior)
-            # A unit step length reproduces the second EM step itself.
             alpha = squarem_step_length(start, first, second, step_max)
             accepted = alpha == 1.0
             if not accepted:
@@ -1439,7 +1395,7 @@ default="auto"
         from mirt.estimation.latent_density import GaussianDensity
         from mirt.models.dichotomous import ThreeParameterLogistic
 
-        # The GPU probe may import PyTorch, so it is checked last.
+        # Check the GPU probe last because it may import PyTorch.
         if (
             not RUST_AVAILABLE
             or not should_use_rust(self.use_rust)
@@ -1605,7 +1561,6 @@ default="auto"
             difficulty.copy(),
             guessing.copy(),
             posterior,
-            # The kernel's E-step ran at the parameters the model still holds.
             log_likelihood + self._log_item_prior(model),
         )
 
@@ -1624,8 +1579,6 @@ default="auto"
             quad_points, quad_weights
         )
 
-        # Built-in likelihoods allocate their output. Custom likelihoods may
-        # return cached arrays or views, which must not be overwritten.
         from mirt.estimation._patterns import supports_pattern_compression
 
         if not (
@@ -1767,13 +1720,10 @@ default="auto"
             model.is_polytomous
             and self._prior_penalty is None
             and should_use_rust(self.use_rust)
-            # Nothing is left to the native step when every item is tied.
             and (tied is None or len(tied.items) < model.n_items)
         ):
             from mirt.backends.rust.polytomous_mstep import try_polytomous_m_step
 
-            # The native step moves every item, so items linked by equality
-            # constraints get their values back and are optimized jointly.
             held = {
                 item: self._get_item_params_and_bounds(model, item)[0]
                 for item in (() if tied is None else tied.items)
@@ -1845,7 +1795,6 @@ default="auto"
                 from mirt.estimation._shared_step import binary_category_counts
 
                 shared_counts = binary_category_counts(correct, observed)
-        # Items linked by equality constraints are optimized jointly below.
         tied_counts = {item: item_counts.pop(item) for item in tied_items}
 
         n_jobs = self.n_jobs
@@ -1932,8 +1881,6 @@ default="auto"
             or model._free_parameter_restrictions
         ):
             return False
-        # A copy that holds the slope: the fast kernels then fit the item
-        # locations at the current common value.
         held = copy.copy(model)
         held._parameters = {
             name: values.copy() for name, values in model.parameters.items()
@@ -1988,8 +1935,6 @@ default="auto"
             counts = correct, observed = context.expected_counts(posterior_weights)
             self._tied = None
             try:
-                # The batched Newton step, with the bounded itemwise
-                # optimizer for items it leaves.
                 for item in self._newton_logistic_m_step(held, correct, observed):
                     self._optimize_item(
                         held,
@@ -2011,7 +1956,6 @@ default="auto"
         )
         slope_prior = None
         if penalty is not None and "discrimination" in penalty.priors:
-            # The log-prior counts the common slope once per item.
             slope_prior = (
                 penalty.priors["discrimination"],
                 int(np.count_nonzero(model.free_parameter_masks["discrimination"])),
@@ -2127,7 +2071,6 @@ default="auto"
                     ftol=self._item_optim_ftol(precise=True),
                 )
             finally:
-                # Numerical objectives write trial values to the model.
                 for part in numerical:
                     self._set_item_params(model, part.item, part.start)
             if optimized is not None:
@@ -2431,7 +2374,6 @@ default="auto"
             family, names = "graded", ("discrimination", "thresholds")
         else:
             family, names = "partial_credit", ("discrimination", "steps")
-        # A partial credit slope that the family fixes is no coordinate.
         fixed = type(model) is PartialCreditModel and not model.estimate_discrimination
         layout = names[1:] if fixed else names
         canonical = {
@@ -2482,7 +2424,6 @@ default="auto"
                 if name == "discrimination":
                     updates[name][solved] = values[:, 0]
                 elif nominal:
-                    # Canonical rows, whose reference category is zero.
                     rows = canonical[name][solved]
                     rows[:, 1:size] = values.reshape(rows[:, 1:size].shape)
                     updates[name][solved] = rows
@@ -2550,9 +2491,6 @@ default="auto"
                 bounds=bounds,
                 options={
                     "maxiter": self.item_optim_maxiter,
-                    # Loosely solved 3PL/4PL, graded, generalized partial
-                    # credit and nominal items jitter between M-steps, which
-                    # stalls EM short of the optimum.
                     "ftol": self._item_optim_ftol(
                         precise=analytic
                         and (not model.is_polytomous or _needs_precise_m_step(model))
@@ -2599,8 +2537,6 @@ default="auto"
         current_params, bounds = self._get_item_params_and_bounds(model, item_idx)
         if not current_params.size:
             return current_params, bounds, None, True
-        # Prepared objectives use the model family's free layout, so items
-        # with coordinates fixed by user masks fill those in.
         target, layout_bounds, layout = model, bounds, None
         if model._free_parameter_restrictions:
             target, values, free, layout_bounds = _family_item_layout(model, item_idx)
@@ -2744,9 +2680,6 @@ default="auto"
         """Optimize item parameters and return the result (for parallel execution)."""
         from copy import deepcopy
 
-        # Numerical objectives update whole parameter arrays before evaluating
-        # one item. Keep custom state and instance method overrides as well as
-        # parameters when isolating workers from lost trial updates.
         local_model = deepcopy(model)
         return self._optimize_item_params(
             local_model,
@@ -2968,8 +2901,6 @@ default="auto"
 
         for name, values in params.items():
             free_mask = free_masks[name]
-            # Shared parameters get their errors below; other model-level
-            # parameters are held fixed by the item M-steps.
             if (
                 not np.any(free_mask)
                 or name in model._shared_parameters

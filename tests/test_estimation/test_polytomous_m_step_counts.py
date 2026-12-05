@@ -35,7 +35,6 @@ def test_category_counts_match_itemwise_counts(monkeypatch, chunked):
     rng = np.random.default_rng(5)
     n_categories = [2, 5, 3, 4]
     responses = np.column_stack([rng.integers(-1, k, 300) for k in n_categories])
-    # Codes outside an item's categories must not leak into the next item.
     responses[::7, 2] = 3
     posterior = rng.dirichlet(np.ones(9), 300)
     if chunked:
@@ -53,8 +52,6 @@ def test_category_counts_match_itemwise_counts(monkeypatch, chunked):
 
 
 def test_category_counts_reuse_one_hot_indicators(monkeypatch):
-    # Regression: every call rebuilt the one-hot response matrix, three
-    # quarters of the cost of the counts.
     rng = np.random.default_rng(6)
     n_categories = [2, 5, 3]
     responses = np.column_stack([rng.integers(-1, k, 200) for k in n_categories])
@@ -74,15 +71,12 @@ def test_category_counts_reuse_one_hot_indicators(monkeypatch):
             expected = context.expected_category_counts(item_idx, n_cat, posterior)
             np.testing.assert_allclose(counts[item_idx], expected, atol=1e-12)
     assert built == [200]
-    # Other category counts build their own indicators.
     wider = context.category_counts([3, 5, 4], posterior)
     assert built == [200, 200]
     assert wider[0].shape == (7, 3)
 
 
 def test_nominal_items_take_the_batched_newton_m_step(monkeypatch):
-    # Regression: nominal items, which have no native M-step, each took a
-    # scipy optimization per EM cycle, 17 times the batched solve.
     rng = np.random.default_rng(32)
     n_categories = [3, 4, 4, 3]
     responses = np.column_stack([rng.integers(-1, k, 400) for k in n_categories])
@@ -127,7 +121,6 @@ def test_generic_polytomous_m_step_matches_itemwise_counts(factory):
 
     estimator._m_step(model, responses, posterior)
     for item_idx in range(reference.n_items):
-        # Without counts the item optimizer accumulates its own indicators.
         optimal = estimator._optimize_item_params(
             reference, item_idx, responses, posterior, estimator._quadrature.nodes
         )
@@ -164,7 +157,6 @@ def test_native_polytomous_m_step_tolerance(
     mirt.set_backend("rust")
     estimator = EMEstimator(n_quadpts=5, item_optim_ftol=requested)
     estimator._quadrature = GaussHermiteQuadrature(5)
-    # SQUAREM requests precise M-steps for every model.
     estimator._precise_m_steps = precise
     responses = np.array([[0, 2], [1, 1], [2, 0]])
     estimator._m_step(factory(2, n_categories=3), responses, np.full((3, 5), 0.2))
@@ -183,8 +175,6 @@ def test_native_grm_em_converges_without_m_step_jitter():
     model = GradedResponseModel(15, n_categories=5)
     result = EMEstimator(compute_standard_errors=False).fit(model, responses)
 
-    # A relative 1e-6 M-step stopped after about 100 noisy iterations with
-    # parameters 5e-2 from the optimum.
     assert result.converged
     assert result.n_iterations <= 50
     for name, values in reference.parameters.items():
@@ -233,9 +223,6 @@ def test_numpy_polytomous_m_step_tolerance(monkeypatch, factory, expected):
 def test_partial_credit_and_nominal_em_converge_without_m_step_jitter(
     factory, max_iterations, use_rust
 ):
-    # Regression: relative 1e-6 M-steps made a GPCM fitted to graded data
-    # take 58 iterations natively (73 in NumPy) and stop 1e-2 from the
-    # optimum, and a nominal model 63; precise M-steps take about 25 and 36.
     if use_rust and (factory is NominalResponseModel or not mirt.is_rust_available()):
         pytest.skip("no native M-step")
     responses = simdata("GRM", n_persons=2000, n_items=15, n_categories=4, seed=4)

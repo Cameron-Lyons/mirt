@@ -1,4 +1,4 @@
-Estimation Controls
+Estimation controls
 ===================
 
 ``fit_mirt`` and the estimators accept starting values, fixed parameters and

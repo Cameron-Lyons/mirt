@@ -1359,8 +1359,6 @@ def bench_optimization(
             )
         )
     pool = data[: min(32, n_persons)].copy()
-    # A row of zeros and a row of ones give every item both categories, which
-    # fit_mirt requires of an estimable item.
     pool[:2] = np.arange(2)[: len(pool), None]
     repeated = pool[rng.integers(0, len(pool), n_persons)]
     repeated[:2] = pool[:2]
@@ -1376,7 +1374,6 @@ def bench_optimization(
             ),
         )
     )
-    # Models without compiled scorers use the row-batched optimizers.
     rng = np.random.default_rng(64)
     grm = mirt.GradedResponseModel(n_items, n_categories=4)
     grm.set_parameters(
@@ -1445,8 +1442,6 @@ def bench_variational(
             estimator._intercepts = intercepts
 
             def run(estimator=estimator, update=update, mean=mean, precision=precision):
-                # Each measurement starts with the same local bound values.
-                # Initial means/covariances are not used by the closed-form update.
                 estimator._xi = xi
                 update(responses, mean, precision)
 
@@ -1627,7 +1622,6 @@ def bench_reliability(
 
     from mirt.utils.reliability import empirical_rxx, sem
 
-    # Information-based errors, as the abilities stand in for ML scores.
     information_rxx = partial(empirical_rxx, method="information")
     if n_persons < 2:
         raise ValueError("reliability benchmarks require at least two persons")
@@ -2200,7 +2194,7 @@ def bench_data(
     rng = np.random.default_rng(48)
     responses = rng.integers(0, 5, size=(n_persons, n_items))
     responses[rng.random(responses.shape) < 0.1] = -1
-    responses[0] = 0  # Keep every item imputable even in small benchmark runs.
+    responses[0] = 0
     workloads = (
         ("pairwise_available", lambda: pairwise_available(responses)),
         ("mode_imputation", lambda: impute_responses(responses, method="mode")),
@@ -2267,7 +2261,6 @@ def bench_pointwise(
             )
             responses = rng.integers(0, 2, size=(n_persons, n_items))
         responses[rng.random(responses.shape) < 0.1] = -1
-        # Fixed abilities exercise broadcasting without a dense sample/person copy.
         chains = {
             "log_likelihood": np.zeros(32),
             "theta": rng.normal(size=(n_persons, 1)),
@@ -2335,8 +2328,6 @@ def bench_multigroup_fit(
             )
         )
 
-    # The default compute_dif path: a baseline and one warm-started refit per
-    # item, each with a fixed EM iteration budget.
     data = np.vstack(responses[:2])
     groups = np.repeat([0, 1], [len(response) for response in responses[:2]])
 
@@ -2378,7 +2369,6 @@ def bench_diagnostics(
         probabilities = rng.uniform(0.05, 0.95, size=(n_persons, n_items))
         responses = (rng.random(probabilities.shape) < probabilities).astype(np.int32)
         responses[rng.random(responses.shape) < missing_fraction] = -1
-        # Category probabilities on a 49-node unidimensional grid.
         node_positive = rng.uniform(0.05, 0.95, size=(49, n_items))
         node_probabilities = np.stack((1.0 - node_positive, node_positive), axis=2)
         node_weights = np.full(49, 1.0 / 49)
@@ -2479,8 +2469,6 @@ def bench_fit_statistics(
     def measure_model(name, model, categories):
         responses = rng.integers(0, categories, size=(n_persons, n_items))
         responses[rng.random(responses.shape) < 0.15] = -1
-        # Retain complete cases for the conditional score statistic even for
-        # long forms, while mean squares still exercise incomplete responses.
         complete_rows = max(1, n_persons // 4)
         responses[:complete_rows] = rng.integers(
             0, categories, size=(complete_rows, n_items)
@@ -2578,8 +2566,6 @@ def bench_adaptive_scoring(
         model._is_fitted = True
         engine_cls = CATEngine if n_factors == 1 else MCATEngine
         engine = engine_cls(model, n_quadpts=21 if n_factors == 1 else 11)
-        # Keep one respondent and a short administered history even for large
-        # banks. Probability evaluation and covariance reduction are timed.
         engine._items_administered = np.linspace(
             0, n_items - 1, min(15, n_items), dtype=int
         ).tolist()

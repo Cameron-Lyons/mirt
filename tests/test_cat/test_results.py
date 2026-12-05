@@ -178,7 +178,7 @@ class TestCATResult:
         with pytest.raises(MirtValidationError, match="valid JSON object"):
             CATResult.from_json("{not valid")
         with pytest.raises(MirtValidationError, match="string or bytes"):
-            CATResult.from_json(123)  # type: ignore[arg-type]
+            CATResult.from_json(123)
 
     def test_constructor_normalizes_and_copies_arrays(self):
         """Caller-owned arrays cannot mutate a constructed result."""
@@ -476,7 +476,6 @@ class TestResponseSummaries:
     def test_polytomous_summary_reports_categories(self):
         summary = self._result([2, 2, 3, 0], polytomous=True).summary()
 
-        # Category codes used to be counted as "Correct: 0 / 4".
         assert "Correct" not in summary
         assert "Mean response: 1.7500" in summary
         assert "0: 1, 1: 0, 2: 2, 3: 1" in summary

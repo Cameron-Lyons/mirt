@@ -20,7 +20,6 @@ def responses() -> dict[str, np.ndarray]:
     dichotomous = (rng.random((150, 6)) < 0.6).astype(np.int_)
     dichotomous[rng.random(dichotomous.shape) < 0.05] = -1
     polytomous = rng.integers(0, 4, size=(150, 6))
-    # Item 0 has two categories, so polytomous thresholds are zero padded.
     polytomous[:, 0] = np.minimum(polytomous[:, 0], 1)
     return {"dichotomous": dichotomous, "polytomous": polytomous}
 
@@ -41,7 +40,7 @@ CASES = [
 def _fit(model: str, n_factors: int, responses: dict[str, np.ndarray]) -> FitResult:
     polytomous = model in {"GRM", "GPCM", "PCM", "NRM"}
     data = responses["polytomous" if polytomous else "dichotomous"]
-    return fit_mirt(data, model=model, n_factors=n_factors, n_quadpts=9, max_iter=3)  # type: ignore[arg-type]
+    return fit_mirt(data, model=model, n_factors=n_factors, n_quadpts=9, max_iter=3)
 
 
 @pytest.mark.parametrize(("model", "n_factors"), CASES)
@@ -96,8 +95,6 @@ def test_export_records_per_item_category_counts(
 
 
 def test_export_repeats_a_shared_category_count() -> None:
-    # Custom polytomous item types report one count for all items; exporting
-    # them must not fail while recording per-item counts.
     from mirt.models.custom import CustomItemModel, create_item_type
 
     def probabilities(theta: np.ndarray, difficulty: float) -> np.ndarray:
@@ -164,10 +161,8 @@ def _assert_round_trip(original: FitResult, data: np.ndarray) -> FitResult:
 def test_json_round_trip_rebuilds_confirmatory_fits(
     model: str, spec: str, name: str, responses: dict[str, np.ndarray]
 ) -> None:
-    # Regression: multi-factor 2PL fits were rejected, and FIXED masks of
-    # rebuilt families were lost.
     data = responses["polytomous" if model == "GRM" else "dichotomous"]
-    original = fit_mirt(data, model=model, spec=spec, n_quadpts=7, max_iter=3)  # type: ignore[arg-type]
+    original = fit_mirt(data, model=model, spec=spec, n_quadpts=7, max_iter=3)
     exported = original.to_dict()["model"]
 
     assert exported["name"] == name
@@ -342,11 +337,9 @@ def test_from_dict_checks_family_fixed_parameters(
     responses: dict[str, np.ndarray],
 ) -> None:
     payload = _fit("1PL", 1, responses).to_dict()
-    # fit_mirt estimates the common 1PL slope, which the payload records.
     assert payload["model"]["estimate_discrimination"] is True
     assert len(set(payload["parameters"]["discrimination"])) == 1
 
-    # Without the flag the family fixes the slope at one.
     del payload["model"]["estimate_discrimination"]
     with pytest.raises(MirtValidationError, match="fixed by the 1PL family"):
         FitResult.from_dict(payload)
@@ -370,7 +363,7 @@ def test_from_dict_requires_a_mapping(value: Any) -> None:
 
 def test_from_json_validates_input() -> None:
     with pytest.raises(MirtValidationError, match="string or bytes"):
-        FitResult.from_json(123)  # type: ignore[arg-type]
+        FitResult.from_json(123)
     with pytest.raises(MirtValidationError, match="valid JSON object"):
         FitResult.from_json("{not json")
 

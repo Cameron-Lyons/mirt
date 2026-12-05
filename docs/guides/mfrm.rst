@@ -1,4 +1,4 @@
-Many-Facet Rasch Models
+Many-facet Rasch models
 =======================
 
 Many-facet Rasch models (Linacre, 1994) extend the Rasch model with further

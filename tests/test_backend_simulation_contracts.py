@@ -144,7 +144,7 @@ def test_invalid_seeds_fail_before_backend_dispatch(
             np.zeros(2),
             np.ones(1),
             np.zeros(1),
-            seed=seed,  # type: ignore[arg-type]
+            seed=seed,
         )
 
 

@@ -251,7 +251,6 @@ class TestDetectDrift:
         """Only constant estimation uses the normal weights of the grid."""
         model_old, model_new = drifting_models
         items = list(range(10))
-        # The standard normal density underflows to zero on this range.
         theta_range = (-45.0, -39.0)
 
         result = detect_drift(

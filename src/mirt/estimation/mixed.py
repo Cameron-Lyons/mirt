@@ -27,8 +27,6 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
 
 _LATENT_REGRESSION_MODELS = frozenset({"1PL", "2PL", "3PL"})
-# Rectangular ability grid of the latent regression, on the scale where the
-# sample's latent distribution has mean 0 and variance 1.
 _LATENT_GRID_LIMIT = 6.0
 _MIN_RESIDUAL_VARIANCE = 1e-4
 
@@ -699,7 +697,6 @@ class LLTM:
 
         b_lltm = q_matrix @ self._eta
 
-        # Both models also estimate the common slope.
         n_params_rasch = n_items + 1
         n_params_lltm = int(np.linalg.matrix_rank(q_matrix)) + 1
 
@@ -709,8 +706,6 @@ class LLTM:
         bic_rasch = -2 * ll_rasch + np.log(n_persons) * n_params_rasch
         bic_lltm = -2 * ll + np.log(n_persons) * n_params_lltm
 
-        # The Rasch model nests the LLTM, so a negative statistic is
-        # optimizer noise.
         chi_sq = max(2 * (ll_rasch - ll), 0.0)
         df = n_params_rasch - n_params_lltm
 
@@ -808,7 +803,6 @@ class _LatentRegressionEM:
             raise ValueError("Latent regression requires binary responses")
         observed = values >= 0
         self.base_model = base_model
-        # Item gradients use the (log a, b[, c]) layout of these families.
         self.gradient_family = "3PL" if base_model == "3PL" else "2PL"
         self.correct = np.where(observed, values, 0).astype(np.float64)
         self.observed = observed.astype(np.float64)
@@ -940,8 +934,6 @@ class _LatentRegressionEM:
             items = self._optimize_items(items, self.base_model, self.nodes, posterior)
             scale = 1.0
         else:
-            # Unit slopes on the ability scale ``theta * a``; the reduction
-            # below returns the expanded scale to the common slope.
             scale = float(np.exp(items[0, 0]))
             locations = self._optimize_items(
                 scale * items[:, 1:2], "1PL", scale * self.nodes, posterior
@@ -1033,9 +1025,6 @@ class _LatentRegressionEM:
             log_likelihood=log_likelihood,
             converged=converged,
             n_iterations=iteration + 1,
-            # The regression adds its slopes; the residual variance is
-            # determined by the unit total variance unless the slopes are
-            # fixed. The intercept centers the predicted abilities.
             n_parameters=effects.size + int(self.slopes == "fixed"),
             theta=theta,
             theta_se=theta_se,
@@ -1144,7 +1133,6 @@ class _LatentRegressionEM:
         else:
             parts = [item_scores[:, 1]]
         if self.free_scale:
-            # d sigma^2 / d beta = -2 S beta under the unit total variance.
             explained = self.covariate_covariance @ effects
             parts.append(mean_score - 2.0 * variance_score * explained)
         else:
@@ -1219,8 +1207,6 @@ class _RaschMarginalObjective:
         )
         log_marginal = logsumexp(joint, axis=1)
         posterior = np.exp(joint - log_marginal[:, None])
-        # Fisher's identity: the marginal score is the posterior-expected
-        # complete-data score, built from the expected counts r_qj and n_qj.
         expected_correct = posterior.T @ self.correct
         expected_total = posterior.T @ self.observed
         logit_score = expected_correct - expected_total * expit(logits)

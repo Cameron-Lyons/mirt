@@ -455,7 +455,7 @@ def test_simulation_rejects_invalid_chunk_sizes(chunk_size: object) -> None:
         _binary().simulate(
             THETA,
             ASSIGNMENTS,
-            chunk_size=chunk_size,  # type: ignore[arg-type]
+            chunk_size=chunk_size,
         )
 
 

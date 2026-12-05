@@ -487,13 +487,9 @@ def _log_predictive_moments(
     n_samples = log_lik.shape[0]
     log_sample_count = np.log(n_samples)
     for columns, block in _log_likelihood_blocks(log_lik):
-        # Own a compact buffer so reductions stay local and exponential
-        # normalization can reuse storage without mutating the caller's data.
         draws = np.array(block, dtype=np.float64, order="C", copy=True)
         maxima = draws.max(axis=0)
         if variance is not None:
-            # A fixed midrange offset retains small variations around large
-            # log shifts without overflowing for opposite-sign finite extremes.
             offsets = 0.5 * maxima + 0.5 * draws.min(axis=0)
             centered = draws - offsets
             centered -= centered.mean(axis=0)
@@ -1205,8 +1201,6 @@ def loo_compare(
         suffix, ic_name = "loo", "looic"
     else:
         waic_results = [result for result in results if isinstance(result, WAICResult)]
-        # WAIC pointwise values and their standard error are on the deviance
-        # scale, -2 times the elpd scale.
         pointwise = [
             -0.5 * np.asarray(r.pointwise, dtype=np.float64) for r in waic_results
         ]

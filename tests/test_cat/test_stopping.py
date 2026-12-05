@@ -443,7 +443,6 @@ class TestCombinedStop:
         )
 
         assert combined.should_stop(make_state(theta=0.0, se=0.1)) is True
-        # An observed stopping state would make this repeated estimate stable.
         assert tracker.should_stop(make_state(theta=0.0, se=0.1)) is False
 
     def test_and_evaluates_all_rules_to_preserve_state_tracking(self):
@@ -476,7 +475,6 @@ class TestCombinedStop:
 
         combined.reset()
 
-        # Without the reset, the first state below would complete the stable run.
         assert combined.should_stop(make_state(theta=0.0, se=1.0, n_items=1)) is False
         assert combined.should_stop(make_state(theta=0.05, se=1.0, n_items=2)) is False
         assert combined.should_stop(make_state(theta=0.06, se=1.0, n_items=3)) is True

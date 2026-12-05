@@ -140,8 +140,6 @@ def test_convergence_on_last_allowed_iteration_is_reported(
 
 
 def _reference_e_step(model, responses, quadrature, mean, covariance):
-    # Evaluate each grid point through the scalar likelihood and construct prior
-    # masses independently from normal density ratios.
     points = quadrature.nodes
     log_mass = (
         np.log(quadrature.weights)
@@ -217,8 +215,6 @@ def test_weighted_e_step_matches_scalar_reference(kind, backend):
     np.testing.assert_allclose(actual[0], expected[0], rtol=1e-12, atol=1e-13)
     np.testing.assert_allclose(actual[1], expected[1], rtol=1e-12, atol=1e-13)
     np.testing.assert_allclose(actual[0].sum(axis=1), 1.0, atol=1e-14)
-    # Sampling weights affect the weighted objective and M-step, not individual
-    # posterior distributions.
     unweighted = estimator._e_step_weighted(
         model, responses, mean, covariance, np.ones(len(responses))
     )
@@ -233,7 +229,6 @@ def test_weighted_long_test_fit_retains_log_marginals(monkeypatch, max_iter):
     estimator = WeightedEMEstimator(
         n_quadpts=5, max_iter=max_iter, normalize_weights=False
     )
-    # Isolate fit reporting and convergence from optimization and uncertainty.
     monkeypatch.setattr(estimator, "_m_step_weighted", lambda *args: None)
     monkeypatch.setattr(
         estimator, "_compute_weighted_standard_errors", lambda *args: {}
@@ -471,8 +466,6 @@ def _survey_sample(seed=11, n_persons=600, n_items=6):
 
 
 def test_weighted_default_is_the_design_based_sandwich():
-    # Regression: survey-weighted fits reported complete-data errors, about
-    # half the design-based ones (Monte Carlo SD / mean error 2.1).
     from mirt.estimation.standard_errors import (
         _posterior_from_model,
         compute_sandwich_se,
@@ -491,7 +484,6 @@ def test_weighted_default_is_the_design_based_sandwich():
     for name, values in expected.items():
         np.testing.assert_allclose(result.standard_errors[name], values, rtol=1e-9)
 
-    # Weighted complete-data curvature understates the errors.
     complete = WeightedEMEstimator(tol=1e-8, se_method="complete_data").fit(
         TwoParameterLogistic(6), responses, weights
     )
@@ -500,7 +492,6 @@ def test_weighted_default_is_the_design_based_sandwich():
     )
     assert np.median(ratio) < 0.8
 
-    # The sandwich does not depend on the scale of the weights.
     unnormalized = WeightedEMEstimator(tol=1e-8, normalize_weights=False).fit(
         TwoParameterLogistic(6), responses, 7.0 * weights
     )

@@ -160,7 +160,6 @@ class AbilityPosteriorResult:
 
     def _summary_batches(self, *, extra_bytes_per_row: int = 0) -> Iterator[slice]:
         """Bound temporary grid arrays independently of the respondent count."""
-        # Allow two float arrays per row; a single grid row is the minimum.
         batch_size = max(
             1, _SUMMARY_WORKING_BYTES // (16 * self.n_points + extra_bytes_per_row)
         )

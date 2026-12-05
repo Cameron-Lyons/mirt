@@ -606,8 +606,6 @@ def test_generic_em_standard_errors_hold_testlet_variances_fixed(
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        # Rectangular quadrature keeps the product grid, whose "auto" errors
-        # are itemwise complete-data curvatures.
         result = EMEstimator(n_quadpts=9, max_iter=20, quadrature="rectangular").fit(
             model, responses
         )
@@ -691,8 +689,6 @@ class TestTestletVarianceIdentification:
 
         result = EMEstimator(n_quadpts=11).fit(model, responses, start="model")
 
-        # The variance stays at its value and the loadings absorb it, so the
-        # general-only curves reproduce each item's observed proportion.
         np.testing.assert_array_equal(result.model.testlet_variances, 2.5)
         assert result.n_parameters == 28
         nodes, weights = _normal_quadrature(41)
@@ -772,7 +768,6 @@ class TestTestletEstimation:
                 BifactorTestletModel(10, membership, constrain_testlet_loadings=True),
                 responses,
             )
-            # SQUAREM keeps the product grid of the same Gauss-Hermite rule.
             for options in (
                 {},
                 {"quadrature": "gauss-hermite", "accelerate": "squarem"},
@@ -808,7 +803,6 @@ def test_reliability_coefficients_match_the_equivalent_bifactor_model() -> None:
         testlet_loadings=loadings,
         testlet_variances=variances,
     )
-    # The standalone item loads on a specific factor of its own with slope 0.
     bifactor = BifactorModel(6, [0, 0, 0, 1, 1, 2])
     bifactor.set_parameters(
         general_loadings=discrimination,

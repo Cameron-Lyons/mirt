@@ -191,8 +191,6 @@ class MixedFormatEMEstimator(EMEstimator):
             ItemPriorPenalty(priors) if priors else None
             for priors in _component_priors(self.item_priors, model)
         ]
-        # The components own every item parameter, so their priors replace
-        # the whole-model resolution of the parent fit.
         item_priors, self.item_priors = self.item_priors, None
         self._component_penalties = penalties
         try:
@@ -200,7 +198,6 @@ class MixedFormatEMEstimator(EMEstimator):
         finally:
             self.item_priors = item_priors
             self._component_penalties = None
-        # Refits must resolve the component priors from the original setting.
         result.refit_recipe = recipe_for(self)
         return result
 
@@ -213,7 +210,6 @@ class MixedFormatEMEstimator(EMEstimator):
         components = model.components
         penalties = self._component_penalties or [None] * len(components)
         with ExitStack() as stack:
-            # Identical rows share one likelihood only for built-in curves.
             if uses_component_likelihoods(model) and all(
                 supports_pattern_compression(part) for part, _ in components
             ):
@@ -328,8 +324,6 @@ class MixedFormatEMEstimator(EMEstimator):
             return super()._compute_standard_errors(
                 model, responses, posterior_weights, person_weights=person_weights
             )
-        # Complete-data curvature is itemwise, so each component supplies its
-        # own errors, with its own prior curvature, from its response columns.
         errors: dict[str, NDArray[np.float64]] = {}
         context, penalty = self._fit_context, self._prior_penalty
         with ExitStack() as stack:

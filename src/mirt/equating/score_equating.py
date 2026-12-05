@@ -24,15 +24,10 @@ if TYPE_CHECKING:
 _PROBABILITY_TOLERANCE = 1e-10
 _SMOOTHING_METHODS = ("none", "loglinear", "kernel")
 _RECURSION_CHUNK_ELEMENTS = 262_144
-# Offsets of max(1, half-width of theta_range) times 2**k searched beyond each
-# end; the first few, below one half-width, keep near-tail brackets narrow.
 _TCC_SEARCH_POWERS = np.arange(-3.0, 61.0)
 _ROOT_MAX_ITERATIONS = 200
-# Residual of an equated score's old-form root before first-order correction.
 _ROOT_RELATIVE_TOLERANCE = 1e-10
-# Interpolation nodes per root on the evenly spaced reporting grid.
 _UNIFORM_NODES = 8
-# Relative agreement of slope-ratio estimates that permits relaxed roots.
 _RATIO_AGREEMENT = 1e-6
 
 
@@ -131,7 +126,6 @@ def true_score_equating(
     new_item_indices = _resolve_items(model_new, items_new, "items_new")
 
     theta_grid = np.linspace(lower, upper, n_theta)
-    # Reject invalid constants before any model curve is evaluated.
     _new_scale_theta(theta_grid, linking_result)
     search_old, search_new = _true_score_search_abilities(theta_grid, linking_result)
     expected_old = _extreme_expected_scores(model_old, search_old, old_item_indices)
@@ -377,7 +371,6 @@ def _numpy_score_distribution(
 ) -> NDArray[np.float64]:
     """Convolve item probabilities using reusable bounded work buffers."""
     item_probabilities = _item_score_probabilities(model, theta, item_indices)
-    # Score-major storage keeps the growing active region contiguous.
     current = np.empty((width, len(theta)), dtype=np.float64)
     updated = np.empty_like(current)
     workspace = np.empty_like(current)
@@ -427,8 +420,6 @@ def _interior_true_scores(
     last = first + len(theta_grid) - 1
     uniform = (bracket - 1 >= first) & (bracket <= last)
     uniform &= len(theta_grid) >= _UNIFORM_NODES
-    # Below and above the reporting grid the curve approaches its limits
-    # roughly exponentially, so ability is close to linear in the log gap.
     lower_limit, upper_limit = expected_old[0], expected_old[-1]
     lower_tail = ~uniform & (bracket <= first)
     upper_tail = ~uniform & (bracket - 1 >= last)
@@ -464,9 +455,6 @@ def _interior_true_scores(
                 result[selected] = np.sum(weights * search_old[row_nodes], axis=1)
         return result
 
-    # Relaxed roots are corrected by the local new-to-old slope ratio, so
-    # they are allowed only where that ratio is well resolved: its degree-7
-    # and degree-5 estimates at the bracket agree to 1e-6.
     fine_nodes = groups[0][1]
     candidates = np.flatnonzero(uniform)
     midpoints = 0.5 * (
@@ -562,8 +550,6 @@ def _unchecked_new_scale_theta(
         transformed = (theta - B) / A
         invalid = ~np.isfinite(transformed)
         if A >= 1.0 and np.any(invalid):
-            # Scale before subtracting only when the ordinary subtraction
-            # overflowed. This retains its cancellation precision elsewhere.
             transformed[invalid] = theta[invalid] / A - B / A
     return np.asarray(transformed, dtype=np.float64)
 
@@ -612,7 +598,6 @@ def _expected_score_evaluator(
     category scores are reused across calls, and the shape, clipping, and
     category-sum checks are left to the caller's validation of the curves.
     """
-    # A full selection in model order needs no gather.
     selection = (
         None if np.array_equal(item_indices, np.arange(model.n_items)) else item_indices
     )
@@ -669,7 +654,6 @@ def _lagrange_weights(
         slopes = values * (np.sum(reciprocal, axis=1, keepdims=True) - reciprocal)
         at_node = np.flatnonzero(np.any(offsets == 0.0, axis=1))
         if at_node.size:
-            # Axes (j, m, k): leave out k == j and k == m, then sum over m != j.
             left_out = diagonal[:, None, :] | diagonal[None, :, :]
             products = np.prod(
                 np.where(left_out, 1.0, offsets[at_node, None, None, :]), axis=3
@@ -742,7 +726,6 @@ def _solve_bracketed(
     earlier_roots = np.full(len(targets), np.nan)
     earlier_excess = np.full(len(targets), np.nan)
     replaced = np.zeros(len(targets), dtype=np.int8)
-    # One-sided secant steps shrink the residual while the bracket may not.
     reference = np.full(len(targets), np.inf) if inverse is not None else upper - lower
     if value_tolerance is None:
         value_tolerance = (
@@ -761,7 +744,6 @@ def _solve_bracketed(
             elif iteration == 0:
                 candidate = inverse(targets[active], active)
             elif iteration == 1:
-                # Newton-like step with the inverse's slope near the root.
                 candidate = roots[active] - (
                     inverse(targets[active] + excess_at_roots[active], active)
                     - inverse(targets[active], active)
@@ -786,7 +768,6 @@ def _solve_bracketed(
         excess_upper[active[rises]] = excess[rises]
         lower[active[~rises]] = candidate[~rises]
         excess_lower[active[~rises]] = excess[~rises]
-        # Illinois: halve the stale endpoint's value when it is retained twice.
         side = np.where(rises, np.int8(1), np.int8(-1))
         stale_lower = rises & (replaced[active] == 1)
         stale_upper = ~rises & (replaced[active] == -1)
@@ -933,17 +914,13 @@ def _percentile_rank_equivalents(
     upper_rank = above_old + half
     in_lower_tail = lower_rank <= upper_rank
 
-    # Smallest y with G(y) > P(x), or with S(y + 1) < 1 - P(x) from above.
     cell_lower = np.searchsorted(below_new + score_dist_new, lower_rank, side="right")
     cell_upper = n_new - np.searchsorted(above_new[::-1], upper_rank, side="left")
     cell = np.where(in_lower_tail, cell_lower, cell_upper)
-    # Only zero-mass top scores of the old form have no new cell above them.
     equated = np.full(len(score_dist_old), n_new - 0.5)
     found = cell < n_new
     y = cell[found]
     density = score_dist_new[y]
-    # Cumulative sums are differenced before the half cell is added, so
-    # identical distributions reproduce every score exactly.
     offset_lower = (below_old[found] - below_new[y]) + half[found]
     offset_upper = (above_old[found] - above_new[y]) + half[found]
     equated[found] = np.where(
@@ -1112,7 +1089,6 @@ def _check_probability_range(probabilities: NDArray[np.float64]) -> None:
     """Reject non-finite values or values outside [0, 1] beyond rounding."""
     if probabilities.size == 0:
         return
-    # NaN propagates through min and max, and infinities fall outside.
     if not (
         np.min(probabilities) >= -_PROBABILITY_TOLERANCE
         and np.max(probabilities) <= 1.0 + _PROBABILITY_TOLERANCE

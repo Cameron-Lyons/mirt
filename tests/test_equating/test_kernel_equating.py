@@ -228,8 +228,6 @@ def _cubic_loglinear(n_scores, coefficients):
 
 @pytest.mark.parametrize("presmoothing", [None, 3])
 def test_standard_errors_match_numerical_delta_method(presmoothing):
-    # The log-linear covariance assumes the fitted model holds, so the
-    # population distributions lie exactly on a cubic log-linear model.
     old = _cubic_loglinear(11, [0.9, -2.4, 0.3])
     new = _cubic_loglinear(13, [-0.4, -1.8, -0.5])
     bandwidth = (0.6, 0.7)
@@ -249,8 +247,6 @@ def test_standard_errors_match_numerical_delta_method(presmoothing):
             old_dist, new_dist, bandwidth=bandwidth, presmoothing=presmoothing
         ).new_scores
 
-    # Multinomial covariance (D - r r^T) / N equals sum_j r_j d_j d_j^T / N
-    # for the directions d_j = e_j - r used below.
     derivative_old = _directional_derivatives(lambda r: equated(r, new), old)
     derivative_new = _directional_derivatives(lambda s: equated(old, s), new)
     variance = (derivative_old**2 @ old) / n_old + (derivative_new**2 @ new) / n_new
@@ -266,8 +262,6 @@ def test_linear_bandwidth_standard_errors_match_linear_equating_delta_method():
 
     result = kernel_equating(old, new, bandwidth="linear", n_old=n_old, n_new=n_new)
 
-    # Delta method for mu_Y + (sigma_Y / sigma_X) (x - mu_X), differentiating
-    # the moments with respect to unnormalized score probabilities.
     x, y = np.arange(21.0), np.arange(26.0)
     mean_old, variance_old = _moments(old)
     mean_new, variance_new = _moments(new)
@@ -287,7 +281,6 @@ def test_linear_bandwidth_standard_errors_match_linear_equating_delta_method():
 
 
 def test_presmoothing_degree_must_be_below_observed_score_count():
-    # Two observed scores cannot identify a cubic log-linear model.
     concentrated = np.array([0.0, 0.0, 0.0, 0.0, 5.0, 5.0])
 
     with pytest.raises(ValueError, match="between 1 and 1, below its number"):
@@ -298,8 +291,6 @@ def test_presmoothing_degree_must_be_below_observed_score_count():
 
 @pytest.mark.parametrize("degree", [6, 8, 10])
 def test_high_degree_presmoothing_reaches_the_likelihood_maximum(degree):
-    # A narrow observed range at the top of a long scale makes the fitted
-    # tails tiny and the likelihood nearly flat along them.
     counts = np.zeros(61)
     counts[47:61] = [2, 9, 14, 21, 28, 55, 82, 76, 85, 66, 40, 16, 5, 1]
     observed = counts / counts.sum()
@@ -308,8 +299,6 @@ def test_high_degree_presmoothing_reaches_the_likelihood_maximum(degree):
         counts, _binomial(60, 0.8), bandwidth=0.6, presmoothing=(degree, None)
     )
 
-    # The maximum likelihood fit reproduces the first `degree` moments, here
-    # of the standardized score, whose tail powers expose unfitted tails.
     mean, variance = _moments(observed)
     standardized = (np.arange(61) - mean) / np.sqrt(variance)
     for power in range(1, degree + 1):
@@ -374,7 +363,6 @@ def test_irt_kernel_equating_is_invariant_to_linked_calibrations(
 
     result = irt_kernel_equating(old, new, linking_result=linking, bandwidth=bandwidth)
 
-    # Selected bandwidths agree only to the optimizer's tolerance.
     np.testing.assert_allclose(result.new_scores, result.old_scores, atol=tolerance)
 
 

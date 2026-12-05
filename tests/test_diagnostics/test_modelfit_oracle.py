@@ -51,8 +51,6 @@ def _category_probability_derivatives(model, nodes):
     for item, categories in enumerate(counts):
         slope = np.atleast_1d(a[item])
         locations = np.atleast_1d(b[item])[: categories - 1]
-        # Both builtin parameterizations reduce to a dot product minus the
-        # sum of loadings times each location when n_factors > 1.
         logits = nodes @ slope[:, None] - slope.sum() * locations
         cumulative = expit(logits)
         probabilities[:, item, :categories] = (
@@ -85,7 +83,6 @@ def _category_probability_derivatives(model, nodes):
                 axis=1,
             )
     if not model.is_polytomous:
-        # The graded construction orders binary categories as (0,1) too.
         assert probabilities.shape[2] == 2
     return probabilities, derivatives
 
@@ -253,7 +250,6 @@ def test_c2_matches_exhaustive_category_moments(fixed_theta, missing):
     expected, df = _oracle(model, responses, theta, statistic="C2")
     actual = compute_m2(model, responses, theta=theta, n_quadpts=31, type="C2")
     if not missing:
-        # 12 category proportions and 10 cross-products against 17 parameters.
         assert df == 5
     assert actual["df"] == df
     assert actual["M2"] == pytest.approx(expected, rel=2e-7, abs=2e-7)
@@ -332,11 +328,8 @@ def test_c2_latent_jacobian_differentiates_category_moments():
 
     step = 1e-5
     expected = (moments(correlation + step) - moments(correlation - step)) / (2 * step)
-    # 2 + 3 + 2 + 1 category proportions and 6 cross-products.
     assert jacobian.shape == (14, 1)
     np.testing.assert_allclose(jacobian[:, 0], expected, rtol=1e-5, atol=1e-9)
-    # Category proportions of the items that load on one factor (rows 0-1 and
-    # 5-6) do not depend on the factor correlation, up to quadrature error.
     single = jacobian[[0, 1, 5, 6], 0]
     assert np.abs(single).max() < 1e-4 * np.abs(jacobian[8:, 0]).max()
 
@@ -369,8 +362,6 @@ def test_multidimensional_rotation_redundancy_uses_tangent_rank():
     responses = np.random.default_rng(225).integers(0, 2, size=(71, 7))
     expected, df = _oracle(model, responses, n_points=17)
     actual = compute_m2(model, responses, n_quadpts=17)
-    # A rotation of the two loading columns leaves the response distribution
-    # unchanged. The 21 stored free parameters span only 20 moment directions.
     assert df == 8
     assert actual["df"] == df
     assert actual["M2"] == pytest.approx(expected, rel=2e-6)
@@ -427,8 +418,6 @@ def test_generating_model_chi_square_calibration_and_local_dependence_power(miss
         assert result["df"] == 14
         statistics.append(result["M2"])
         p_values.append(result["p_value"])
-    # Broad, predeclared tolerances: test actual chi-square scale and tail
-    # calibration over independent IRT samples, rather than p-value ranges.
     assert 11.5 < np.mean(statistics) < 16.5
     assert 0.0 < np.mean(np.asarray(p_values) < 0.05) < 0.13
     responses = (
@@ -458,8 +447,6 @@ def test_fitted_irt_null_and_fitted_local_dependence_alternative():
     assert null_fit["df"] == df == 14
     assert null_fit["p_value"] > 0.05
     misfit_responses = responses.copy()
-    # A substantial shared response disturbance in one pair cannot be
-    # absorbed by recalibrating independent one-factor item curves.
     copied = rng.random(len(responses)) < 0.7
     misfit_responses[copied, 1] = misfit_responses[copied, 0]
     refitted = fit_mirt(
@@ -529,7 +516,6 @@ def test_singular_covariance_uses_support_rank_and_detects_impossible_scores():
     rng = np.random.default_rng(471)
     responses = (rng.random((1000, 4)) < [0.0, 0.3, 0.8, 0.45]).astype(int)
     result = compute_m2(model, responses)
-    # The first item and its three pair products have exactly zero variance.
     assert result["df"] == 6
     assert np.isfinite(result["M2"])
     assert 0 < result["p_value"] < 1
@@ -579,8 +565,6 @@ def test_fixed_anchor_masks_change_the_projected_tangent(explicit_masks):
     responses = np.random.default_rng(742).integers(0, 2, size=(313, 6))
     expected, df = _oracle(model, responses)
     actual = compute_m2(model, responses, n_quadpts=31)
-    # Four fixed anchor coordinates remain testable instead of being removed
-    # as nuisance directions just because they are present in parameter storage.
     assert actual["df"] == df == 13
     assert actual["M2"] == pytest.approx(expected, rel=2e-7)
 

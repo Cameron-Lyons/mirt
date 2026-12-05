@@ -56,7 +56,7 @@ def test_marginal_tables_match_scalar_reference(chunk_size):
         [rng.integers(0, count, size=60) for count in n_categories]
     )
     responses[rng.random(responses.shape) < 0.2] = -1
-    responses[12:, 4] = -2  # Item 4 shares at most 12 responses with any item.
+    responses[12:, 4] = -2
     seen = []
 
     def probabilities(rows):
@@ -124,7 +124,6 @@ def test_gamma_matches_pair_counting_and_signs_cramers_v():
     assert_allclose(_goodman_kruskal_gamma(tables), expected, rtol=1e-13)
     assert np.isnan(_goodman_kruskal_gamma(np.array([[3.0, 4.0], [0.0, 0.0]])))
 
-    # Positive dependence: agreeing responses are more frequent than expected.
     responses = np.repeat([[0, 0], [1, 1], [0, 1], [1, 0]], [40, 40, 10, 10], axis=0)
     probabilities = np.full((1, 2, 2), 0.5)
     positive = marginal_ld_statistics(

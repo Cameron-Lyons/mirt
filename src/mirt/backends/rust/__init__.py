@@ -2,7 +2,7 @@
 
 This package wraps the ``mirt.mirt_rs`` extension. Each submodule declares
 ``FALLBACK_MODE`` as ``"numpy"``, ``"optional"``, ``"required"``, or
-``"mixed"`` — see :mod:`mirt.backends.rust._helpers` for the contract.
+``"mixed"``. See :mod:`mirt.backends.rust._helpers` for the contract.
 
 Global ``mirt.set_backend("numpy")`` disables Rust dispatch even when the
 extension is installed.

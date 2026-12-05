@@ -129,7 +129,6 @@ class TestRefitRecipe:
 
         assert recipe.estimator is EMEstimator
         assert set(recipe.options["item_priors"]) == {"guessing"}
-        # The dimension-dependent default grid, resolved again by each refit.
         assert recipe.options["n_quadpts"] is None
         assert recipe.options["quadrature"] == "auto"
         assert recipe.latent_density is None
@@ -142,7 +141,6 @@ class TestRefitRecipe:
 
         mirt.bootstrap_se(threaded, data, n_bootstrap=2, seed=1, n_jobs=1)
 
-        # Item threads would multiply with the bootstrap's process workers.
         assert "n_jobs" not in threaded.refit_recipe.options
         assert [estimator.n_jobs for estimator, _ in replicate_fits[1:]] == [1, 1]
 
@@ -268,7 +266,6 @@ class TestBootstrapRefits:
                 correlated_fit.latent_covariance[0, 1], abs=0.15
             )
             assert result.standard_errors == {}
-        # Structural zeros stay fixed, so only the loading pattern varies.
         assert np.all(errors["slopes"][:4, 1] == 0.0)
         assert np.all(errors["slopes"][:4, 0] > 0.0)
         assert standard_error_calls == []
@@ -284,7 +281,6 @@ class TestBootstrapRefits:
             correlated_fit.refit_recipe,
         )
 
-        # Refits without the covariance lost about 10 log-likelihood units.
         assert refit.log_likelihood == pytest.approx(
             correlated_fit.log_likelihood, abs=1e-3
         )
@@ -303,7 +299,6 @@ class TestBootstrapRefits:
         for estimator, replicate in replicate_fits:
             assert set(estimator.item_priors) == {"guessing"}
             assert replicate.log_posterior is not None
-        # Maximum likelihood refits put most guessing estimates at zero.
         lower, upper = intervals["guessing"]
         guessing = result.model.parameters["guessing"]
         assert np.all(lower > 0.1)
@@ -335,7 +330,6 @@ class TestBootstrapRefits:
         )["difficulty"]
 
         estimates = calibration.model.parameters["difficulty"]
-        # Refits under N(0, 1) moved every new item outside its interval.
         assert np.all((lower[new] <= estimates[new]) & (estimates[new] <= upper[new]))
         np.testing.assert_array_equal(lower[: new[0]], estimates[: new[0]])
 
@@ -352,7 +346,6 @@ class TestBootstrapRefits:
 
         monkeypatch.setattr(BifactorEMEstimator, "fit", recording_fit)
         with warnings.catch_warnings():
-            # The product grid of EMEstimator would warn about 4 million nodes.
             warnings.simplefilter("error")
             errors = mirt.bootstrap_se(result, data, n_bootstrap=2, seed=0)
             mirt.bootstrap_se(result.model, data, n_bootstrap=2, seed=0)
@@ -410,8 +403,6 @@ class TestBootstrapRefits:
         prior = mirt.fit_mirt(
             data, model="2PL", priors={"discrimination": LogNormalPrior(0, 0.5)}
         )
-        # The native kernel integrates on Gauss-Hermite nodes, so fits on the
-        # default rectangular grid are refitted by EM.
         rectangular = mirt.fit_mirt(data, model="2PL", compute_standard_errors=False)
         calls = []
 
@@ -428,7 +419,6 @@ class TestBootstrapRefits:
         mirt.bootstrap_se(rectangular, data, n_bootstrap=2, seed=1)
 
         assert len(calls) == 1
-        # Replicates integrate on the fit's grid and keep EM's boxes.
         from mirt.estimation.quadrature import GaussHermiteQuadrature
 
         grid = GaussHermiteQuadrature(n_points=15)
@@ -448,7 +438,6 @@ class TestBootstrapRefits:
         se_calls = []
 
         def reference_estimator(model, recipe, max_iter):
-            # The replicate estimator before standard errors were skipped.
             estimator = em_estimator_for(
                 model,
                 recipe=recipe,
@@ -500,8 +489,6 @@ class TestBootstrapRefits:
 
         assert se_calls == [1] * options["n_bootstrap"]
         assert fast.keys() == reference.keys()
-        # Independent optimizer reductions can round differently. Keep bootstrap
-        # SE differences six orders below the replicate EM convergence tolerance.
         for name in fast:
             assert fast[name].shape == reference[name].shape == (result.model.n_items,)
             np.testing.assert_array_equal(
@@ -547,7 +534,6 @@ class TestParametricRefits:
             np.testing.assert_array_equal(
                 responses, draw_item_responses(fit.model, theta, rng)
             )
-            # Anchors stay fixed and the population is re-estimated.
             np.testing.assert_array_equal(
                 replicate.model.parameters["difficulty"][:5],
                 fit.model.parameters["difficulty"][:5],
@@ -571,13 +557,10 @@ class TestLikelihoodRatioRefits:
 
         test = mirt.bootstrap_lr(common, free, data, n_bootstrap=2, seed=1)
 
-        # Model parameter counts are equal, so the test used to be refused.
         assert test.df == 4
         assert test.reduced_log_likelihood == pytest.approx(
             common.log_likelihood, abs=0.05
         )
-        # Without its recipe the reduced fit is refitted without constraints,
-        # so it counts, and estimates, the full model's parameters.
         with pytest.raises(MirtValidationError, match="more free parameters"):
             mirt.bootstrap_lr(
                 replace(common, refit_recipe=None), free, data, n_bootstrap=2
@@ -614,7 +597,6 @@ class TestLikelihoodRatioRefits:
     ):
         calibration, data = anchored_calibration
         anchors = calibration.model.parameters
-        # Freeing the last anchor tests whether it drifted.
         freed = fixed_item_calibration(
             data,
             TwoParameterLogistic(8),
@@ -694,8 +676,6 @@ class TestMultiStartRefits:
         used = [estimator._latent_density for estimator, _ in replicate_fits]
         assert len({id(value) for value in used}) == len(used) == 3
         assert result.latent_covariance[0, 1] > 0.4
-        # The recipe continues from the returned estimates, after the extra
-        # standard-error iteration, with the starts' iteration limit.
         np.testing.assert_array_equal(
             result.refit_recipe.latent_density.cov, result.latent_covariance
         )
@@ -750,7 +730,6 @@ class TestMultiStartRefits:
 def test_gaussian_latent_density_population_is_recorded():
     data = np.asarray(simdata("2PL", n_persons=300, n_items=6, seed=12))
     density = GaussianDensity(estimate_cov=True)
-    # Equal slopes identify the latent variance.
     estimated = EMEstimator(latent_density=density).fit(OneParameterLogistic(6), data)
     fixed = EMEstimator().fit(
         TwoParameterLogistic(6), data, prior_mean=np.array([0.5]), prior_cov=[[2.0]]

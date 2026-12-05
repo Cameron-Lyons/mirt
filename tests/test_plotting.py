@@ -568,8 +568,6 @@ class TestFactorInformation:
         return probabilities * (1.0 - probabilities) * slopes[:, factor] ** 2
 
     def test_information_and_se_use_the_factor_diagonal(self):
-        # R: testinfo(mod, Theta, degrees = c(0, 90)) is sum_j a_j1^2 P Q at
-        # Theta = (t, 0); the trace sum_j |a_j|^2 P Q used to be plotted.
         slopes = np.array([[1.2, 0.5], [0.0, 1.0], [0.8, 0.8]])
         intercepts = np.array([0.3, -0.4, 1.0])
         model = RealMultidimensionalModel(n_items=3, n_factors=2)
@@ -609,7 +607,6 @@ class TestFactorInformation:
             )
 
     def test_models_without_information_matrices_are_differentiated(self):
-        # The test double has only the trace ``information`` method.
         model = MultidimensionalModel()
         slopes = model.parameters["slopes"]
         intercepts = model.parameters["intercepts"]
@@ -636,7 +633,6 @@ class TestFactorInformation:
             thresholds=np.array([[-1.0, 0.5, 0.0], [-1.5, 0.0, 1.0]]),
         )
         theta = self._slice(0)
-        # 2PL: a_k^2 P Q along factor k.
         slopes = two_pl.parameters["discrimination"]
         probabilities = np.column_stack(
             [two_pl.probability(theta, item) for item in range(2)]
@@ -975,7 +971,6 @@ class TestPersonItemMap:
         )
 
     def test_multidimensional_difficulties_are_placed_on_the_factor(self):
-        # The 2PL logit a @ theta - sum(a) * b is zero at sum(a) * b / a_k.
         model = TwoParameterLogistic(n_items=2, n_factors=2)
         model.set_parameters(
             discrimination=np.array([[1.0, 1.0], [2.0, 0.0]]),
@@ -1118,8 +1113,6 @@ class TestDifPlot:
         [("delta", [1.0, 1.5], "|MH D-DIF|"), ("smd", [0.17, 0.25], "|SMD / SD|")],
     )
     def test_ets_effects_are_drawn_against_their_scale(self, scale, cuts, label):
-        # The ETS cut-offs apply to MH D-DIF (binary) or SMD/SD (polytomous),
-        # not to |effect_size|, which used to be drawn against 0.426/0.638.
         results = {
             "effect_size": np.array([0.9, -0.2, np.nan]),
             "ets_effect": np.array([-1.7, 0.3, np.nan]),
@@ -1383,7 +1376,6 @@ def _assert_same_calls(expected: RecordingAxes, actual: RecordingAxes) -> None:
     ],
 )
 def test_model_plotters_accept_fit_results(plotter: str, kwargs: dict[str, Any]):
-    # A FitResult used to fail with "model.n_items must be a positive integer".
     from mirt.results import FitResult
 
     model = TwoParameterLogistic(n_items=3, item_names=["A", "B", "C"])

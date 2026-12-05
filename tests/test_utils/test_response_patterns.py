@@ -76,7 +76,6 @@ def test_align_response_columns_selects_named_items_in_model_order():
     assert isinstance(aligned, pl.DataFrame)
     assert aligned.columns == ["a", "b"]
     assert align_response_columns(frame, ["id", "b", "a"]) is frame
-    # Duplicate model labels cannot select columns, so order is kept.
     assert align_response_columns(frame, ["a", "a", "b"]) is frame
 
 

@@ -36,7 +36,7 @@ class TestContentAreaContracts:
     @pytest.mark.parametrize("value", [True, 1.5, "1"])
     def test_rejects_non_integer_counts(self, value: object) -> None:
         with pytest.raises(TypeError, match="min_items must be an integer"):
-            ContentArea("A", items={0, 1}, min_items=value)  # type: ignore[arg-type]
+            ContentArea("A", items={0, 1}, min_items=value)
 
     def test_rejects_impossible_minimum(self) -> None:
         with pytest.raises(ValueError, match="number of area items"):

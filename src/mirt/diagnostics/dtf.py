@@ -457,7 +457,6 @@ def _summarize_item_dif(
                 observed=float(observed[row, item]),
                 n_requested=n_requested,
                 confidence_level=confidence_level,
-                # Only the signed difference can be tested against zero.
                 test_zero=name == "sDIF",
             )
             errors[item] = item_summary.standard_error
@@ -538,7 +537,6 @@ def _bootstrap_dtf_statistics(
         observed=observed_dtf,
         n_requested=n_bootstrap,
         confidence_level=confidence_level,
-        # An unsigned area is never negative, so |DTF| / SE is no test of 0.
         test_zero=method == "signed",
     )
     return summary, replicates[:, 1:].reshape(n_bootstrap, -1, n_items)

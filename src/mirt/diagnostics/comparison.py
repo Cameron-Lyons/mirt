@@ -338,8 +338,6 @@ def vuong_test(
         raise ValueError("models must use the same response categories")
 
     validated_responses = validate_scoring_responses(model1, responses)
-    # Validate category ranges against both candidate models. This matters for
-    # comparisons between different polytomous model families.
     second_responses = validate_scoring_responses(model2, responses)
     if not np.array_equal(validated_responses, second_responses):
         raise ValueError("models must use the same response coding")
@@ -433,7 +431,6 @@ def _compute_person_loglik(
 
     n_persons = responses.shape[0]
     n_nodes = quad_points.shape[0]
-    # Bound the largest temporary likelihood matrix to roughly eight MiB.
     batch_size = max(1, 1_000_000 // n_nodes)
     marginal = np.empty(n_persons, dtype=np.float64)
 

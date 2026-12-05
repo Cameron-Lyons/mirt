@@ -75,7 +75,7 @@ def test_parameter_only_native_fit_preserves_estimates() -> None:
 @pytest.mark.parametrize("value", [0, 1, None, "no"])
 def test_parameter_only_control_requires_a_boolean(value: object) -> None:
     with pytest.raises(ValueError, match="compute_standard_errors"):
-        mirt.fit_mirt(_responses(), compute_standard_errors=value)  # type: ignore[arg-type]
+        mirt.fit_mirt(_responses(), compute_standard_errors=value)
 
 
 def test_group_fits_skip_inference_by_default(

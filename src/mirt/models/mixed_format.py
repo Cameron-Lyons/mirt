@@ -30,7 +30,6 @@ from mirt.models.base import (
 )
 
 _SEPARATOR = "."
-# Hooks through which the mixed model defers to its components.
 _COMPONENT_HOOKS = ("probability", "log_likelihood", "log_likelihood_batch")
 
 
@@ -208,7 +207,6 @@ def _component_log_likelihood_batch(
     )
 
 
-# Recording the authored hooks lets row-aligned scorers batch this model.
 @_record_model_base
 class MixedItemModel(PolytomousItemModel):
     """Item response model whose items come from different families.
@@ -274,8 +272,6 @@ class MixedItemModel(PolytomousItemModel):
         components: Sequence[tuple[BaseItemModel, ArrayLike]],
         item_names: list[str] | None = None,
     ) -> None:
-        # The base initializers would reset the parameters the components
-        # already hold, so only the shared structure is set up here.
         models, positions = _validate_components(components)
         self._models = [model.copy() for model in models]
         self._items = positions

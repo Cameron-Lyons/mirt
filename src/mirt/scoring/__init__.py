@@ -191,7 +191,6 @@ def fscores(
 
     responses = validate_scoring_responses(model, responses)
 
-    # Check identifiers before scoring so a mismatch fails without work.
     person_ids = validate_person_ids(person_ids, responses.shape[0], row_label="score")
 
     if method == "EAP":

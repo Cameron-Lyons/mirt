@@ -204,7 +204,6 @@ def test_custom_probability_uses_only_shared_grid_and_recovers_after_failure(
         assert not jac
         trial = x0 + 0.2
         loss = objective(trial)
-        # Compute an independent expected loss without copying the bound closure.
         valid = responses[:, 0] >= 0
         p = 0.15 + 0.7 * curve(samples[0], 0)
         log_probability = np.where(
@@ -506,8 +505,6 @@ def test_shared_refresh_peak_excludes_expanded_response_and_sample_tensors():
         _, peak = tracemalloc.get_traced_memory()
     finally:
         tracemalloc.stop()
-    # The public batch likelihood uses three output-sized matrices plus small
-    # response/item buffers, without the expanded person/sample/item tensors.
     assert peak < 3.5 * values.nbytes
     assert values.shape == (2000, 256) and np.isfinite(values).all()
 

@@ -39,7 +39,6 @@ from mirt.equating.linking import (
 
 _ORDERED_METHODS = frozenset({"mean_sigma", "mean_mean", "stocking_lord", "haebara"})
 _NRM_METHODS = frozenset({"stocking_lord", "haebara"})
-# Built-in family names mapped to the transformation they support.
 _POLYTOMOUS_MODEL_TYPES: dict[str, Literal["grm", "gpcm", "nrm"]] = {
     "GRM": "grm",
     "GPCM": "gpcm",
@@ -741,7 +740,6 @@ def _category_curves_and_slopes(
     if family == "gpcm":
         probabilities = _gpcm_category_probs_batch(theta, slopes, locations)
         scores = np.arange(probabilities.shape[2], dtype=np.float64)
-        # Category logits have theta slope a * k, so dP_k = a P_k (k - E[k]).
         expected = probabilities @ scores
         return probabilities, slopes[None, :, None] * probabilities * (
             scores[None, None, :] - expected[:, :, None]
@@ -769,7 +767,6 @@ def _polytomous_criterion_gradient(
     tcc_old = np.zeros(theta_grid.size)
     tcc_new = np.zeros(theta_grid.size)
     tcc_slope = np.zeros(theta_grid.size)
-    # Theta-wise sums of (old - new) * S; dF/dB is twice their weighted sum.
     residual_slopes = np.zeros(theta_grid.size)
     for indices in _group_indices(form_old.locations):
         old_slopes = np.stack([form_old.slopes[index] for index in indices])

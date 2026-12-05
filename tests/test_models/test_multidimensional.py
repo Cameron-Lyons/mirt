@@ -142,13 +142,10 @@ class TestMultidimensionalModel:
 
     def test_standardized_loadings_match_r_summary(self):
         """Slopes are divided by D = 1.702 as in R mirt's summary()."""
-        # Regression: item 1 gave [0.821, 0.164] and h2 0.7006 against R's
-        # [0.655, 0.131] and 0.4468.
         slopes = np.column_stack(
             [[1.5, 2.0, 1.0, 0.3, 0.2, 0.4], [0.3, 0.1, 0.4, 1.7, 1.2, 2.5]]
         )
         model = MultidimensionalModel(6, 2).set_parameters(slopes=slopes)
-        # R mirt 1.48: summary(mod, rotate = "none") with these slopes fixed.
         r_loadings = np.column_stack(
             [
                 [0.655478, 0.761012, 0.496487, 0.123752, 0.095599, 0.131117],
@@ -162,7 +159,6 @@ class TestMultidimensionalModel:
         identity = model.get_factor_loadings(latent_covariance=np.eye(2))
         np.testing.assert_allclose(identity, r_loadings, atol=1e-6)
 
-        # R with COV_11 = 2: loadings scale by the factor standard deviation.
         variance = np.diag([2.0, 1.0])
         np.testing.assert_allclose(
             model.get_factor_loadings(latent_covariance=variance)[:3],

@@ -599,8 +599,6 @@ class TestBootstrap:
         assert summary.n_successful == 10
 
     def test_item_differences_partition_the_signed_dtf(self, monkeypatch):
-        # Like R's DRF(..., DIF=TRUE): per-item signed, unsigned and RMS
-        # expected-score differences from the same fits and replicates.
         install_group_models(
             monkeypatch, BinaryModel([0.8, 0.4]), BinaryModel([0.6, 0.5])
         )
@@ -632,8 +630,6 @@ class TestBootstrap:
         assert "uDIF_p_value" not in items
 
     def test_only_signed_dtf_reports_a_p_value(self, monkeypatch):
-        # An unsigned DTF is positive whenever the curves differ, so the
-        # z test |DTF| / SE rejected about 20% of DTF-free analyses.
         self.install_data_driven_fit(monkeypatch)
         data, groups = base_data()
         options = {"n_bootstrap": 20, "random_state": 123, "n_quadpts": 9}

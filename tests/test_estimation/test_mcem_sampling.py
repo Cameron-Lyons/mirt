@@ -73,7 +73,6 @@ _MC_IDS = ("mcem", "qmcem", "stochastic")
     ids=["1pl", "pcm"],
 )
 def test_common_estimated_slope_is_rejected(factory, model):
-    # Itemwise M-steps would give every item its own slope.
     responses = np.random.default_rng(16).integers(0, 2, (40, 4))
     with pytest.raises(MirtModelError, match="keeps equal across items"):
         factory().fit(model(), responses)
@@ -463,6 +462,5 @@ def test_monte_carlo_estimators_complete_small_fit(estimator):
     assert np.isfinite(result.log_likelihood)
     assert np.isfinite(result.aic)
     assert np.isfinite(result.bic)
-    # MCEM and QMCEM re-estimate the likelihood on the last draws at max_iter.
     stochastic = isinstance(estimator, StochasticEMEstimator)
     assert len(estimator.convergence_history) == (1 if stochastic else 2)

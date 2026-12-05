@@ -65,8 +65,6 @@ def test_legacy_gpu_flag_loads_runtime_on_demand():
 
 
 def test_default_fits_do_not_import_torch_without_gpu_support():
-    # Regression: the first default fit imported PyTorch (0.5 s, 190 MB) to
-    # learn that a CPU-only build has no GPU, and imported scipy.stats.
     result = _run_isolated(
         "import sys; import mirt; "
         "from mirt._gpu_backend import _torch_build_supports_gpu; "

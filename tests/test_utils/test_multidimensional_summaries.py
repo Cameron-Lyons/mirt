@@ -120,13 +120,13 @@ def test_item_selection_preserves_order_and_item_axis() -> None:
 @pytest.mark.parametrize("item_idx", [-1, 3, [0, 4]])
 def test_item_selection_rejects_out_of_range_indices(item_idx: object) -> None:
     with pytest.raises(IndexError, match="out of range"):
-        MDISC(_slope_intercept_model(), item_idx)  # type: ignore[arg-type]
+        MDISC(_slope_intercept_model(), item_idx)
 
 
 @pytest.mark.parametrize("item_idx", [True, [0.5], [[0, 1]], "0"])
 def test_item_selection_rejects_noninteger_indices(item_idx: object) -> None:
     with pytest.raises(TypeError, match="integer indices"):
-        MDISC(_slope_intercept_model(), item_idx)  # type: ignore[arg-type]
+        MDISC(_slope_intercept_model(), item_idx)
 
 
 def test_zero_discrimination_has_explicit_undefined_summaries() -> None:

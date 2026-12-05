@@ -227,12 +227,12 @@ def test_batch_callback_outputs_are_validated(spec: ItemTypeSpec) -> None:
         lambda: ItemTypeSpec(
             "Bad batch probability",
             _logistic,
-            batch_icc_function=1,  # type: ignore[arg-type]
+            batch_icc_function=1,
         ),
         lambda: ItemTypeSpec(
             "Bad batch information",
             _logistic,
-            batch_info_function=1,  # type: ignore[arg-type]
+            batch_info_function=1,
         ),
     ],
 )

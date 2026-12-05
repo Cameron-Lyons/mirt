@@ -39,7 +39,6 @@ def gaussian_log_kernel(
                 centered = np.array(theta[None, :], dtype=np.float64, copy=True)
             else:
                 indices = np.unravel_index(np.arange(start, stop), shape)
-                # Advanced indexing owns the gather; conversion stays within it.
                 centered = np.asarray(theta[indices], dtype=np.float64)
         else:
             centered = np.array(points[start:stop], dtype=np.float64, copy=True)
@@ -51,15 +50,12 @@ def gaussian_log_kernel(
                 factor, centered.T, lower=True, check_finite=False, overwrite_b=True
             ).T
         else:
-            # Preserve direct callers that supply a general invertible factor.
             centered = np.linalg.solve(factor, centered.T).T
         with np.errstate(over="ignore", invalid="ignore"):
             squared = np.einsum("ij,ij->i", centered, centered)
             np.multiply(squared, -0.5, out=values[start:stop])
             overflow = np.isinf(squared)
             if np.any(overflow):
-                # Rescale only overflowing reductions, preserving tiny terms
-                # while keeping representable tail kernels finite.
                 tails = centered[overflow]
                 tails *= 0.5
                 values[start:stop][overflow] = -2.0 * np.einsum(

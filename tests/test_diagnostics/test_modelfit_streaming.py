@@ -58,7 +58,6 @@ def test_streamed_moments_match_pairwise_reference(
         if polytomous
         else TwoParameterLogistic(n_items, n_factors=2)
     )
-    # Slicing the backing arrays exercises non-contiguous, read-only input.
     responses = rng.integers(0, categories, size=(2 * n_rows, n_items)).astype(float)[
         ::2
     ]
@@ -117,8 +116,6 @@ def test_streamed_moments_match_pairwise_reference(
 
     fit = modelfit.compute_fit_indices(model, responses, theta=abilities, n_quadpts=5)
     upper = np.triu_indices(n_items, 1)
-    # The inferential statistic is checked against an exhaustive multinomial
-    # oracle in test_modelfit_oracle.py, rather than a raw residual sum.
     direct = modelfit.compute_m2(model, responses, theta=abilities, n_quadpts=5)
     np.testing.assert_allclose(
         [fit["M2"], fit["M2_df"], fit["M2_p"]],
@@ -146,8 +143,6 @@ def test_probability_batches_respect_category_width(monkeypatch, integration):
     monkeypatch.setattr(modelfit, "_MOMENT_CHUNK_ELEMENTS", 3 * 4 * 5)
     modelfit.compute_fit_indices(model, responses, theta=theta, n_quadpts=11)
     assert max(rows) <= 3
-    # Covariance integration and parameter derivatives also evaluate curves;
-    # all of them must honor the probability storage budget.
     assert sum(rows) >= (19 if integration == "empirical" else 11)
 
 
@@ -205,8 +200,6 @@ def test_single_item_vector_probability_output(monkeypatch, n_quadpts):
     result = modelfit.compute_fit_indices(
         model, np.array([[0], [1]] * 5), n_quadpts=n_quadpts
     )
-    # Normalized quadrature sums can differ from 0.5 by a rounding unit;
-    # M2 squares that residual, leaving a statistic near machine epsilon squared.
     assert result["M2"] == pytest.approx(0.0, abs=1e-28)
     assert np.isnan(result["SRMSR"])
     assert np.isnan(result["CFI"])

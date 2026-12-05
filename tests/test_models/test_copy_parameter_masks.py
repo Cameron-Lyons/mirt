@@ -157,11 +157,9 @@ def test_model_copy_preserves_fixed_counts_and_independent_state(
     theta = np.vstack((np.zeros(n_traits), np.ones(n_traits)))
     assert_array_equal(copied.probability(theta), model.probability(theta))
 
-    # Caller-owned masks and returned masks must not undo either restriction.
     mask.flat[0] = True
     copied.free_parameter_masks[parameter].flat[0] = True
     assert model.n_parameters == copied.n_parameters == original_count - 1
-    # Copying must also detach the stored Boolean buffers, not only the dict.
     assert not np.shares_memory(
         model._free_parameter_restrictions[parameter],
         copied._free_parameter_restrictions[parameter],
@@ -193,7 +191,6 @@ def test_nonparametric_kernel_copy_preserves_zero_parameter_contract_and_calibra
     model.set_free_parameter_masks({})
     copied = model.copy()
 
-    # This empirical family stores curves, with no parametric coordinates to fix.
     assert model.n_parameters == copied.n_parameters == 0
     assert model.free_parameter_masks == copied.free_parameter_masks == {}
     assert_array_equal(copied.probability(theta), model.probability(theta))
@@ -216,7 +213,6 @@ def test_multilevel_wrapper_copies_preserve_restricted_base_model(wrapper):
 
     copied = model.copy()
 
-    # Four slopes, loadings and difficulties; the testlet variances are fixed.
     assert base.n_parameters == model.base_model.n_parameters == 11
     assert copied.base_model.n_parameters == 11
     copied.base_model.set_free_parameter_masks(None)
@@ -240,8 +236,6 @@ def test_higher_order_copy_preserves_nested_item_restrictions():
 @pytest.mark.parametrize("shape", [(), (2,), (2, 4)])
 def test_base_copy_preserves_scalar_and_global_storage_masks(shape):
     model = TwoParameterLogistic(3)
-    # Generic storage may contain global arrays unrelated to the item count.
-    # Exercise the inherited Base copy directly without introducing a subclass.
     model._parameters["global"] = np.zeros(shape)
     original_count = 6 + int(np.prod(shape))
     assert model.n_parameters == original_count

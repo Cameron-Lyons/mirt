@@ -38,14 +38,11 @@ def _gradient_curvature(evaluate: Callable[[float], float], step: float) -> floa
             step *= 0.5
             continue
         if contracted:
-            # Once inside a nearby boundary, keep the stencil much smaller
-            # than its distance to that boundary for accurate local curvature.
             step *= 0.001
             contracted = False
             continue
         return (right - left) / (2.0 * step)
 
-    # An exact boundary cannot admit a central stencil at any step size.
     step = original_step
     center = None
     for _ in range(20):
@@ -155,7 +152,6 @@ def mc_standard_errors(
             continue
         if default_model:
             current, bounds = estimator._get_item_params_and_bounds(model, item)
-            # Include all possible stencils in the kernel's stable-logit box.
             bounds = [
                 (min(low, value - 2 * step), max(high, value + 2 * step))
                 for value, (low, high) in zip(current, bounds, strict=True)

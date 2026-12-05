@@ -56,15 +56,12 @@ def variational_elbo(
         np.negative(terms, out=terms)
         eta_mean *= data - 0.5
         terms += eta_mean
-        # Reuse the predictor buffer after adding its linear contribution.
         np.multiply(block_xi, 0.5, out=eta_mean)
         terms -= eta_mean
         np.square(block_xi, out=eta_mean)
         eta_second -= eta_mean
         eta_second *= lam
         terms -= eta_second
-        # Zero missing entries in owned storage so the reduction can use NumPy's
-        # pairwise summation without allocating a gathered observation array.
         np.copyto(terms, 0.0, where=~(data >= 0))
         expected_log_likelihood += float(np.sum(terms))
         del lam, eta_mean, eta_second, terms
@@ -80,14 +77,9 @@ def variational_elbo(
     return expected_log_likelihood - divergence
 
 
-# Factors up to which the marginal likelihood is integrated on EM's default
-# grid (61, 31 or 15 points per dimension); more use importance sampling.
 _MAX_QUADRATURE_FACTORS = 3
 _IMPORTANCE_DRAWS = 500
-# Share of importance draws from the prior. This defensive component bounds
-# every weight by 1 / share, even where the variational posterior is too narrow.
 _DEFENSIVE_SHARE = 0.1
-# Variational posteriors understate posterior spread; widen them for proposals.
 _PROPOSAL_INFLATION = 1.5
 
 

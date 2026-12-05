@@ -55,22 +55,22 @@ def test_lltm_defensively_owns_structure(
 )
 def test_lltm_validates_item_features(features: object, message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        LLTM(4, features)  # type: ignore[arg-type]
+        LLTM(4, features)
 
 
 @pytest.mark.parametrize("n_items", [0, -1, True, 2.5])
 def test_lltm_validates_item_count(n_items: object) -> None:
     with pytest.raises(ValueError, match="positive integer"):
-        LLTM(n_items, np.ones((1, 1)))  # type: ignore[arg-type]
+        LLTM(n_items, np.ones((1, 1)))
 
 
 def test_lltm_validates_feature_names_and_flag(item_features: np.ndarray) -> None:
     with pytest.raises(ValueError, match="feature_names"):
         LLTM(4, item_features, feature_names=[])
     with pytest.raises(ValueError, match="strings"):
-        LLTM(4, item_features, feature_names=["a", 2])  # type: ignore[list-item]
+        LLTM(4, item_features, feature_names=["a", 2])
     with pytest.raises(ValueError, match="boolean"):
-        LLTM(4, item_features, constrain_discrimination=1)  # type: ignore[arg-type]
+        LLTM(4, item_features, constrain_discrimination=1)
 
 
 @pytest.mark.parametrize("model_type", [LLTM, ExplanatoryIRT])
@@ -122,7 +122,7 @@ def test_lltm_rejects_invalid_item_indices(
     model = LLTM(4, item_features)
 
     with pytest.raises(IndexError, match="item_idx"):
-        model.probability([[0.0]], item_idx=item_idx)  # type: ignore[arg-type]
+        model.probability([[0.0]], item_idx=item_idx)
 
 
 def test_lltm_rejects_nonfinite_theta(item_features: np.ndarray) -> None:
@@ -135,14 +135,14 @@ def test_lltm_rejects_nonfinite_theta(item_features: np.ndarray) -> None:
 @pytest.mark.parametrize("n_covariates", [0, -1, True, 1.5])
 def test_latent_regression_validates_covariate_count(n_covariates: object) -> None:
     with pytest.raises(ValueError, match="positive integer"):
-        LatentRegressionModel(n_covariates)  # type: ignore[arg-type]
+        LatentRegressionModel(n_covariates)
 
 
 def test_latent_regression_validates_names_and_flag() -> None:
     with pytest.raises(ValueError, match="covariate_names"):
         LatentRegressionModel(2, covariate_names=["one"])
     with pytest.raises(ValueError, match="boolean"):
-        LatentRegressionModel(2, include_intercept=1)  # type: ignore[arg-type]
+        LatentRegressionModel(2, include_intercept=1)
 
 
 def test_latent_regression_accepts_intuitive_one_dimensional_inputs() -> None:
@@ -169,7 +169,7 @@ def test_latent_regression_validates_covariate_values(
     model = LatentRegressionModel(2)
 
     with pytest.raises(ValueError, match=message):
-        model.predict_mean(covariates)  # type: ignore[arg-type]
+        model.predict_mean(covariates)
 
 
 @pytest.mark.parametrize(
@@ -187,7 +187,7 @@ def test_latent_regression_validates_weights(
     model = LatentRegressionModel(2)
 
     with pytest.raises(ValueError, match=message):
-        model.set_regression_weights(weights)  # type: ignore[arg-type]
+        model.set_regression_weights(weights)
 
 
 @pytest.mark.parametrize("variance", [0.0, -1.0, np.nan, np.inf, True])
@@ -195,7 +195,7 @@ def test_latent_regression_validates_residual_variance(variance: object) -> None
     model = LatentRegressionModel(1)
 
     with pytest.raises(ValueError, match="finite and positive"):
-        model.set_residual_variance(variance)  # type: ignore[arg-type]
+        model.set_residual_variance(variance)
 
 
 def test_log_prior_density_normalizes_column_theta_without_outer_broadcast() -> None:
@@ -254,7 +254,7 @@ def test_probability_given_covariates_validates_residual_shape(
     with pytest.raises(ValueError, match=message):
         model.probability_given_covariates(
             covariates,
-            residual_theta=residual,  # type: ignore[arg-type]
+            residual_theta=residual,
         )
 
 
@@ -347,7 +347,7 @@ def test_marginal_log_likelihood_handles_missing_and_validates_inputs(
     np.testing.assert_allclose(likelihood, 0.0, atol=1e-14)
 
     with pytest.raises(ValueError, match="two-dimensional"):
-        model.marginal_log_likelihood_given_covariates([0, 1], covariates)  # type: ignore[arg-type]
+        model.marginal_log_likelihood_given_covariates([0, 1], covariates)
     with pytest.raises(ValueError, match="only 0 and 1"):
         model.marginal_log_likelihood_given_covariates(
             [[0, 1, 2, 0], [1, 0, 1, 0]],

@@ -172,8 +172,6 @@ class TestEmpiricalHistogramWoods:
         assert np.all(np.isfinite(result))
 
     def test_extrapolation_factor_is_deprecated_and_ignored(self):
-        # The factor blended in a quadratic log-tail fit, which inflated the
-        # tails every EM cycle; Woods' standardization has no such factor.
         theta = np.linspace(-3, 3, 20)
         weights = np.exp(-0.5 * (theta + 1) ** 2) + 0.3 * np.exp(
             -0.5 * (theta - 2) ** 2
@@ -188,8 +186,6 @@ class TestEmpiricalHistogramWoods:
         assert_allclose(deprecated.probabilities, reference.probabilities)
 
     def test_n_parameters(self):
-        # The mean and variance are fixed, as in R mirt's dentype="EHW",
-        # which counts quadpts - 3 density parameters.
         d = EmpiricalHistogramWoods()
         d.update(np.linspace(-3, 3, 10), np.ones(10))
         assert d.n_parameters == 7
@@ -207,8 +203,6 @@ class TestEmpiricalHistogramWoods:
         assert abs(probabilities @ (theta - mean) ** 2 - 1.0) < 1e-10
 
     def test_shifted_histogram_is_moved_back_on_an_equally_spaced_grid(self):
-        # A pure shift is undone exactly, as by R mirt's standardizeQuadrature
-        # (which agrees with this rescaling to 4e-10 for such input).
         theta = np.linspace(-6, 6, 121)
         d = EmpiricalHistogramWoods()
         d.update(theta, stats.norm.pdf(theta))
@@ -237,7 +231,6 @@ class TestEmpiricalHistogramWoods:
 
 class TestDavidianCurve:
     def test_default_initialization(self):
-        # Mean 0 and variance 1 constrain two of the four coefficients.
         d = DavidianCurve()
         assert d.degree == 4
         assert d.standardize
@@ -295,8 +288,6 @@ class TestDavidianCurve:
         assert np.isfinite(ld[0])
 
     def test_update_standardizes_the_curve(self):
-        # The curve used to follow the counts to mean 0.8 and sd 1.2, moving
-        # the latent location and scale into the item parameters.
         theta = np.linspace(-6, 6, 61)
         counts = stats.norm.pdf(theta, loc=0.8, scale=1.2) * (1 + 0.5 * np.tanh(theta))
         d = DavidianCurve(degree=4)
@@ -311,8 +302,6 @@ class TestDavidianCurve:
         assert abs(masses @ (theta - mean) ** 2 - 1.0) < 1e-5
 
     def test_update_maximizes_the_expected_log_likelihood(self):
-        # On Gauss-Hermite nodes the curve's quadrature masses are w * g**2,
-        # so the counts are fitted at least as well as by the standard normal.
         nodes, weights = np.polynomial.hermite_e.hermegauss(21)
         weights /= weights.sum()
         counts = weights * (1 + 0.6 * np.tanh(nodes))
@@ -373,8 +362,6 @@ class TestMixtureDensity:
         assert result.shape == (10,)
 
     def test_update_changes_params(self):
-        # Counts at -1 and 1 have mean 0 and variance 1, so the standardized
-        # components move toward them.
         d = MixtureDensity(n_components=2)
         means_before = d.means.copy()
         theta = np.concatenate([np.full(20, -1), np.full(20, 1)])
@@ -400,7 +387,6 @@ class TestMixtureDensity:
         assert_allclose([d.mean, d.variance], [0.0, 1.0], atol=1e-12)
 
     def test_n_parameters(self):
-        # Mean 0 and variance 1 constrain two of the eight free parameters.
         d = MixtureDensity(n_components=3)
         assert d.n_parameters == 6
         assert MixtureDensity(n_components=3, standardize=False).n_parameters == 8
@@ -502,7 +488,6 @@ def responses_2pl():
 
 @pytest.mark.parametrize("name", list(_DENSITY_NAMES))
 def test_em_builds_latent_densities_by_name(name, responses_2pl):
-    # Every name but the Gaussian ones used to raise TypeError.
     estimator = EMEstimator(
         latent_density=name, n_quadpts=15, max_iter=20, compute_standard_errors=False
     )
@@ -511,7 +496,6 @@ def test_em_builds_latent_densities_by_name(name, responses_2pl):
     assert type(density) is _DENSITY_NAMES[name]
     assert np.isfinite(result.log_likelihood)
     assert result.n_parameters == 12 + density.n_parameters
-    # A name builds a new density for every fit.
     estimator.fit(TwoParameterLogistic(6), responses_2pl)
     assert estimator._latent_density is not density
 
@@ -561,10 +545,6 @@ def standard_normal_2pl():
 
 @pytest.mark.parametrize("name", ["ehw", "davidian", "mixture"])
 def test_estimated_densities_stay_standardized_under_em(name, standard_normal_2pl):
-    # On N(0, 1) data the Woods histogram used to run its mass to the top
-    # node (mean +7.3) while the log-likelihood fell by 5,220, and the
-    # Davidian curve and mixture drifted to mean +0.2 and sd 1.2, which
-    # shifted difficulties by +0.18 and shrank slopes by 10-16%.
     responses, gaussian = standard_normal_2pl
     estimator = EMEstimator(
         latent_density=name,
@@ -615,8 +595,6 @@ def test_refit_recipe_keeps_the_standardized_density(standard_normal_2pl):
 
 
 def test_unstandardized_density_reports_its_moments(standard_normal_2pl):
-    # Without standardization the fitted population is no longer the
-    # standard normal that latent_mean=None stands for.
     responses, _ = standard_normal_2pl
     density = MixtureDensity(standardize=False)
     result = EMEstimator(

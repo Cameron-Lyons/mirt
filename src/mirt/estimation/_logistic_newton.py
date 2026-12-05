@@ -15,9 +15,6 @@ if TYPE_CHECKING:
 _MAX_HALVINGS = 30
 _RIDGE = 1e-12
 
-# ``objective(rows, x, derivatives)`` of :func:`newton_items`: the objectives
-# of items ``rows`` at coordinates ``x``, and with ``derivatives`` their
-# gradients and curvature matrices (None otherwise).
 ItemObjective: TypeAlias = Callable[
     [NDArray[np.intp], NDArray[np.float64], bool],
     tuple[NDArray[np.float64], NDArray[np.float64] | None, NDArray[np.float64] | None],
@@ -104,8 +101,6 @@ def _logistic_log_prior(
         return value, gradient, hessian
     first = _at_free(location_prior.grad_log_pdf, locations, mask)
     second = _at_free(location_prior.hess_log_pdf, locations, mask)
-    # b = -d / s with s the slope sum: db/da_f = -b / s and db/dd = -1 / s,
-    # d2b/da_f da_g = 2 b / s^2, d2b/da_f dd = 1 / s^2 and d2b/dd2 = 0.
     jacobian = np.empty((n_rows, width))
     jacobian[:, -1] = -inverse
     curvature = np.zeros((n_rows, width, width))
@@ -263,7 +258,6 @@ def newton_logistic_items(
     if penalized:
         with np.errstate(invalid="ignore", over="ignore"):
             loss += negative_log_prior(np.arange(n_items), coefficients, False)[0]
-    # Starting values without prior density leave the item to the caller.
     active = np.isfinite(loss)
     converged = np.zeros(n_items, dtype=np.bool_)
     for _ in range(max_iter):
@@ -285,9 +279,6 @@ def newton_logistic_items(
             1.0 + np.abs(hessian[:, diagonal, diagonal])
         )
         if free_mask is not None:
-            # Fixed coefficients get identity rows and columns and no
-            # gradient, so their steps are zero and the free coefficients
-            # solve the Newton system restricted to them.
             item_free = free_mask[items]
             gradient = np.where(item_free, gradient, 0.0)
             pairs = item_free[:, :, None] & item_free[:, None, :]
@@ -295,7 +286,6 @@ def newton_logistic_items(
             hessian[:, diagonal, diagonal] += ~item_free
         definite = None
         if penalized:
-            # Points outside a prior's support have no finite derivatives.
             usable = np.isfinite(gradient).all(axis=1) & np.isfinite(hessian).all(
                 axis=(1, 2)
             )
@@ -315,8 +305,6 @@ def newton_logistic_items(
         with np.errstate(invalid="ignore"):
             small = np.max(np.abs(step), axis=1) <= tol
         if definite is not None:
-            # A small gradient step is not a stationary point of a curvature
-            # that is not positive definite.
             small &= definite
 
         start = coefficients[items]
@@ -345,8 +333,6 @@ def newton_logistic_items(
             pending[rows[accept]] = False
             scale[rows[~accept]] *= 0.5
 
-        # A tiny full step marks a stationary point even when roundoff
-        # prevents any further decrease in the objective.
         converged[items[small]] = True
         active[items[small | pending]] = False
 
@@ -462,8 +448,6 @@ def newton_items(
             pending[rows[accept]] = False
             scale[rows[~accept]] *= 0.5
 
-        # A tiny full step marks a stationary point even when roundoff
-        # prevents any further decrease in the objective.
         converged[items[small]] = True
         active[items[small | pending]] = False
         moved = items[~pending & ~small]

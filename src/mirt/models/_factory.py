@@ -32,8 +32,6 @@ ITEM_MODEL_FAMILIES: dict[str, tuple[str, str]] = {
     "NRM": ("mirt.models.polytomous", "NominalResponseModel"),
 }
 POLYTOMOUS_FAMILIES = frozenset({"GRM", "GPCM", "PCM", "NRM"})
-# R mirt's itemtype="Rasch" is the "1PL" family: one common discrimination,
-# equivalent to unit slopes with an estimated latent variance.
 FAMILY_ALIASES: dict[str, str] = {"Rasch": "1PL"}
 
 
@@ -353,7 +351,6 @@ def validate_item_types(item_types: Any, n_items: int | None = None) -> str | li
         )
     for name in names:
         if not isinstance(name, str):
-            # A nested sequence is not a family, nor a sequence of them.
             raise MirtModelError(
                 f"Unknown model: {name!r}",
                 model_type=str(name),

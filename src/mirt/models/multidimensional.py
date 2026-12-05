@@ -15,8 +15,6 @@ from mirt.constants import PROB_EPSILON
 from mirt.exceptions import MirtValidationError
 from mirt.models.base import DichotomousItemModel
 
-# Logistic slopes are divided by this scaling constant D to approximate
-# normal-ogive slopes before they are standardized, as in R mirt's summary().
 NORMAL_OGIVE_SCALING = 1.702
 
 
@@ -101,7 +99,6 @@ def standardized_loadings(
         if np.array_equal(correlation, np.eye(a.shape[1])):
             correlation = None
 
-    # Rows are scaled by their largest slope, so huge slopes do not overflow.
     scale = np.maximum(1.0, np.max(np.abs(a), axis=1, keepdims=True))
     with np.errstate(under="ignore"):
         scaled = a / scale

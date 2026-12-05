@@ -37,7 +37,7 @@ def test_matches_pairwise_reference_without_mutating_inputs(chunk_size, missing)
     observed = np.ones(values.shape, dtype=bool)
     if missing:
         observed[rng.random(values.shape) < 0.2] = False
-        observed[:9] = False  # Offsets must wait for the first observed block.
+        observed[:9] = False
         observed[:20, 2] = False
         values[12, 0] = np.inf
         values[13, 1] = np.nan

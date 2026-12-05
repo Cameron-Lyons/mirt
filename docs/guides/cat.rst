@@ -1,4 +1,4 @@
-Computerized Adaptive Testing
+Computerized adaptive testing
 =============================
 
 ``mirt`` includes a unidimensional CAT engine and multidimensional MCAT support.
@@ -190,15 +190,15 @@ Item selection
 
 Common strategies (pass a string or strategy object):
 
-* ``"MFI"`` — maximum Fisher information
-* ``"MEI"`` — maximum expected information under the bounded posterior
-* ``"MPWI"`` / ``"MLWI"`` — maximum posterior- or likelihood-weighted
+* ``"MFI"``: maximum Fisher information
+* ``"MEI"``: maximum expected information under the bounded posterior
+* ``"MPWI"`` / ``"MLWI"``: maximum posterior- or likelihood-weighted
   information, Fisher information averaged over the posterior (or the
   likelihood) of the responses so far
-* ``"KL"`` — Kullback–Leibler over an interval around the estimate
-* ``"KLP"`` — posterior-weighted Kullback–Leibler
-* ``"MEPV"`` — minimum expected posterior variance
-* ``"Urry"`` — the item whose location is closest to the estimate
+* ``"KL"``: Kullback-Leibler over an interval around the estimate
+* ``"KLP"``: posterior-weighted Kullback-Leibler
+* ``"MEPV"``: minimum expected posterior variance
+* ``"Urry"``: the item whose location is closest to the estimate
 * ``"random"`` / ``"a-stratified"``
 
 MEI, MPWI, MLWI, KLP, and MEPV integrate over the posterior on the engine's
@@ -296,20 +296,20 @@ Stopping rules
 ``CATEngine(stopping_rule=...)`` accepts the names ``"SE"``, ``"max_items"``,
 ``"theta_change"``, and ``"se_change"``, or any rule object:
 
-* ``"SE"`` — stop when standard error falls below ``se_threshold``
-* ``"max_items"`` / ``MaxItemsStop`` — fixed test length; the name uses the
+* ``"SE"``: stop when standard error falls below ``se_threshold``
+* ``"max_items"`` / ``MaxItemsStop``: fixed test length; the name uses the
   engine's ``max_items``, which it requires
-* ``"theta_change"`` / ``ThetaChangeStop`` — the estimate changes by at most a
+* ``"theta_change"`` / ``ThetaChangeStop``: the estimate changes by at most a
   threshold for ``n_stable`` consecutive items
-* ``"se_change"`` / ``SEChangeStop`` — the standard error changes by at most a
+* ``"se_change"`` / ``SEChangeStop``: the standard error changes by at most a
   threshold for ``n_stable`` consecutive items, so further items no longer buy
   precision
-* ``MinInformationStop(model, threshold)`` — catR's ``minInfo`` rule: no
+* ``MinInformationStop(model, threshold)``: catR's ``minInfo`` rule, where no
   remaining item has at least ``threshold`` information at the current estimate
-* ``PredictedSEReductionStop(model, min_reduction)`` — the most informative
+* ``PredictedSEReductionStop(model, min_reduction)``: the most informative
   remaining item would reduce the SE by less than ``min_reduction``, using the
   predicted SE ``1 / sqrt(SE**-2 + I(theta))`` (Choi, Grady, & Dodd, 2011)
-* ``ClassificationStop(cut_score, confidence)`` — mastery classification once
+* ``ClassificationStop(cut_score, confidence)``: mastery classification once
   the estimate is on one side of the cut score with one-sided ``confidence``,
   strictly between 0.5 and 1; it has no name because it needs a cut score
 * Combined rules via ``max_items`` plus an SE rule on ``CATEngine``, or
@@ -388,7 +388,7 @@ Content balancing and exposure
 ------------------------------
 
 Use :class:`~mirt.cat.content.ContentConstraint` / blueprints and exposure
-controllers (Sympson–Hetter, randomesque, progressive) for operational CAT.
+controllers (Sympson-Hetter, randomesque, progressive) for operational CAT.
 ``CATEngine`` and ``MCATEngine`` apply them identically. Randomesque control
 draws among the ``k`` items ranked highest by the selection strategy's
 criterion, breaking ties by item index; random selection ranks by seeded uniform
@@ -411,7 +411,7 @@ item is random and information dominates by the end of the test. Pass
 ``window_size`` limits the random stage to items within that many information
 units of the best one; narrow windows weaken exposure control.
 
-Sympson–Hetter parameters are calibrated by iterative simulation. Each
+Sympson-Hetter parameters are calibrated by iterative simulation. Each
 :meth:`~mirt.cat.exposure.SympsonHetter.calibrate` call adjusts the parameters
 from the sessions recorded since the previous call and then clears the counts
 (``reset_counts=True``), so every round measures the current parameters:

@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 
 AssemblyMethod = Literal["maximize_information", "target_information"]
 
-# Absolute and row-relative tolerance for checking rounded solver solutions.
 _FEASIBILITY_TOLERANCE = 1e-6
 
 
@@ -364,7 +363,6 @@ def _information_matrix(
                     f"model item information has shape {curve.shape}, "
                     f"expected {(theta.size,)}"
                 )
-            # A callback may return the same scratch buffer on every item call.
             raw[:, position] = curve.reshape(-1)
     if raw.shape != expected_shape:
         raise ValueError(

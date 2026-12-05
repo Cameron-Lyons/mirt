@@ -16,8 +16,6 @@ from mirt.utils.data import _missing_coded_responses, align_response_columns
 if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
 
-# Response patterns optimized together by row-batched scorers; bounds the
-# temporary likelihood arrays without giving up vectorization.
 BATCHED_SCORING_CHUNK_SIZE = 8192
 
 
@@ -55,8 +53,6 @@ def observed_test_information(
     if observed_items.size == 0:
         return np.zeros(n_theta, dtype=np.float64)
 
-    # Dichotomous models expose an itemwise information matrix, so use their
-    # vectorized path. Polytomous models expose only total information in bulk.
     if not model.is_polytomous:
         item_information = np.asarray(model.information(theta), dtype=np.float64)
         if item_information.shape == (n_theta, model.n_items):
@@ -64,8 +60,6 @@ def observed_test_information(
                 return item_information[:, observed_items].sum(axis=1)
             return np.where(row_mask, item_information, 0.0).sum(axis=1)
 
-    # Accumulate item by item so a row-specific mask adds exactly the same
-    # terms, in the same order, as scoring that row with its own 1-D mask.
     information = np.zeros(n_theta, dtype=np.float64)
     for item_idx in observed_items:
         item_information = np.asarray(
@@ -168,7 +162,6 @@ def _item_information_matrix(
         try:
             matrices = np.asarray(native(theta, item_idx), dtype=np.float64)
         except MirtModelError:
-            # Mixed-format components without exact matrices.
             pass
         else:
             return matrices.reshape(n_theta, n_factors, n_factors)
@@ -200,8 +193,6 @@ def observed_information_matrix(
 
     slopes = _rank_one_slopes(model)
     if slopes is not None:
-        # Polytomous models return test totals from ``information``; their
-        # item columns come from the shared vectorized hook.
         item_columns = getattr(model, "_information_by_item", model.information)
         information = np.asarray(item_columns(theta), dtype=np.float64)
         if information.shape == (n_theta, model.n_items):
@@ -272,7 +263,7 @@ def resolve_prior_distribution(
         raise ValueError("prior_cov must contain only finite values")
     if not np.allclose(cov, cov.T, rtol=1e-12, atol=0.0):
         raise ValueError("prior_cov must be symmetric")
-    # Make negligible roundoff symmetric before Cholesky: LAPACK otherwise uses
+    # Make negligible roundoff symmetric before Cholesky. LAPACK otherwise uses
     # only the lower triangle, whereas MAP would invert the entire matrix.
     # Difference-based averaging preserves equal subnormal variances that
     # would be rounded to zero if each diagonal entry were halved first.
@@ -353,7 +344,6 @@ def validate_scoring_responses(
         if not np.all(np.isfinite(values)):
             raise MirtDataError("responses must contain only finite values")
     observed = values >= 0.0
-    # Missing codes must be integers too, as in mirt.fit_mirt.
     if values.dtype.kind == "f" and np.any(values != np.floor(values)):
         raise MirtDataError("response codes must be integer-valued")
 
@@ -472,7 +462,6 @@ def supports_row_batched_scoring(model: BaseItemModel) -> bool:
         name in namespace for name in ("probability", "log_likelihood", "information")
     ):
         return False
-    # A mixed-format likelihood sums its components' likelihoods.
     if isinstance(model, MixedItemModel) and not all(
         map(supports_row_batched_scoring, model.component_models)
     ):

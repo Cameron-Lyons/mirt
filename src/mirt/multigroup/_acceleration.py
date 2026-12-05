@@ -15,8 +15,6 @@ if TYPE_CHECKING:
     from mirt.multigroup.latent import MultigroupLatentDensity
     from mirt.multigroup.model import MultigroupModel
 
-# Boxes of the latent coordinates: log-variances as in the ordered latent
-# update, and Fisher-z correlations below 0.9999 in magnitude.
 _LOG_VARIANCE_BOUND = 14.0
 _FISHER_Z_BOUND = 5.0
 
@@ -62,7 +60,6 @@ class MultigroupParameters:
         masks = [model.effective_free_parameter_masks(g) for g in range(len(groups))]
         lower: list[NDArray[np.float64]] = []
         upper: list[NDArray[np.float64]] = []
-        # Shared blocks: (name, mask); group blocks: (group, name, mask).
         self._shared: list[tuple[str, NDArray[np.bool_]]] = []
         self._specific: list[tuple[int, str, NDArray[np.bool_]]] = []
         for name in model.parameter_names:
@@ -168,7 +165,6 @@ class MultigroupParameters:
                 updated[upper_free] = correlations * np.outer(scale, scale)[upper_free]
                 updated = np.triu(updated, 1)
                 updated = updated + updated.T + np.diag(variances)
-                # Covariances held fixed keep their values.
                 held = ~(free | free.T) & ~np.eye(len(variances), dtype=np.bool_)
                 updated[held] = covariance[held]
                 covariance = updated

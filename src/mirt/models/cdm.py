@@ -66,8 +66,6 @@ class BaseCDM(BaseItemModel):
 
         self._n_attributes = int(n_attributes)
         self._q_matrix = q_values.astype(np.int_, copy=True)
-        # Estimated latent-class distribution and, for a model fitted under an
-        # attribute hierarchy, the patterns that hierarchy permits.
         self._class_probabilities: NDArray[np.float64] | None = None
         self._permissible_patterns: NDArray[np.bool_] | None = None
         super().__init__(
@@ -489,8 +487,6 @@ class _NoisyGateCDM(BaseCDM):
     @property
     def free_parameter_masks(self) -> dict[str, NDArray[np.bool_]]:
         masks = super().free_parameter_masks
-        # With no required attributes both noisy gates always classify an
-        # item as mastered, so its nonmastered probability is unused.
         masks["guess"] &= np.any(self._q_matrix, axis=1)
         return self._apply_free_parameter_restrictions(masks)
 
@@ -968,10 +964,6 @@ def fit_cdm(
         np.clip(slip, 0.001, 0.999, out=slip)
         np.clip(guess, 0.001, 0.999, out=guess)
 
-        # Enforce the identifying monotonicity constraint P(correct | ideal)
-        # > P(correct | nonideal). When unconstrained group estimates cross,
-        # their pooled correct rate is the boundary optimum; use a small gap
-        # around that rate to keep both latent groups distinguishable.
         violations = 1.0 - slip <= guess
         if np.any(violations):
             pooled_correct = np.divide(
@@ -996,8 +988,6 @@ def fit_cdm(
             break
         previous_log_likelihood = current_log_likelihood
 
-    # Each iteration's log-likelihood precedes its M-step; report the value
-    # at the returned estimates.
     _, final_log_likelihood = _class_posterior(
         _pattern_log_likelihood_matrix(
             correct, incorrect, cdm._pattern_response_probabilities()

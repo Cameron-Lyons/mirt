@@ -385,7 +385,6 @@ def test_opt_in_fit_reports_errors_without_changing_seeded_fit(method, monkeypat
             MCEMEstimator,
             {**options, "importance_sampling": method == "importance"},
         )
-    # Unidimensional built-ins use the observed information instead.
     model = _model("2pl_3d")
     responses, _, _ = _inputs(model, persons=61)
     ordinary, enabled = cls(**options), cls(**options, compute_standard_errors=True)
@@ -415,7 +414,6 @@ def test_opt_in_fit_reports_errors_without_changing_seeded_fit(method, monkeypat
     assert calls == 1
     assert (actual.se_method, expected.se_method) == ("complete_data", None)
     assert actual.vcov is None
-    # Independent optimizer runs can round differently; SE must preserve its inputs.
     roundoff = 32 * np.finfo(np.float64).eps
     np.testing.assert_allclose(
         actual.log_likelihood, expected.log_likelihood, rtol=roundoff, atol=roundoff
@@ -621,8 +619,6 @@ _OBSERVED_INFORMATION_CASES = {
     [("mcem", "2pl"), ("qmcem", "2pl"), ("stochastic", "2pl"), ("qmcem", "grm")],
 )
 def test_unidimensional_fits_report_observed_information(method, kind):
-    # Diagonal complete-data curvature used to understate EM's errors by
-    # factors of 1.2 to 2.5, without a method label or covariance.
     from mirt.estimation.em import EMEstimator
     from mirt.estimation.quadrature import RectangularQuadrature
     from mirt.estimation.standard_errors import estimate_covariance
@@ -648,7 +644,6 @@ def test_unidimensional_fits_report_observed_information(method, kind):
     reference = EMEstimator().fit(model.copy(), responses)
     for name, errors in expected.standard_errors.items():
         np.testing.assert_allclose(result.standard_errors[name], errors, rtol=1e-8)
-        # The Monte Carlo estimates differ slightly from EM's.
         free = model.free_parameter_masks[name]
         ratio = errors[free] / reference.standard_errors[name][free]
         assert np.all((ratio > 0.8) & (ratio < 1.25))

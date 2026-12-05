@@ -92,7 +92,6 @@ def test_permuted_physical_items_have_known_signed_changes(reference_index):
         "drift_direction": ["increasing", "decreasing", "variable", "variable"],
     }
 
-    # Pair-list order affects neither physical columns nor classifications.
     reversed_pairs = [(left[::-1], right[::-1]) for left, right in pairs]
     reordered = chain_link(
         models, reversed_pairs, method="mean_mean", reference_index=reference_index
@@ -130,7 +129,6 @@ def test_disjoint_bridges_do_not_create_repeated_physical_drift():
 
     result = chain_link(models, pairs, method="mean_mean")
 
-    # Identities are the actual earliest occurrences, not positions in pairs.
     identities = [(0, j) for j in range(8)] + [(1, j) for j in range(8, 16)]
     assert result.drift_item_ids == identities
     expected = np.full((2, 16), np.nan)

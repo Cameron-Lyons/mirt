@@ -420,10 +420,7 @@ class TestStandardizedMeanSquares:
             theta=np.zeros(3),
         )
 
-        # Outfit: (0.64/0.16 + 0.25/0.25 + 0.04/0.16) / 3 = 1.75 with
-        # q^2 = sum((1 - 3W) / W) / 9 - 1/3 = 7.5 / 9 - 1 / 3 = 0.5.
         q_out = np.sqrt(0.5)
-        # Infit: 0.93 / 0.57 with q^2 = sum(W - 4W^2) / 0.57^2.
         q_in = np.sqrt(0.1152 / 0.57**2)
         assert_allclose(result["outfit"], [1.75])
         assert_allclose(result["infit"], [0.93 / 0.57])
@@ -612,8 +609,6 @@ def test_standardized_fit_with_eap_abilities_warns_about_its_bias():
         known = compute_itemfit(model, responses, ["z_infit", "z_outfit"], theta=theta)
         compute_itemfit(model, responses, ["infit", "outfit"])
 
-    # The documented calibration: centered with true abilities, strongly
-    # negative with EAP abilities from the same responses.
     assert abs(np.mean(known["z_infit"])) < 0.4
     assert np.mean(eap["z_infit"]) < -1.0
     assert np.mean(eap["z_infit"] < -1.96) > 0.25
@@ -650,7 +645,6 @@ def _reference_item_zh(probabilities, responses):
     """Direct per-item sums of l0, E[l0] and Var[l0] over observed persons."""
     valid = responses >= 0
     codes = np.where(valid, responses, 0).astype(int)
-    # Zero-padded categories of shorter items contribute nothing.
     log_p = np.log(np.where(probabilities > 0, probabilities, 1.0))
     picked = np.take_along_axis(log_p, codes[..., None], axis=2)[..., 0]
     mean = np.sum(probabilities * log_p, axis=2)
@@ -689,7 +683,6 @@ def test_item_zh_sums_log_likelihood_terms_over_persons(polytomous):
     assert_allclose(
         result["Zh"], _reference_item_zh(probabilities, responses), rtol=1e-10
     )
-    # Under the generating abilities the statistic is centered.
     assert abs(np.mean(result["Zh"])) < 1.5
 
 
@@ -711,7 +704,6 @@ def test_item_zh_with_eap_abilities_warns_and_reaches_the_top_level():
     )
     with pytest.warns(UserWarning, match="Zh with EAP abilities"):
         eap = compute_itemfit(model, responses, ["Zh"])
-    # EAP abilities adapt to the responses, so items look too predictable.
     assert np.mean(eap["Zh"]) > 1.0
     with warnings.catch_warnings():
         warnings.simplefilter("error")

@@ -22,8 +22,6 @@ _Objective: TypeAlias = Callable[
 ]
 
 _SPECIFICATION_FIELDS = ("discrimination", "difficulty", "guessing", "upper")
-# Fraction of an optimizer box by which a bound moves inward when a prior has
-# zero density there, as a Beta prior on guessing does at zero.
 _BOUND_SHRINK = 1e-6
 
 
@@ -387,7 +385,6 @@ def subtract_coordinate_priors(
         ).reshape(values.shape)
         curvature = -np.asarray(prior.hess_log_pdf(flat), dtype=np.float64)
         diagonal = np.arange(columns.start, columns.stop)
-        # NaN outside the support propagates and marks the row unusable.
         information[:, diagonal, diagonal] += np.maximum(curvature, 0.0).reshape(
             values.shape
         )

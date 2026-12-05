@@ -210,8 +210,6 @@ class TestLooCompare:
     @staticmethod
     def _log_likelihoods():
         rng = np.random.default_rng(7)
-        # Both models share the observation effects, so their pointwise
-        # predictive densities are strongly correlated.
         shared = rng.normal(-1.0, 1.0, (1, 30)) + rng.normal(0.0, 0.3, (400, 30))
         return shared, shared + rng.normal(-0.2, 0.1, (1, 30))
 
@@ -235,7 +233,6 @@ class TestLooCompare:
         assert_allclose(
             table["se_diff"], [0.0, np.sqrt(30 * np.var(difference, ddof=1))]
         )
-        # Correlated predictions make the paired error much smaller.
         assert table["se_diff"][1] < 0.5 * worse.se_elpd
         assert_allclose(table["se_elpd_loo"], [better.se_elpd, worse.se_elpd])
         assert_allclose(table["looic"], [better.looic, worse.looic])
@@ -246,7 +243,6 @@ class TestLooCompare:
         table = loo_compare(better, worse)
 
         assert list(table["Model"]) == ["Model 1", "Model 2"]
-        # WAIC pointwise values and se_waic are on the deviance scale.
         assert_allclose(table["se_elpd_waic"], [better.se_waic / 2, worse.se_waic / 2])
         assert_allclose(table["se_waic"], [better.se_waic, worse.se_waic])
         difference = (worse.pointwise - better.pointwise) / -2
@@ -286,7 +282,6 @@ class TestDeprecatedCompareModels:
         rows = [
             line.split() for line in output.splitlines() if line[:2] in ("A ", "B ")
         ]
-        # Model, WAIC, elpd, SE(elpd), dWAIC, dSE: se_waic 2.5 is 1.25 for elpd.
         assert rows[0][:5] == ["A", "95.00", "-47.50", "1.25", "0.00"]
         assert rows[1][4] == "15.00"
 

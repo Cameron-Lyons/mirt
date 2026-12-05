@@ -38,9 +38,6 @@ impl EMThreadPool {
     }
 }
 
-/// Negative expected log likelihood and its gradient in (a, b_1, ...).
-///
-/// `counts` is category-major: `counts[c * points.len() + q]`.
 fn objective(
     x: &[f64],
     points: &[f64],
@@ -134,7 +131,6 @@ fn objective(
     (value, gradient)
 }
 
-/// Optimizer boxes of one family: the slope, then every threshold or step.
 #[derive(Clone, Copy, Debug)]
 struct Boxes {
     slope: (f64, f64),
@@ -151,16 +147,9 @@ impl Boxes {
     }
 }
 
-/// Smallest gap between adjacent graded thresholds, as in the generic
-/// optimizer's linear constraint; it keeps every category probability positive.
 const MIN_GAP: f64 = 1e-6;
-/// Adjacent thresholds closer than this form a tied run whose ordering
-/// constraint may bind.
 const TIE_GAP: f64 = 2.0 * MIN_GAP;
 
-/// Least-squares non-decreasing fit by pooling adjacent violators.
-///
-/// Returns each pooled block as `(offset, length, sum)`.
 fn pool_adjacent_violators(values: &[f64]) -> Vec<(usize, usize, f64)> {
     let mut blocks: Vec<(usize, usize, f64)> = Vec::with_capacity(values.len());
     for (index, &value) in values.iter().enumerate() {
@@ -177,11 +166,6 @@ fn pool_adjacent_violators(values: &[f64]) -> Vec<(usize, usize, f64)> {
     blocks
 }
 
-/// Maximal run `start..=end` of adjacent free graded thresholds.
-///
-/// `lower` bounds the first and `upper` the last threshold, combining the box
-/// with the gap to fixed neighbours; with the minimum gaps these imply the box
-/// for every member.
 struct Segment {
     start: usize,
     end: usize,
@@ -189,19 +173,14 @@ struct Segment {
     upper: f64,
 }
 
-/// Feasible set of one item: coordinate boxes and, for graded items, adjacent
-/// thresholds at least `MIN_GAP` apart.
 struct Region {
     free: Vec<bool>,
     segments: Vec<Segment>,
-    /// Whether a coordinate belongs to a segment rather than to a plain box.
     ordered: Vec<bool>,
     boxes: Boxes,
 }
 
 impl Region {
-    /// Returns `None` when fixed thresholds are disordered or leave no room
-    /// for their free neighbours. Parameters must be finite.
     fn new(x: &[f64], free: Vec<bool>, grm: bool, boxes: Boxes) -> Option<Self> {
         let k = x.len();
         let mut segments = Vec::new();
@@ -252,10 +231,6 @@ impl Region {
         })
     }
 
-    /// Euclidean projection of free coordinates onto the region, in place.
-    ///
-    /// A segment whose clamped values are already ordered keeps them, so
-    /// unconstrained steps match a plain box projection bit for bit.
     fn project(&self, y: &mut [f64]) {
         for (j, value) in y.iter_mut().enumerate() {
             if self.free[j] && !self.ordered[j] {
@@ -277,9 +252,6 @@ impl Region {
                 }
                 continue;
             }
-            // Thresholds minus their minimum offsets must be non-decreasing
-            // and lie in one interval; the projection there clips the
-            // isotonic fit.
             let shifted: Vec<f64> = values
                 .iter()
                 .enumerate()
@@ -289,8 +261,6 @@ impl Region {
             for (offset, length, sum) in pool_adjacent_violators(&shifted) {
                 let level = (sum / length as f64).clamp(segment.lower, ceiling);
                 for (i, value) in values.iter_mut().enumerate().skip(offset).take(length) {
-                    // Count down from a clipped ceiling so the last threshold
-                    // lands exactly on its bound.
                     *value = if level == ceiling {
                         segment.upper - (last - i) as f64 * MIN_GAP
                     } else {
@@ -301,12 +271,6 @@ impl Region {
         }
     }
 
-    /// Moving group of each coordinate at `x`, named by its first member, or
-    /// `None` when the coordinate stays put.
-    ///
-    /// Coordinates move alone unless tied thresholds whose ordering binds
-    /// must move together; the groups follow the projection of the negative
-    /// gradient onto the region's tangent cone.
     fn groups(&self, x: &[f64], gradient: &[f64]) -> Vec<Option<usize>> {
         let mut groups: Vec<Option<usize>> = (0..x.len())
             .map(|j| {
@@ -343,10 +307,6 @@ impl Region {
     }
 }
 
-/// Projected inverse-BFGS with Armijo backtracking; only improving steps commit.
-///
-/// Steps are projected onto the item's region. Quasi-Newton updates act on
-/// the moving groups, so tied graded thresholds move as one coordinate.
 #[allow(clippy::too_many_arguments)]
 fn optimize(
     mut x: Vec<f64>,
@@ -375,8 +335,6 @@ fn optimize(
             }
             previous_groups.clone_from(&groups);
         }
-        // Group sums are the gradient in group coordinates; their means are
-        // the projected gradient.
         let mut reduced = vec![0.0; k];
         let mut sizes = vec![0.0; k];
         for j in 0..k {
@@ -407,8 +365,6 @@ fn optimize(
             }
         }
         let mut accepted = None;
-        // A projected quasi-Newton direction can cease to descend at a bound.
-        // Retry with the projected gradient before declaring a line-search stop.
         for attempt in 0..2 {
             if attempt == 1 {
                 direction = projected.iter().map(|g| -g).collect();
@@ -625,7 +581,6 @@ mod tests {
     };
     use crate::utils::sigmoid;
 
-    /// Deterministic uniform draws in `[low, high)`.
     fn uniforms(seed: u64, n: usize, low: f64, high: f64) -> Vec<f64> {
         let mut state = seed
             .wrapping_mul(6364136223846793005)
@@ -650,7 +605,6 @@ mod tests {
         }
     }
 
-    /// Category-major expected counts of a graded item on `points`.
     fn graded_counts(points: &[f64], a: f64, thresholds: &[f64], total: f64) -> Vec<f64> {
         let k = thresholds.len() + 1;
         let n = points.len();
@@ -685,7 +639,6 @@ mod tests {
 
     #[test]
     fn clipped_thresholds_land_exactly_on_their_bound() {
-        // (-1e-6 - 2e-6) + 2e-6 rounds below -1e-6.
         let x = [1.0, -3.0, -2.0, -1.0, 0.0];
         let free = vec![true, true, true, true, false];
         let region = Region::new(&x, free, true, BOXES).unwrap();
@@ -710,7 +663,6 @@ mod tests {
             region.project(&mut projected);
             assert_feasible(&region, &projected);
             assert_eq!(projected[4], x[4]);
-            // Variational inequality against random feasible points.
             for draw in 0..20 {
                 let mut z = uniforms(1000 * seed + draw, x.len(), -7.0, 7.0);
                 z[0] = x[0];
@@ -760,7 +712,6 @@ mod tests {
             assert_feasible(&region, &x);
             assert!(x[3] - x[2] < 1e-5, "{x:?}");
             let value = objective(&x, &points, &counts, true, 1e-10).0;
-            // No feasible point nearby does better.
             for draw in 0..50 {
                 let noise = uniforms(draw, 4, -0.05, 0.05);
                 let mut z: Vec<f64> = x.iter().zip(&noise).map(|(v, e)| v + e).collect();
@@ -774,7 +725,6 @@ mod tests {
     #[test]
     fn graded_optimizer_stacks_thresholds_of_empty_top_categories_at_the_bound() {
         let points: Vec<f64> = (0..21).map(|q| -4.0 + 0.4 * q as f64).collect();
-        // The box, then a fixed last threshold, bounds the stacked ones.
         for (start, free) in [
             (vec![1.0, -0.5, 0.5, 1.5], vec![true; 4]),
             (
@@ -799,7 +749,6 @@ mod tests {
             assert_eq!(x[top], region.segments[0].upper, "{x:?}");
             assert!((x[top] - x[top - 1] - MIN_GAP).abs() < 1e-12, "{x:?}");
             let (_, gradient) = objective(&x, &points, &counts, true, 1e-10);
-            // Only the bound and the ordering hold the stacked thresholds.
             assert!(gradient[top - 1] + gradient[top] < 0.0, "{gradient:?}");
             assert!(
                 gradient[0].abs() < 1e-3 && gradient[1].abs() < 1e-3,
@@ -812,8 +761,6 @@ mod tests {
     fn graded_optimizer_keeps_fixed_thresholds_and_their_order() {
         let points: Vec<f64> = (0..21).map(|q| -4.0 + 0.4 * q as f64).collect();
         let mut counts = graded_counts(&points, 1.2, &[-1.0, -0.2, 0.6, 1.4], 500.0);
-        // Category 2 lies between the fixed second and the free third
-        // threshold, which starts out of order with it.
         counts[2 * points.len()..3 * points.len()].fill(0.0);
         let start = [1.0, -1.5, 0.3, -0.1, 2.0];
         let free = vec![true, true, false, true, true];

@@ -61,8 +61,6 @@ def test_composite_stopping_uses_correlations_from_actual_responses():
     diagonal_se = np.sqrt(np.sum(weights**2 * np.diag(state.covariance)))
     assert full_se < diagonal_se
 
-    # Place the decision boundary between the full and diagonal uncertainty
-    # margins. A one-sided 95% normal cutoff is about 1.645 standard errors.
     cut = weights @ state.theta - 1.6448536269514722 * (full_se + diagonal_se) / 2
     stopping = CompositeClassificationStop(weights, cut_score=cut, confidence=0.95)
     assert stopping.should_stop(state)
@@ -122,7 +120,6 @@ def test_configuration_errors_in_an_update_are_not_swallowed(monkeypatch):
 def test_covariance_update_evaluates_responses_once(monkeypatch, method):
     model = _model()
     engine = MCATEngine(model, scoring_method=method, min_items=2, max_items=2)
-    # Instrument one scoring update, not each optimizer or item evaluation.
     from mirt.cat._eap import score_binary_eap
 
     target = (

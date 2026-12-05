@@ -78,7 +78,7 @@ available:
    future = model.forecast_from_priors(next_priors, n_steps=6)
 
 Predicted mastery and success at a trial use only earlier opportunities for
-the assigned skill. Updated mastery additionally conditions on the current
+the assigned skill. Updated mastery also conditions on the current
 response, and ``next_mastery`` includes the learning and forgetting transition
 for that skill's next opportunity. ``predictive_diagnostics_batch`` performs
 the same sequential calculation across many learners at once and supports

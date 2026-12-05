@@ -15,9 +15,6 @@ fn item_logit(theta: f64, discrimination: f64, difficulty: f64) -> f64 {
         && difficulty.is_finite()
         && discrimination.abs() <= 1.0
     {
-        // Finite inputs can have an overflowing difference while the scaled
-        // logit is representable. Match the NumPy model's exceptional path,
-        // retaining the ordinary centered expression for all other inputs.
         discrimination * theta - discrimination * difficulty
     } else {
         logit

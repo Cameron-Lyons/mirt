@@ -21,7 +21,6 @@ def _engine(kind):
         model = MultidimensionalModel(n_items=5, n_factors=2)
         engine_type = MCATEngine
     else:
-        # MCAT needs exact polytomous Fisher matrices, which GPCM defines.
         ordinal_model = (
             GradedResponseModel if kind == "ordinal_cat" else GeneralizedPartialCredit
         )

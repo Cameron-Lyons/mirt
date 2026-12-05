@@ -61,8 +61,6 @@ class PreparedBLObjective:
     def _binary_objective(self, item, observed, correct, params=None):
         bounds = self.bounds[item]
         if params is not None:
-            # Unconstrained methods can leave the original optimizer box.
-            # Keep each kernel's overflow bound valid for the current trial.
             bounds = [
                 (min(low, float(value)), max(high, float(value)))
                 for (low, high), value in zip(bounds, params, strict=True)

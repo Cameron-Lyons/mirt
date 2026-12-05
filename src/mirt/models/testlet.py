@@ -269,7 +269,6 @@ class _TestletPairMoment:
             observed_pairs = 0.5 * (
                 residual.sum(axis=1) ** 2 - np.sum(residual**2, axis=1)
             )
-            # E[sum_{j<k} P_j P_k] - sum_{j<k} m_j m_k for the answered items.
             weighted = curves * observed[:, :, None]
             joint = 0.5 * (
                 weighted.sum(axis=1) ** 2 - np.sum(weighted * curves, axis=1)

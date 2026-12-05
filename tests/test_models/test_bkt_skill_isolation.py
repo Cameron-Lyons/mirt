@@ -120,7 +120,7 @@ def test_batch_mastery_supports_shared_and_person_specific_layouts(
 )
 def test_model_parameters_are_validated(kwargs: dict[str, object], match: str) -> None:
     with pytest.raises(ValueError, match=match):
-        BKTModel(**kwargs)  # type: ignore[arg-type]
+        BKTModel(**kwargs)
 
 
 @pytest.mark.parametrize(

@@ -48,8 +48,6 @@ def _clean_response_matrix(
     if raw.dtype.kind not in "biuf":
         raise ValueError("responses must contain numeric values")
 
-    # Own one contiguous float buffer so normalization never mutates the input
-    # or needs a second matrix-sized copy, including for Fortran-order inputs.
     values = np.array(raw, dtype=np.float64, order="C", copy=True)
     finite = np.isfinite(values)
     missing = np.isnan(values) | ((values < 0.0) & finite) | (values == missing_code)
@@ -176,8 +174,6 @@ def _traditional_moments(
     for start in range(0, n_persons, rows_per_block):
         rows = slice(start, start + rows_per_block)
         response_block = responses[rows]
-        # Subtract the item before centering so constant corrected totals
-        # remain exactly constant, even on very long tests.
         if corrected:
             total_deviations = total_scores[rows, None] - response_block
             total_deviations -= total_means
@@ -369,7 +365,6 @@ def traditional(
         mean_score = float(np.mean(total_scores))
         sd_score = math.sqrt(score_variance)
     else:
-        # R's itemstats drops items without responses before any analysis.
         answered = ~np.isnan(difficulty)
         if np.count_nonzero(answered) < 2:
             raise ValueError("traditional requires at least two items with data")

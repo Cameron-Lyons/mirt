@@ -136,7 +136,6 @@ def test_louis_information_matches_marginal_finite_differences(name):
     quadrature = GaussHermiteQuadrature(
         9 if model.n_factors == 1 else 7, model.n_factors
     )
-    # A shifted, narrower latent prior exercises a non-default prior mass.
     density = GaussianDensity(
         mean=np.full(model.n_factors, 0.3), cov=np.eye(model.n_factors) * 0.8
     )
@@ -170,8 +169,6 @@ def test_louis_information_matches_marginal_finite_differences(name):
         np.testing.assert_array_equal(model.parameters[parameter], values)
 
 
-# Defaults on the boundary of a parameter's domain, which central differences
-# of the marginal likelihood would cross.
 _INTERIOR = {
     "IdealPointModel": {"peak_height": np.array([0.7, 0.8, 0.9, 0.95])},
     "MonotonicSplineModel": {"lower": np.full(4, 0.1), "upper": np.full(4, 0.9)},
@@ -214,15 +211,12 @@ def _curve_product_model(factory, rng):
         try:
             model.set_parameters(**{name: values})
         except ValueError:
-            # Some domains, such as symmetric GGUM thresholds, reject noise.
             continue
     return model
 
 
 @pytest.mark.parametrize("factory", CURVE_PRODUCT_TYPES, ids=lambda cls: cls.__name__)
 def test_curve_product_models_use_exact_item_local_information(factory):
-    # These built-ins previously differenced the marginal likelihood over
-    # every pair of parameters.
     rng = np.random.default_rng(11)
     model = _curve_product_model(factory, rng)
     responses = _responses(model, rng, 200, missing=0.05)
@@ -303,8 +297,6 @@ def test_factored_binary_scores_match_materialized_scores(name, monkeypatch):
     materialized = louis.louis_information(
         model, responses, quadrature.nodes, mass, layouts, person_weights=weights
     )
-    # Differenced derivatives satisfy the binary score factorization only to
-    # their truncation error; closed forms satisfy it exactly.
     rtol = 1e-6 if name == "2PL-2D" else 1e-11
     np.testing.assert_allclose(
         factored.information, materialized.information, rtol=rtol, atol=1e-10
@@ -414,8 +406,6 @@ def test_fisher_is_marginal_expected_information_not_theta_information():
     fisher = compute_se(model, data, quadrature, posterior, method="fisher")
     oakes = compute_se(model, data, quadrature, posterior, method="oakes")
 
-    # The former implementation assigned one theta-information value to every
-    # parameter of an item.
     assert not np.allclose(fisher["discrimination"], fisher["difficulty"])
     for name in ("discrimination", "difficulty"):
         np.testing.assert_allclose(fisher[name], oakes[name], rtol=0.06)
@@ -495,8 +485,6 @@ def _guessing_at_bound_data(n_items=8, n_persons=1500, seed=7):
 
 @pytest.mark.parametrize("method", ["oakes", "crossprod", "sandwich"])
 def test_compute_se_matches_the_fitted_matrix_errors_at_bounds(method):
-    # Regression: compute_se estimated coordinates on an optimizer bound,
-    # so its errors disagreed with the fit's under the same method name.
     data = _guessing_at_bound_data()
     result = mirt.fit_mirt(data, model="3PL", se_method=method)
     guessing = result.model.parameters["guessing"]
@@ -602,7 +590,6 @@ def test_em_default_reports_observed_information_and_covariance(name, use_rust):
     posterior = _posterior_from_model(result.model, responses, quadrature)
     expected = compute_oakes_se(result.model, responses, posterior, quadrature)
     if name == "PCM":
-        # The common slope is one parameter: J' I J for the tying matrix J.
         from mirt.estimation._shared_step import resolve_equality_constraints
         from mirt.estimation.base import _with_family_ties
 
@@ -615,8 +602,6 @@ def test_em_default_reports_observed_information_and_covariance(name, use_rust):
 
     assert result.se_method == "oakes"
     assert result.vcov is not None
-    # One row per free coordinate; the common slope of a PCM fills one per
-    # item but counts once in n_parameters.
     n_free = sum(
         int(np.count_nonzero(mask))
         for mask in result.model.free_parameter_masks.values()
@@ -690,9 +675,6 @@ def _auto_case(name):
     "name", ["NRM", "GRM spec", "GPCM spec", "2PL spec", "mixed 2PL and NRM"]
 )
 def test_auto_uses_exact_observed_information_for_every_supported_model(name):
-    # Regression: "auto" gave complete-data errors, 0.2-0.8 times the
-    # observed-information ones, to nominal, multidimensional and
-    # model-syntax fits, although their exact information is available.
     data, options = _auto_case(name)
     options = {"max_iter": 60, **options}
     auto = mirt.fit_mirt(data, **options)
@@ -714,15 +696,12 @@ def test_auto_uses_exact_observed_information_for_every_supported_model(name):
 
 
 def test_exploratory_errors_hold_the_rotation_anchors():
-    # Regression: an exploratory multi-factor fit got finite complete-data
-    # errors, although its rotation, and so its information, is singular.
     data = mirt.simdata(model="2PL", n_persons=600, n_items=6, n_factors=2, seed=4)
     estimator = EMEstimator(n_quadpts=9, tol=1e-6)
     result = estimator.fit(TwoParameterLogistic(6, n_factors=2), data)
     errors = result.standard_errors["discrimination"]
 
     assert result.se_method == "oakes"
-    # The upper triangle of the first item's slopes identifies the rotation.
     assert np.isnan(errors[0, 1])
     assert np.all(np.isfinite(np.delete(errors.ravel(), 1)))
     assert np.all(np.isfinite(result.standard_errors["difficulty"]))
@@ -740,8 +719,6 @@ def test_exploratory_errors_hold_the_rotation_anchors():
 
 
 def test_custom_item_models_report_observed_information():
-    # Regression: custom item models got complete-data errors, about 0.43
-    # times those of the equivalent built-in 2PL.
     def curve(theta, a, b):
         return 1.0 / (1.0 + np.exp(-a * (theta - b)))
 
@@ -768,8 +745,6 @@ def test_custom_item_models_report_observed_information():
 
 
 def test_custom_curves_are_differenced_inside_their_bounds():
-    # A custom curve may reject values outside its type's bounds: at a
-    # guessing value of 0 the stencil must not try a negative one.
     rng = np.random.default_rng(4)
     model = CustomItemModel(4, GUESSING_TYPE).set_parameters(
         a=np.array([2.5, 1.0, 1.4, 0.8]),
@@ -784,8 +759,6 @@ def test_custom_curves_are_differenced_inside_their_bounds():
     information = louis.louis_information(
         model, responses, quadrature.nodes, mass, layouts
     ).information
-    # Without the guessing value on its bound, the other coordinates'
-    # information is the marginal finite-difference information.
     interior = copy.deepcopy(model)
     interior.set_free_parameter_masks({"c": np.array([False, True, True, True])})
     reference, _ = _finite_difference_information(
@@ -813,7 +786,6 @@ def test_unsupported_models_and_complete_data_keep_labelled_complete_data():
     observed = mirt.fit_mirt(data)
     assert complete.se_method == "complete_data"
     assert complete.vcov is None
-    # Complete-data curvature omits the missing information.
     assert np.all(
         complete.standard_errors["difficulty"] < observed.standard_errors["difficulty"]
     )

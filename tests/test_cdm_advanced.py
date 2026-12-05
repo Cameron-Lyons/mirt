@@ -459,7 +459,6 @@ class TestGDINA:
             q_matrix,
             reduced_models=["saturated", "DINA", "DINO", "RRUM", "ACDM"],
         )
-        # Identity-link deltas (0.1, 0.3, 0.3, 0.2) give P(00, 10, 01, 11).
         model.set_delta_parameters(0, [0.1, 0.4, 0.4, 0.9])
         model.set_delta_parameters(1, [0.2, 0.9])
         model.set_delta_parameters(2, [0.2, 0.9])
@@ -825,7 +824,6 @@ class TestHigherOrderCDM:
             model.log_likelihood(responses, np.array(0.3)), expected
         )
         if not hierarchical:
-            # The former item-independent product gave [-3.93, -3.72, -4.19, -4.41].
             np.testing.assert_allclose(
                 expected, [-3.7971, -5.8872, -2.1185, -1.9778], atol=1e-4
             )
@@ -1077,7 +1075,6 @@ class TestFitGDINA:
 
         result = fit_gdina(responses, q_matrix, hierarchy=hierarchy, max_iter=30)
 
-        # Pattern (0, 1) masters attribute 1 without its prerequisite 0.
         assert result.class_probabilities[2] == 0.0
         np.testing.assert_allclose(result.class_probabilities.sum(), 1.0)
         assert result.n_parameters == result.model.n_parameters + 2

@@ -18,15 +18,10 @@ from mirt.exceptions import MirtDataError, MirtValidationError
 from mirt.models.mfrm import ManyFacetRaschModel, MFRMResult, PolytomousMFRM
 from mirt.utils.data import validate_responses
 
-# The person grid spans +-_GRID_LIMIT standard deviations.
 _GRID_LIMIT = 6.0
-# Automatic grids start at _AUTO_QUADPTS nodes and are refined, up to
-# _MAX_QUADPTS, while the node spacing exceeds _SPACING_RATIO times the
-# 5th percentile of the person posterior standard deviations.
 _AUTO_QUADPTS = 41
 _MAX_QUADPTS = 401
 _SPACING_RATIO = 1.5
-# log(sigma) is kept in a range where every grid evaluation stays finite.
 _LOG_SIGMA_BOUNDS = (math.log(1e-4), math.log(1e3))
 
 
@@ -43,10 +38,8 @@ class _Design:
     levels: tuple[NDArray[np.intp], ...]
     cell_item: NDArray[np.intp]
     cell_levels: tuple[NDArray[np.intp], ...]
-    # Person-by-(cell, category) observation counts and their transpose.
     counts: csr_array
     counts_t: csr_array
-    # Observations in each cell with a response of at least category j >= 1.
     cell_tail: NDArray[np.float64]
 
 
@@ -275,8 +268,6 @@ def fit_mfrm(
             or n_iterations >= max_iter
         ):
             break
-        # Posteriors on a coarse grid look narrower than they are, so the
-        # grid grows at most threefold per refinement.
         n_nodes = min(needed, 3 * n_nodes - 2, _MAX_QUADPTS)
     if needed > n_nodes:
         warnings.warn(
@@ -698,7 +689,6 @@ class _MarginalLikelihood:
             natural_gradient[block] = np.bincount(
                 levels, weights=location_gradient, minlength=block.stop - block.start
             )
-        # P(X >= j) for j = 1, ..., n_categories - 1.
         tail = np.cumsum(probability[:, :0:-1], axis=1)[:, ::-1]
         threshold_gradient = (
             np.einsum("cq,cjq->cj", cell_node_count, tail) - design.cell_tail
@@ -739,8 +729,6 @@ class _MarginalLikelihood:
         residual = np.einsum("k,ckq->cq", self.categories, expected) - (
             count * mean[:, 0]
         )
-        # Count-weighted sums over nodes of the local covariance Cov(g(K)),
-        # and of its eta column times z and its eta variance times z^2.
         weighted = np.einsum("cq,ckq->ck", count, probability)
         covariance = np.einsum(
             "ck,kl,km->clm", weighted, statistic, statistic
@@ -753,8 +741,6 @@ class _MarginalLikelihood:
             "cq,ckq,k->c", count * nodes**2, probability, self.categories**2
         ) - np.einsum("cq,cq->c", count * nodes**2, mean[:, 0] ** 2)
 
-        # Natural index, local coordinate and sign of each cell's parameters:
-        # the item and facet levels enter eta negatively, thresholds as is.
         thresholds_row = (
             design.cell_item
             if parameter_map.threshold_rows > 1
@@ -792,12 +778,8 @@ class _MarginalLikelihood:
         information[:, -1] += cross
         information[-1, :] += cross
         information[-1, -1] += sigma**2 * np.sum(eta_variance)
-        # Second derivative of eta = sigma * z - location in log(sigma).
         information[-1, -1] -= sigma * np.sum(residual @ nodes)
 
-        # Posterior covariance of the complete-data scores. Their node-varying
-        # part is minus the local means E[g | z] of each rating mapped to its
-        # cell's parameters, plus sigma * z * (x - E[x]) in log(sigma).
         person_cells = csr_array(
             (np.ones(len(design.cell)), (design.person, design.cell)),
             shape=(design.n_persons, n_cells),
@@ -857,7 +839,6 @@ def _result(
     items, facets, thresholds = parameter_map.unpack(natural)
     item_errors, facet_errors, threshold_errors = parameter_map.unpack(standard_errors)
 
-    # Squared residuals averaged over each person's posterior, per cell.
     _, probability, sigma = likelihood.probabilities(natural)
     theta, theta_se = likelihood.person_moments(sigma, posterior)
     categories = likelihood.categories
@@ -907,7 +888,6 @@ def _result(
     if not parameter_map.matrix[-1].any():
         sigma_error = 0.0
     elif np.any(np.isclose(natural[-1], _LOG_SIGMA_BOUNDS, rtol=0.0, atol=1e-8)):
-        # A boundary estimate (persons that do not differ) has no Wald error.
         sigma_error = float("nan")
     else:
         sigma_error = sigma * float(standard_errors[-1])

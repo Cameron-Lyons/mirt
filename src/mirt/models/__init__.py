@@ -11,7 +11,6 @@ from typing import Any
 
 from mirt._api_registry import MODELS_EXPORTS as _MODELS_EXPORTS
 
-# The registry is pure data, so importing it keeps this namespace numpy-free.
 _LAZY_IMPORTS = dict(_MODELS_EXPORTS)
 
 __all__ = list(_LAZY_IMPORTS)

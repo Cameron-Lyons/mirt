@@ -347,8 +347,6 @@ class SparseBayesianEstimator(BaseEstimator):
     Rockova, V. & George, E.I. (2018). The Spike-and-Slab LASSO. JASA.
     """
 
-    # The variational updates move every coordinate and give every item its
-    # own loadings, so they neither hold fixed values nor tie a common slope.
     _holds_fixed_parameters = False
 
     def __init__(
@@ -550,9 +548,6 @@ class SparseBayesianEstimator(BaseEstimator):
         n_loading_candidates = 0 if self._fixed_loadings else n_items * self.k_max
         ebic = bic + ebic_penalty(n_loading_candidates, n_selected_loadings)
 
-        # The 2PL difficulty form a'(theta - b) has no intercept when an item's
-        # loadings sum to zero, so the input model keeps difficulty 0 for such
-        # items and the result carries the slope-intercept fit.
         model._parameters["discrimination"] = (
             sparse_loadings.ravel() if model.n_factors == 1 else sparse_loadings.copy()
         )
