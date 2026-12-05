@@ -133,14 +133,11 @@ def test_native_mhrm_tracks_numpy_mhrm_and_em(gain_sequence: str) -> None:
         estimates[use_rust] = result.model.parameters
     em = mirt.fit_mirt(responses, "2PL").model.parameters
 
-    # The kernels run the same algorithm on different random streams.
     native, numpy = estimates[True], estimates[False]
     for name, tolerance in (("difficulty", 0.1), ("discrimination", 0.2)):
         assert np.max(np.abs(native[name] - numpy[name])) < tolerance
         assert np.max(np.abs(native[name] - em[name])) < tolerance
     assert np.corrcoef(native["difficulty"], true_difficulty)[0, 1] > 0.98
-    # Both backends score the fit at MAP abilities, so information criteria
-    # agree; the final ability draw would sit several percent lower.
     assert results[True].log_likelihood == pytest.approx(
         results[False].log_likelihood, rel=0.01
     )
@@ -150,7 +147,6 @@ def test_native_mhrm_tracks_numpy_mhrm_and_em(gain_sequence: str) -> None:
 def _em_and_mhrm(use_rust: bool, seed: int):
     responses, _ = _recovery_data()
     em = mirt.fit_mirt(responses, "2PL").model.parameters
-    # fit_mirt(estimation="MHRM") runs 500 cycles with 125 burn-in cycles.
     mhrm = MHRMEstimator(n_cycles=500, burnin=125, seed=seed, use_rust=use_rust)
     return em, mhrm.fit(TwoParameterLogistic(10), responses).model.parameters
 
@@ -161,7 +157,6 @@ def _em_and_mhrm(use_rust: bool, seed: int):
 def test_default_mhrm_schedule_matches_em_without_shrinkage(use_rust: bool) -> None:
     em, mhrm = _em_and_mhrm(use_rust, seed=3)
 
-    # Unpreconditioned 1/(cycle+1) steps left difficulties ~0.6x of EM's range.
     assert np.ptp(mhrm["difficulty"]) / np.ptp(em["difficulty"]) == pytest.approx(
         1.0, abs=0.05
     )
@@ -177,7 +172,6 @@ def test_default_fit_mirt_mhrm_is_not_shrunk(monkeypatch) -> None:
     fit = MHRMEstimator.fit
 
     def seeded_fit(self, model, data, **kwargs):
-        # fit_mirt draws a fresh seed; pin it so the test is deterministic.
         schedules.append((self.n_cycles, self.burnin))
         self.seed = 7
         return fit(self, model, data, **kwargs)
@@ -211,7 +205,6 @@ def test_mhrm_stops_once_changes_stay_below_tol(use_rust: bool) -> None:
             n_cycles=5000, burnin=100, seed=5, use_rust=use_rust
         ).fit(TwoParameterLogistic(10), responses)
 
-    # Every fit used to run all cycles and report converged=True.
     assert result.converged is True
     assert 100 < result.n_iterations < 5000
     em = mirt.fit_mirt(responses, "2PL", compute_standard_errors=False)
@@ -258,7 +251,6 @@ def test_mhrm_log_likelihood_is_marginal_at_the_estimates(
 
     expected = _grid_log_likelihood(result.model, responses)
     assert result.log_likelihood == pytest.approx(expected, rel=1e-10)
-    # The likelihood at pseudo-MAP abilities sat about 1300 units above EM's.
     assert abs(result.log_likelihood - em.log_likelihood) < 2.0
     n_parameters = result.model.n_parameters
     assert result.aic == pytest.approx(-2 * expected + 2 * n_parameters)
@@ -279,13 +271,11 @@ def test_mhrm_latent_prior_sets_the_scale_like_em(use_rust: bool) -> None:
         TwoParameterLogistic(10), responses, prior_mean=mean, prior_cov=cov
     )
 
-    # prior_mean and prior_cov used to be swallowed by **kwargs.
     for name, tolerance in (("discrimination", 0.12), ("difficulty", 0.2)):
         difference = result.model.parameters[name] - em.model.parameters[name]
         assert np.max(np.abs(difference)) < tolerance
     np.testing.assert_array_equal(result.latent_mean, mean)
     np.testing.assert_array_equal(result.latent_covariance, cov)
-    # The rescaled model has the same marginal likelihood.
     assert result.log_likelihood == pytest.approx(em.log_likelihood, abs=2.0)
 
 
@@ -311,7 +301,6 @@ def test_mhrm_rejects_invalid_latent_priors(
 
 def test_fits_reject_unknown_keywords() -> None:
     responses = simdata(n_persons=50, n_items=4, seed=0)
-    # A misspelled keyword used to be accepted and ignored.
     with pytest.raises(TypeError, match="priro_mean"):
         MHRMEstimator(n_cycles=5, burnin=1).fit(
             TwoParameterLogistic(4), responses, priro_mean=1.0
@@ -338,7 +327,6 @@ def test_mhrm_chains_average_several_imputations(monkeypatch) -> None:
         for n_chains in (1, 3)
     ]
     single, several = (result.model.parameters["difficulty"] for result in results)
-    # n_chains used to be ignored.
     assert not np.allclose(single, several)
     em = mirt.fit_mirt(responses, "2PL", compute_standard_errors=False)
     assert np.max(np.abs(several - em.model.parameters["difficulty"])) < 0.1
@@ -363,7 +351,6 @@ def test_gibbs_priors_shape_the_posterior(use_rust: bool) -> None:
         priors={"difficulty": NormalPrior(2.0, 0.01)},
     ).fit(TwoParameterLogistic(4), responses)
 
-    # The priors argument used to be stored and never read.
     np.testing.assert_allclose(result.model.parameters["difficulty"], 2.0, atol=0.05)
 
 
@@ -416,7 +403,6 @@ def test_confirmatory_mhrm_holds_a_loading_pattern_and_matches_em() -> None:
     em = EMEstimator(compute_standard_errors=False).fit(
         model(), responses, start="model"
     )
-    # MHRMEstimator used to refuse any fixed coordinate.
     result = MHRMEstimator(n_cycles=3000, burnin=150, seed=1).fit(model(), responses)
 
     slopes = result.model.parameters["discrimination"]

@@ -303,8 +303,6 @@ default="auto"
         validate_n_factors,
     )
 
-    # Every estimation path validates the integration and convergence
-    # controls alike.
     max_iter, tol = _validate_convergence_controls(max_iter, tol)
     if n_quadpts is not None:
         n_quadpts = validate_quadpts(n_quadpts)
@@ -352,8 +350,6 @@ default="auto"
     from mirt.typing import EstimationMethod
     from mirt.utils.data import response_column_names, validate_responses
 
-    # Reject unknown families and factor counts before reading the data, and
-    # resolve the "Rasch" alias to "1PL".
     model = validate_item_types(model)
     n_factors = validate_n_factors(n_factors)
 
@@ -396,8 +392,6 @@ default="auto"
     if not isinstance(item_types, str) and len(set(item_types)) == 1:
         item_types = item_types[0]
     if item_types in ("1PL", "PCM") and estimation != "EM":
-        # The samplers cannot tie slopes, and a unit-slope Rasch model under
-        # the same name would be a different model from the EM fit.
         raise MirtValidationError(
             f"model={item_types!r} estimates one discrimination common to all "
             "items, which only estimation='EM' supports; fit it with EM, or "
@@ -415,7 +409,6 @@ default="auto"
             n_categories=n_categories,
             item_names=item_names,
             responses=data,
-            # EM estimates the common slope of the Rasch families.
             estimate_discrimination=item_types in ("1PL", "PCM"),
         )
     elif estimation != "EM":
@@ -449,8 +442,6 @@ default="auto"
         if getattr(irt_model, "estimate_discrimination", False) and not np.any(
             masks["discrimination"]
         ):
-            # A common slope held at 1 is the family's own unit-slope model,
-            # which keeps the native M-steps; another value stays a mask.
             start = {} if start_values is None else start_values
             if np.all(np.asarray(start.get("discrimination", 1.0)) == 1.0):
                 irt_model = build_item_model(
@@ -468,7 +459,6 @@ default="auto"
                 }
         irt_model.set_free_parameter_masks(masks)
     if start_values is not None and estimation_method != "EM":
-        # The native MHRM burn-in starts from its own values.
         _apply_starting_values(irt_model, start_values)
         use_rust = False
     if estimation_method == "EM":
@@ -510,7 +500,6 @@ default="auto"
             use_rust=use_rust,
             seed=seed,
             compute_standard_errors=compute_standard_errors,
-            # Observed-information errors, for unidimensional families only.
             n_quadpts=resolve_quadpts(n_quadpts, min(n_factors, 6)),
         ).fit(irt_model, data)
 

@@ -33,8 +33,6 @@ def test_configural_two_factor_fit_nests_the_metric_fit():
     configural = _fit(responses, n_items, "configural")
     metric = _fit(responses, n_items, "metric")
 
-    # Equal default slopes kept the configural factors identical, so its
-    # log-likelihood fell below that of the nested metric model.
     assert configural.log_likelihood >= metric.log_likelihood - 1e-3
     for group in range(2):
         slopes = configural.model.get_group_model(group).parameters["discrimination"]
@@ -77,15 +75,11 @@ def test_confirmatory_pattern_estimates_reference_factor_correlation():
     configural = _confirmatory_fit(responses, "configural")
     scalar = _confirmatory_fit(responses, "scalar")
 
-    # The reference covariance was the identity, so the configural model was
-    # orthogonal and fitted below the nested scalar model.
     reference = configural.latent_distributions[0]
     assert np.diag(reference.cov) == pytest.approx([1.0, 1.0])
     assert reference.cov[0, 1] == pytest.approx(0.6, abs=0.15)
     assert scalar.latent_distributions[0].cov[0, 1] == pytest.approx(0.6, abs=0.15)
     assert configural.log_likelihood >= scalar.log_likelihood
-    # 32 item parameters and one correlation per group, against 16 item
-    # parameters, the reference correlation and the focal mean and covariance.
     assert configural.n_parameters == 34
     assert scalar.n_parameters == 22
     assert invariance_lrt(scalar, configural)["df"] == 12

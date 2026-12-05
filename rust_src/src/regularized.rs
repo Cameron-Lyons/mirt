@@ -8,7 +8,6 @@ use pyo3::prelude::*;
 
 use crate::utils::{EPSILON, sigmoid};
 
-/// Soft-thresholding operator for LASSO penalty.
 #[inline]
 fn soft_threshold(x: f64, lambda: f64) -> f64 {
     if x > lambda {

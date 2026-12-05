@@ -41,7 +41,6 @@ def _product_grid_eap(model, responses, n_points, mean=None, cov=None):
 def _model(n_specific: int, items_per_factor: int = 4, seed: int = 0):
     rng = np.random.default_rng(seed)
     n_items = n_specific * items_per_factor
-    # Sparse, unsorted labels exercise the label-to-column mapping.
     labels = np.array([7, 2, 30, 11, 5][:n_specific])
     model = BifactorModel(n_items, np.tile(labels, items_per_factor))
     model.set_parameters(
@@ -87,8 +86,6 @@ def _general_specific_covariance(variance, cross, residual):
     return cov
 
 
-# Priors under which the specific factors are independent given the general
-# factor: standard, diagonal with a mean, and general-specific covariances.
 _CONDITIONALLY_INDEPENDENT_PRIORS = {
     "standard": (None, None),
     "diagonal": ([0.3, -0.2, 0.1, 0.4], np.diag([1.5, 0.8, 1.2, 0.6])),
@@ -177,7 +174,6 @@ def test_many_specific_factors_score_on_the_fine_default_grid():
 
     np.testing.assert_array_equal(default.theta, explicit.theta)
     np.testing.assert_array_equal(default.standard_error, explicit.standard_error)
-    # Six factors once defaulted to a 5-point product grid.
     coarse = EAPScorer(n_quadpts=5).score(model, responses)
     assert np.max(np.abs(coarse.theta - default.theta)) > 0.05
 

@@ -282,8 +282,6 @@ class TestMLScorerEmptyResponses:
         assert np.isinf(result.standard_error[0])
 
 
-# Two-factor simple structure, rounded from the parity fit, with R mirt 1.48
-# references from fscores(method="ML", max_theta=6) on the same parameters.
 _PARITY_SLOPES = np.array(
     [
         [0.85, 0.0],
@@ -381,15 +379,10 @@ def test_multidimensional_ml_matches_r_and_flags_unbounded_factors():
     """Finite estimates match R; factors without a finite ML get the bound."""
     result = MLScorer().score(_parity_model(), _PARITY_PATTERNS)
 
-    # R mirt 1.48 references for the finite estimates.
     assert_allclose(result.theta[0], [0.2184021, 0.1112702], atol=2e-5)
     assert_allclose(result.standard_error[0], [0.6624992, 0.5814070], atol=5e-4)
     assert_allclose(result.theta[4], [1.1641610, 0.1964072], atol=2e-5)
     assert_allclose(result.standard_error[4], [0.8932882, 0.5861332], atol=5e-4)
-    # Every observed F1 item of rows 1 and 3 is wrong, and every F2 item of
-    # row 3 right: those coordinates have no finite ML. R reports Inf/-Inf or
-    # stops unconverged at its search bound. With simple structure, F2 of row
-    # 1 is then the unidimensional ML of its own items.
     assert result.theta[1, 0] == -6.0 and np.isposinf(result.standard_error[1, 0])
     assert_allclose(result.theta[1, 1], -0.6279840, atol=2e-5)
     assert_allclose(result.standard_error[1, 1], 0.6395667, atol=5e-4)

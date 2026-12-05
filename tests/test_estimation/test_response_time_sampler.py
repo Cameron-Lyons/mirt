@@ -321,7 +321,6 @@ def test_guessing_prior_is_stationary_without_responses() -> None:
             draws.append(guessing)
     draws_array = np.asarray(draws)
 
-    # Beta(3, 9) truncated to (0, 0.6), integrated on a fine grid.
     grid = np.linspace(0.0, 0.6, 6001)
     weights = stats.beta.pdf(grid, 3.0, 9.0)
     weights /= weights.sum()
@@ -854,8 +853,6 @@ def test_long_chain_recovery_is_stationary(accuracy_model: str) -> None:
     )
 
     model = result.model
-    # 3PL item parameters mix slowly (effective sizes near 20 of 2000 draws),
-    # so a single chain gets a looser split R-hat bound.
     assert max(result.rhat.values()) < (1.1 if accuracy_model == "2PL" else 1.2)
     assert abs(np.mean(model.time_intensity - time_intensity)) < 0.05
     assert abs(model.discrimination.mean() / discrimination.mean() - 1.0) < 0.1

@@ -93,7 +93,6 @@ class FreeItemParameters:
                     for name, mask in self._masks.items()
                 }
             )
-            # Every member of a group holds the same value and bounds.
             _, self._keep = np.unique(self._expand, return_index=True)
             self.lower = self.lower[self._keep]
             self.upper = self.upper[self._keep]

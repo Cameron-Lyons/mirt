@@ -29,16 +29,12 @@ class EMFitContext(AbstractContextManager["EMFitContext"]):
         self.frequencies: NDArray[np.float64] | None = None
         if compress:
             responses, self.frequencies = compress_responses(responses)
-        # Validation has already normalized missing codes. Preserve full-width
-        # values when they cannot be represented by the native response dtype.
         if native and responses.min() >= -(2**31) and responses.max() < 2**31:
             responses = np.ascontiguousarray(responses, dtype=np.int32)
         self.responses = responses
         self._observed: NDArray[np.bool_] | None = None
         self._complete: bool | None = None
         self._components: tuple[NDArray[np.float64], NDArray[np.float64]] | None = None
-        # One-hot category indicators of small matrices, with the category
-        # counts they were built for.
         self._indicators: tuple[tuple[int, ...], NDArray[np.float64]] | None = None
         self._resources = ExitStack()
         self._executor: ThreadPoolExecutor | None = None
@@ -103,9 +99,6 @@ class EMFitContext(AbstractContextManager["EMFitContext"]):
             if person_weights is None and cache_components:
                 correct, observed = self.response_components(start, stop)
             else:
-                # Reduce through narrow, owned response blocks instead of
-                # copying the person-by-quadrature posterior. Cached components
-                # and caller-owned weights stay unchanged.
                 correct, observed = self._uncached_response_components(
                     start, stop, person_weights
                 )

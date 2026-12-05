@@ -224,7 +224,7 @@ class TestExpectedVariance:
             calls += 1
             return original_probability(theta_values, item_idx)
 
-        model.probability = counted_probability  # type: ignore[method-assign]
+        model.probability = counted_probability
 
         compute_probability_moments(model, theta, model.n_items)
 
@@ -250,9 +250,7 @@ class TestExpectedVariance:
 
     def test_invalid_model_probabilities_are_rejected(self) -> None:
         model = TwoParameterLogistic(2)
-        model.probability = lambda theta, item_idx=None: np.full(  # type: ignore[method-assign]
-            (len(theta), 2), 1.2
-        )
+        model.probability = lambda theta, item_idx=None: np.full((len(theta), 2), 1.2)
 
         with pytest.raises(ValueError, match="outside"):
             compute_probability_moments(model, np.array([[0.0]]), 2)

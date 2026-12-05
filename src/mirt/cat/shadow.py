@@ -135,8 +135,6 @@ class ShadowTestSelection(ItemSelectionStrategy):
 
         self.test_length: int | None = None if test_length is None else int(test_length)
         self.blueprint = blueprint
-        # Every selection reassembles the shadow test, so one-shot iterators
-        # are stored as lists instead of being exhausted by the first one.
         self.enemy_pairs = (
             list(enemy_pairs) if isinstance(enemy_pairs, Iterator) else enemy_pairs
         )
@@ -211,7 +209,6 @@ class ShadowTestSelection(ItemSelectionStrategy):
         except (RuntimeError, ValueError):
             if eligible | given == pool:
                 raise
-            # Relax exposure and content exclusions (van der Linden & Veldkamp).
             shadow = self._assemble(model, theta, length, pool, given)
         self.last_shadow_test = shadow
 
@@ -256,7 +253,6 @@ class ShadowTestSelection(ItemSelectionStrategy):
         theta_values = np.array([float(theta)])
         information = _information_matrix(model, theta_values, pool_size, indices)[0]
         utility = dict(zip(indices.tolist(), information.tolist(), strict=True))
-        # Most informative first; ties go to the lowest index.
         ranked = sorted(set(candidates) - required, key=lambda j: (-utility[j], j))
 
         areas = blueprint.areas if blueprint is not None else []

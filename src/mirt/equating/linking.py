@@ -39,9 +39,7 @@ _CURVE_METHOD_LABELS = {
     "tcc": "TCC",
     "haebara": "Haebara",
 }
-# Recorded hooks through which built-in 1PL-5PL classes evaluate their curves.
 _CLOSED_FORM_CURVE_HOOKS = ("probability", "_evaluate_logistic", "_ensure_theta_2d")
-# Unrecorded curve dispatch and the parameter accessors the kernel reads.
 _CLOSED_FORM_CURVE_ATTRIBUTES = (
     "_curve_evaluator",
     "_evaluate_curve",
@@ -55,9 +53,7 @@ _CLOSED_FORM_CURVE_ATTRIBUTES = (
 )
 _MAX_ABS_LOG_SCALE = 20.0
 _LEAST_SQUARES_TOLERANCE = 1e-12
-# Relative cost reduction; nonzero-residual Haebara fits stop early at 1e-12.
 _LEAST_SQUARES_FTOL = 1e-15
-# Residual-Jacobian column norm below which a least-squares stop is a plateau.
 _FLAT_JACOBIAN_NORM = 1e-8
 _BOOTSTRAP_CHUNK_ELEMENTS = 1_000_000
 
@@ -910,8 +906,6 @@ class _CurveObjective:
     def jacobian(self, params: NDArray[np.float64]) -> NDArray[np.float64]:
         """Closed-form residual derivatives with respect to ``(log A, B)``."""
         A, B = float(np.exp(params[0])), float(params[1])
-        # Placed curves depend on (A, B) only through u = (theta - B) / A, so
-        # dP/dB = -dP/dtheta and dP/dlog(A) = -(theta - B) dP/dtheta.
         slopes = self.form_new.curve_slopes(self.theta_grid, A, B)
         shifted = self.theta_grid - B
         if self.item_level:
@@ -952,7 +946,6 @@ def _fit_curve_link(
         form_new.discrimination,
         form_new.difficulty,
     )
-    # Tied difficulties on either form leave no spread to match.
     tied = min(np.std(form_old.difficulty, ddof=1), np.std(form_new.difficulty, ddof=1))
     start_link = _mean_mean_link if tied < 1e-10 else _mean_sigma_link
     initial_A, initial_B, _ = start_link(*moments)
@@ -1014,7 +1007,6 @@ def _least_squares_curve_solution(
     """Run Levenberg-Marquardt, or return None so the caller can fall back."""
     jacobian = objective.jacobian if objective.has_jacobian else "2-point"
     try:
-        # Trial steps may overflow; the accepted solution is validated below.
         with np.errstate(all="ignore"):
             result = optimize.least_squares(
                 objective.residuals,
@@ -1031,8 +1023,6 @@ def _least_squares_curve_solution(
     params = np.asarray(result.x, dtype=np.float64)
     if result.status <= 0 or not np.all(np.isfinite(params)):
         return None
-    # A vanishing Jacobian means LM stopped on a plateau where the placed
-    # curves are flat over the grid, not at an identified minimum.
     jacobian_norms = np.linalg.norm(np.asarray(result.jac, dtype=np.float64), axis=0)
     if not np.all(jacobian_norms > _FLAT_JACOBIAN_NORM):
         return None
@@ -1475,7 +1465,6 @@ def _bootstrap_linking_se(
     if method not in _CURVE_LINKING_METHODS:
         raise ValueError(f"Unknown linking method: {method}")
 
-    # Reference curves are fixed; replicates only select resampled columns.
     curves_old = form_old.curves(theta_grid)
     A_samples = np.zeros(n_bootstrap)
     B_samples = np.zeros(n_bootstrap)

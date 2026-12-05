@@ -43,13 +43,6 @@ def _two_class_model() -> LatentClassModel:
     )
 
 
-# R mirt 1.48 references:
-#   mdirt(dat, K, TOL = 1e-10, technical = list(NCYCLES = 50000))
-# with fscores() for the posteriors and the delta method on vcov(SE = TRUE)
-# (Oakes) for the standard errors of the probabilities. R numbers its
-# classes by its starting values; fit_lca orders them by size.
-
-
 def test_lsat7_two_classes_match_r_mdirt(lsat7):
     result = fit_lca(lsat7, 2, **TIGHT)
 
@@ -81,15 +74,11 @@ def test_lsat7_two_classes_match_r_mdirt(lsat7):
     )
     assert result.item_probabilities_se is not None
     for item, table_se in enumerate(result.item_probabilities_se):
-        # Both categories of a binary item share one standard error.
         assert_allclose(table_se[:, 0], r_correct_se[:, item], atol=1e-5)
         assert_allclose(table_se[:, 1], r_correct_se[:, item], atol=1e-5)
 
 
 def test_lsat7_three_classes_reach_r_default_start_solution(lsat7):
-    # The first start is R's deterministic mdirt start; on this nearly
-    # saturated model it reaches R's local maximum, with two probabilities of
-    # the smallest class on the boundary.
     result = fit_lca(lsat7, 3, **TIGHT)
 
     assert result.n_parameters == 17
@@ -100,7 +89,6 @@ def test_lsat7_three_classes_reach_r_default_start_solution(lsat7):
         smallest_correct, [0.000021, 0.433733, 0.202182, 0.000019, 0.314194], atol=2e-3
     )
     assert result.item_probabilities_se is not None
-    # Boundary estimates have no Wald standard error.
     assert np.isnan(result.item_probabilities_se[0][2, 1])
     assert np.all(np.isfinite(result.item_probabilities_se[1]))
 
@@ -110,7 +98,7 @@ def test_one_class_is_the_independence_model(lsat7):
 
     assert result.n_parameters == 5
     assert result.n_iterations <= 2
-    assert result.log_likelihood == pytest.approx(-2743.41, abs=5e-3)  # R mdirt
+    assert result.log_likelihood == pytest.approx(-2743.41, abs=5e-3)
     assert_allclose(
         [table[0, 1] for table in result.item_probabilities], lsat7.mean(axis=0)
     )
@@ -250,7 +238,6 @@ def test_smoothing_gives_posterior_modes_away_from_the_boundary(lsat7):
     assert smoothed.item_probabilities_se is not None
     assert all(np.all(np.isfinite(se)) for se in smoothed.item_probabilities_se)
 
-    # At the fixed point each estimate is (count + smoothing) / (total + C * smoothing).
     weights = smoothed.class_posteriors
     for item, table in enumerate(smoothed.item_probabilities):
         counts = np.stack([weights.T @ (lsat7[:, item] == c) for c in range(2)], axis=1)
@@ -283,7 +270,6 @@ def test_classes_are_ordered_by_decreasing_proportion_and_recovered():
         result.item_probabilities_se,
         strict=True,
     ):
-        # Within sampling error: every estimate lies within 4 standard errors.
         assert np.all(np.abs(fitted - true) < 4.0 * se)
     assert np.mean(result.classify() == classes) > 0.9
     assert 0.0 < result.entropy < 1.0
@@ -348,7 +334,7 @@ def test_rows_without_responses_carry_no_information(lsat7):
     result = fit_lca(lsat7, 2)
     padded = fit_lca(blank, 2)
 
-    assert padded.n_observations == 1000  # excluded from n, as in R mdirt
+    assert padded.n_observations == 1000
     assert padded.log_likelihood == pytest.approx(result.log_likelihood)
     assert padded.bic == pytest.approx(result.bic)
     assert padded.entropy == pytest.approx(result.entropy)
@@ -399,7 +385,6 @@ def test_parameter_count_follows_the_category_counts():
 
     result = fit_lca(responses, 3, max_iter=50, compute_standard_errors=False)
 
-    # Categories 2, 2, 3, 2 and 4: K - 1 + K * sum(C_j - 1) = 2 + 3 * 8.
     assert result.n_parameters == 26
     assert result.model.n_parameters == 26
     assert list(result.model.n_categories) == [2, 2, 3, 2, 4]
@@ -419,8 +404,6 @@ def test_declared_unused_categories_get_zero_probability():
 
 
 def test_unidentified_model_warns_and_reports_nan_standard_errors(lsat7):
-    # Three binary items have 7 pattern degrees of freedom; three classes
-    # need 11 parameters.
     with pytest.warns(RuntimeWarning, match="singular"):
         result = fit_lca(lsat7[:, :3], 3, n_starts=3, seed=0, **TIGHT)
 

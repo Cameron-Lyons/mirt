@@ -35,12 +35,12 @@ def dataframe_backend(request: pytest.FixtureRequest) -> Iterator[str]:
 
 def _records(frame: object) -> list[dict[str, object]]:
     if hasattr(frame, "to_dicts"):
-        return frame.to_dicts()  # type: ignore[no-any-return, union-attr]
-    return frame.to_dict(orient="records")  # type: ignore[no-any-return, union-attr]
+        return frame.to_dicts()
+    return frame.to_dict(orient="records")
 
 
 def _columns(frame: object) -> list[str]:
-    return list(frame.columns)  # type: ignore[union-attr]
+    return list(frame.columns)
 
 
 def _result(
@@ -93,7 +93,7 @@ def _result(
 @pytest.mark.parametrize("n_groups", [True, np.bool_(False), 1, 2.5])
 def test_constructor_rejects_invalid_group_counts(n_groups: object) -> None:
     with pytest.raises(ValueError, match="n_groups"):
-        MultigroupModel(TwoParameterLogistic(2), n_groups)  # type: ignore[arg-type]
+        MultigroupModel(TwoParameterLogistic(2), n_groups)
 
 
 @pytest.mark.parametrize(
@@ -111,7 +111,7 @@ def test_constructor_validates_group_labels(labels: object, match: str) -> None:
         MultigroupModel(
             TwoParameterLogistic(2),
             2,
-            labels,  # type: ignore[arg-type]
+            labels,
         )
 
 
@@ -131,7 +131,7 @@ def test_group_access_rejects_invalid_indices(group_idx: object) -> None:
     expected_error = TypeError if isinstance(group_idx, (bool, float)) else IndexError
 
     with pytest.raises(expected_error):
-        model.get_group_model(group_idx)  # type: ignore[arg-type]
+        model.get_group_model(group_idx)
 
     assert model.get_group_model(np.int64(1)) is model.group_models[1]
 
@@ -153,7 +153,7 @@ def test_item_subset_validation(indices: list[object], error: type[Exception]) -
     with pytest.raises(error):
         model.set_shared_parameter(
             "difficulty",
-            indices,  # type: ignore[arg-type]
+            indices,
         )
 
     with pytest.raises(ValueError, match="Unknown parameter"):
@@ -203,13 +203,13 @@ def test_full_sharing_can_restore_individually_freed_items() -> None:
     ids=["1pl", "2pl", "grm", "gpcm", "pcm", "nrm"],
 )
 def test_parameter_count_uses_statistically_free_components(base_model: object) -> None:
-    model = MultigroupModel(base_model, 3)  # type: ignore[arg-type]
+    model = MultigroupModel(base_model, 3)
 
-    assert model.n_parameters == base_model.n_parameters * 3  # type: ignore[union-attr]
+    assert model.n_parameters == base_model.n_parameters * 3
 
     for param_name in model.parameter_names:
         model.set_shared_parameter(param_name)
-    assert model.n_parameters == base_model.n_parameters  # type: ignore[union-attr]
+    assert model.n_parameters == base_model.n_parameters
 
 
 def test_parameter_count_handles_partial_invariance() -> None:
@@ -290,7 +290,7 @@ def test_synchronization_batches_changed_shared_values_per_group(
             **params: np.ndarray,
         ) -> object:
             call_counts[_group_idx] += 1
-            return _original(**params)  # type: ignore[operator]
+            return _original(**params)
 
         monkeypatch.setattr(group_model, "set_parameters", tracked_set_parameters)
 
@@ -377,7 +377,7 @@ def test_coefficient_table_validates_group(group: object) -> None:
         expected = IndexError
 
     with pytest.raises(expected):
-        result.coef(group)  # type: ignore[arg-type]
+        result.coef(group)
 
 
 def test_coefficient_table_can_include_standard_errors(
@@ -393,7 +393,7 @@ def test_coefficient_table_can_include_standard_errors(
     assert rows[0]["difficulty_se"] == pytest.approx(0.1)
     assert np.isnan(rows[0]["discrimination_se"])
     with pytest.raises(TypeError, match="boolean"):
-        result.coef(0, include_standard_errors=1)  # type: ignore[arg-type]
+        result.coef(0, include_standard_errors=1)
 
     result.standard_errors["difficulty"][0] = np.array([0.1])
     with pytest.raises(ValueError, match="match the parameter shape"):
@@ -452,7 +452,7 @@ def _scored_fit() -> tuple[MultigroupFitResult, np.ndarray, np.ndarray]:
     theta = np.concatenate([rng.normal(0.0, 1.0, 150), rng.normal(0.8, 1.3, 150)])
     p = 1 / (1 + np.exp(-slopes * (theta[:, None] - difficulty)))
     data = (rng.random(p.shape) < p).astype(int)
-    data[150:, 5] = -1  # an item the focal group never answered
+    data[150:, 5] = -1
     groups = np.array(["ref"] * 150 + ["focal"] * 150)
     result = fit_multigroup(
         data,
@@ -487,7 +487,6 @@ def test_multigroup_scores_use_each_group_and_its_prior(method: str) -> None:
             scores.standard_error[rows], expected.standard_error
         )
     if method != "ML":
-        # The focal prior, not the reference N(0, 1), shrinks focal scores.
         focal = groups[order] == "focal"
         standard = mirt.fscores(
             result.model.get_group_model(0), data[order][focal], method=method

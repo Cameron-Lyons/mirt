@@ -147,9 +147,6 @@ class MLScorer:
             type(self) is MLScorer
             and per_pattern_hook not in vars(self)
             and supports_row_batched_scoring(model)
-            # Newton search is local; built-in multidimensional likelihoods
-            # are log-concave, while noncompensatory and custom curves can
-            # have several maxima.
             and (n_factors == 1 or uses_builtin_model_hooks(model, likelihood=True))
         ):
 

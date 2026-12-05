@@ -154,7 +154,6 @@ def test_bounded_scalar_minimize_matches_scipy_per_row(
         )
         assert x[row] == expected.x
         assert fun[row] == expected.fun
-    # Linear rows have their optimum at a bound.
     linear = (shapes == 2) & (maxiter == 500)
     assert np.all((x[linear] - lower < 1e-3) | (upper - x[linear] < 1e-3))
 
@@ -173,8 +172,6 @@ def test_bounded_scalar_minimize_evaluates_only_active_rows() -> None:
 
     def objective(rows: np.ndarray, x: np.ndarray) -> np.ndarray:
         evaluated.append(rows.size)
-        # A parabola converges in a few steps; a linear row needs many golden
-        # sections to reach its bound.
         return np.where(rows == 0, (x - 1.0) ** 2, x)
 
     x, _ = bounded_scalar_minimize(objective, 2, -1.0, 5.0)
@@ -251,8 +248,6 @@ def test_batched_unidimensional_scorers_match_per_pattern_search(
         lambda pattern: map_scorer._score_unidimensional(model, pattern, 0.3, 1.5),
     )
     assert_allclose(map_theta[inverse], map_ref_theta, rtol=0.0, atol=1e-8)
-    # MAP SEs are second finite differences with a 1e-5 step; last-bit changes
-    # in the likelihood move them by roughly 1e-5 relative.
     assert_allclose(map_se[inverse], map_ref_se, rtol=1e-4)
     _assert_same_uncertainty_masks(map_se[inverse], map_ref_se)
 
@@ -358,7 +353,7 @@ def test_wle_information_override_keeps_per_pattern_path(
 def test_scorer_subclasses_keep_per_pattern_hooks(scorer_type: type) -> None:
     calls = 0
 
-    class Counting(scorer_type):  # type: ignore[misc, valid-type]
+    class Counting(scorer_type):
         def _score_unidimensional(self, *args, **kwargs):
             nonlocal calls
             calls += 1
@@ -387,7 +382,7 @@ def test_instance_likelihood_override_keeps_per_pattern_path() -> None:
         rows_seen.append(theta.shape[0])
         return original(responses, theta)
 
-    model.log_likelihood = counted  # type: ignore[method-assign]
+    model.log_likelihood = counted
 
     MLScorer().score(model, responses)
 
@@ -399,7 +394,7 @@ def test_batched_hessian_se_matches_single_row_reference() -> None:
     n_rows = 12
     curvature = rng.uniform(0.5, 3.0, (n_rows, 3))
     coupling = rng.uniform(-0.3, 0.3, n_rows)
-    curvature[0, 2] = 0.0  # A flat direction yields a singular Hessian.
+    curvature[0, 2] = 0.0
 
     def row_objective(row: int, x: np.ndarray) -> float:
         return float(
@@ -455,8 +450,6 @@ def test_batched_newton_minimize_solves_box_constrained_quadratics() -> None:
     assert np.all((x >= -1.5) & (x <= 1.5))
     assert_allclose(fun, objective(np.arange(n_rows), x))
     for row in range(n_rows):
-        # Projected-gradient optimality: free coordinates have zero gradient
-        # and bound coordinates have gradients pointing out of the box.
         gradient = hessians[row] @ (x[row] - centers[row])
         at_lower = x[row] <= -1.5
         at_upper = x[row] >= 1.5
@@ -504,7 +497,6 @@ def _map_objective(
         ),
         ("GRM", 2, np.array([[1.0, 0.6], [0.6, 1.5]]), (-6.0, 6.0)),
         ("GRM", 3, None, (-6.0, 6.0)),
-        # Tight bounds leave many posterior modes on a face of the box.
         ("2PL", 2, np.array([[1.0, 0.7], [0.7, 1.0]]), (-0.5, 0.4)),
     ],
 )
@@ -607,8 +599,6 @@ def test_multidimensional_map_override_keeps_per_pattern_path(
 
 
 def test_multimodal_noncompensatory_map_keeps_lbfgsb_search() -> None:
-    # Noncompensatory posteriors can be multimodal. Newton from the prior mean
-    # settles here on a mode whose objective is about 0.85 worse.
     model = NoncompensatoryModel(6, n_factors=2)
     model.set_parameters(
         discrimination=np.array(

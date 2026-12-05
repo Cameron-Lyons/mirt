@@ -858,8 +858,6 @@ class TestAverageMI:
         np.testing.assert_allclose(result.total_variance, [4.0, 7.0])
 
     def test_reports_r_t_statistics_and_p_values(self):
-        # R mirt 1.48 averageMI(par, SEpar) for three parameters over four
-        # imputations.
         estimates = [
             np.array([0.5, -1.2, 0.1]),
             np.array([0.62, -1.0, 0.05]),

@@ -191,7 +191,6 @@ def test_gaussian_reductions_avoid_pointwise_covariance_tensors(method: str) -> 
     finally:
         tracemalloc.stop()
 
-    # Allow scratch matrices and vectors, but no per-point outer-product tensor.
     assert peak < 3 * points.nbytes
 
 

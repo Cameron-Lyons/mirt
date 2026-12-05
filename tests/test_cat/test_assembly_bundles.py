@@ -324,8 +324,6 @@ def test_parallel_forms_can_consist_entirely_of_required_bundle():
 
 @pytest.mark.performance
 def test_sparse_logistic_pool_assembly_bounds_traced_allocations():
-    # Initialize the large pool and warm the optimizer before measuring scratch
-    # space. A full theta-by-pool curve matrix alone would consume 13.2 MiB.
     model = TwoParameterLogistic(50_000)
     theta = np.linspace(-3, 3, 33)
     candidates = np.arange(0, 40_000, 1_000).tolist()

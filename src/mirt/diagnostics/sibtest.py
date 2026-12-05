@@ -656,7 +656,6 @@ def _group_moments(
     sums = np.bincount(scores, weights=values, minlength=n_levels)
     seconds = np.bincount(scores, weights=values**2, minlength=n_levels)
     means = sums / np.maximum(counts, 1)
-    # Unbiased within-stratum score variance, then variance of its mean.
     centered = np.maximum(seconds - sums * means, 0.0)
     mean_variances = centered / (np.maximum(counts - 1, 1) * np.maximum(counts, 1))
     return counts, means, mean_variances
@@ -982,8 +981,6 @@ def _compute_sibtest_statistics(
     )
     crossing_beta = abs(float(region_betas[0] - region_betas[1]))
     if n_permutations and rng is not None:
-        # R's randomize = TRUE: flip each stratum's difference, re-estimate
-        # the crossing, and compare |beta_cross| / SE with the observed value.
         permutation_p_value = float("nan")
         if standard_error > PROB_EPSILON:
             observed = np.abs(
@@ -1114,7 +1111,6 @@ def _compute_multigroup_statistics(
         return keep
 
     if mirt:
-        # R keeps a score when the groups of any one contrast qualify.
         eligible = np.any([qualifying(row != 0) for row in contrasts], axis=0)
         eligible &= np.all(counts[compared] > 0, axis=0)
     else:
@@ -1139,7 +1135,6 @@ def _compute_multigroup_statistics(
     pooled_counts = np.sum(counts[:, eligible], axis=0)
     weights = pooled_counts / np.sum(pooled_counts)
     used_contrasts = contrasts[:, compared]
-    # Rows are strata, columns are contrasts of the conditional group means.
     differences = (used_contrasts @ conditional[compared][:, eligible]).T
     group_variances = np.sum(weights**2 * mean_variances[compared][:, eligible], axis=1)
     covariance = (used_contrasts * group_variances) @ used_contrasts.T
@@ -1161,8 +1156,6 @@ def _compute_multigroup_statistics(
         )
 
     if mirt:
-        # R averages the pairwise crossings of a contrast's groups, weighted
-        # by pair size, and rounds the average to one significant digit.
         pair_regressions = {
             (first, second): _mirt_crossing_regression(
                 counts[first], counts[second], eligible
@@ -1222,8 +1215,6 @@ def _compute_multigroup_statistics(
     chi2 = float(_quadratic_form(covariance, crossing_beta[None, :])[0])
     permutation_p_value = None
     if options.n_permutations and options.rng is not None:
-        # R flips the sign of all group means in a stratum, which flips every
-        # contrast there, then re-estimates each contrast's crossing.
         flipped = _quadratic_form(
             covariance,
             crossing_effects(

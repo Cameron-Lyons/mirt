@@ -244,7 +244,6 @@ class TestWLEMultidimensionalWeighting:
             _simple_structure_model(), _SIMPLE_STRUCTURE_PATTERNS
         )
 
-        # fscores(method="WLE", max_theta=6) in R mirt 1.48.
         expected = np.array(
             [
                 [0.1690841, 0.09072772],
@@ -327,7 +326,6 @@ class TestWLEMultidimensionalWeighting:
                 + 0.5 * np.linalg.slogdet(information)[1]
             )
 
-        # L-BFGS-B stops on a looser tolerance than the Newton search.
         assert np.all(
             weighted_log_likelihood(batched.theta)
             >= weighted_log_likelihood(reference.theta) - 1e-9
@@ -339,7 +337,7 @@ class TestWLEMultidimensionalWeighting:
         """Unmeasured factors are zero with infinite SE; singular rows are NaN."""
         model = _simple_structure_model()
         slopes = model.parameters["slopes"].copy()
-        slopes[0] = [0.85, 1.7]  # Item 0 loads on both factors.
+        slopes[0] = [0.85, 1.7]
         model.set_parameters(slopes=slopes)
         patterns = np.array(
             [
@@ -350,9 +348,7 @@ class TestWLEMultidimensionalWeighting:
 
         for scorer in (WLEScorer(), type("PerPattern", (WLEScorer,), {})()):
             result = scorer.score(model, patterns)
-            # Row 0 measures F1 through items 0-4 and F2 only through item 0.
             assert np.all(np.isfinite(result.theta[0]))
-            # One item cannot identify two factors: no WLE exists.
             assert_allclose(result.theta[1], 0.0)
             assert np.all(np.isnan(result.standard_error[1]))
 
@@ -529,7 +525,6 @@ class TestWLEGlobalMaximum:
         assert np.max(gap) < 1e-6
 
     def test_batched_2pl_search_finds_global_maximum(self, mixed_bank):
-        # Regression: 19% of these patterns stopped on a lower local maximum.
         theta = WLEScorer().score(mixed_bank[0], mixed_bank[1]).theta.ravel()
         self._assert_global(mixed_bank, theta)
 
@@ -545,13 +540,11 @@ class TestWLEGlobalMaximum:
         import copy
 
         model = copy.deepcopy(mixed_bank[0])
-        model.probability = model.probability  # forces the per-pattern path
+        model.probability = model.probability
         theta = WLEScorer().score(model, mixed_bank[1]).theta.ravel()
         self._assert_global(mixed_bank, theta)
 
     def test_bimodal_pattern_matches_r(self):
-        # R mirt 1.48 fscores(method="WLE", theta_lim=c(-6, 6)) on the same
-        # parameters; the local search used to return -2.912.
         model, _ = _mixed_discrimination_bank()
         pattern = np.array(
             [[1, -1, 0, 1, 1, -1, -1, -1, -1, 1, -1, 1, 0, 0, -1, 0, -1, 0, 0, -1]]
@@ -561,8 +554,6 @@ class TestWLEGlobalMaximum:
 
 
 def test_2pl_wle_honours_instance_hook_overrides():
-    # Regression: an exact 2PL went to a native kernel even when its
-    # probability curves were overridden on the instance.
     import types
 
     from mirt.models.dichotomous import TwoParameterLogistic
@@ -586,8 +577,6 @@ def test_2pl_wle_honours_instance_hook_overrides():
 
 
 def test_2pl_batch_matches_the_per_pattern_search_with_missing_codes():
-    # The batched 2PL search replaced a native kernel; it must agree with the
-    # per-pattern search for every missing code and an all-missing pattern.
     from mirt.models.dichotomous import TwoParameterLogistic
 
     responses = np.array(

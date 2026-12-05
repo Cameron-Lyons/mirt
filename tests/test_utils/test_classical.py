@@ -219,8 +219,6 @@ def test_alpha_if_deleted_batches_match_scalar_sparse_reference(
 def test_alpha_if_deleted_native_matches_sparse_fallback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # The zero-filled kernels agree; traditional() itself handles missing
-    # responses by complete cases or pairs.
     responses = np.array(
         [
             [1.0, np.nan, np.nan, np.nan],
@@ -436,7 +434,7 @@ def test_native_alpha_accepts_readonly_response_layouts(monkeypatch, layout) -> 
 
 def test_traditional_validates_correlation_option() -> None:
     with pytest.raises(ValueError, match="must be boolean"):
-        traditional([[0, 1], [1, 0]], use_corrected_correlation="yes")  # type: ignore[arg-type]
+        traditional([[0, 1], [1, 0]], use_corrected_correlation="yes")
 
 
 @pytest.mark.parametrize(
@@ -457,10 +455,9 @@ def test_traditional_validates_responses(
     message: str,
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        traditional(responses)  # type: ignore[arg-type]
+        traditional(responses)
 
 
-# Polytomous scores and R mirt 1.48 itemstats(small) / itemstats(small_missing).
 _SMALL_POLYTOMOUS = np.array(
     [
         [1, 2, 0, 1],
@@ -595,7 +592,6 @@ def test_traditional_alpha_is_unbiased_under_random_missingness() -> None:
     masked = np.random.default_rng(2).random(responses.shape) < 0.1
     incomplete = np.where(masked, -1, responses)
 
-    # Counting missing responses as zero in the totals gave 0.63 here.
     assert traditional(incomplete).alpha == pytest.approx(full, abs=0.03)
     assert traditional(incomplete, missing="pairwise").alpha == pytest.approx(
         full, abs=0.01
@@ -603,7 +599,6 @@ def test_traditional_alpha_is_unbiased_under_random_missingness() -> None:
 
 
 def test_traditional_warns_when_no_respondent_answers_every_item() -> None:
-    # A planned-missing design: each respondent sees two of three items.
     responses = np.array(
         [
             [1, 1, -1],
@@ -625,7 +620,7 @@ def test_traditional_warns_when_no_respondent_answers_every_item() -> None:
 
 def test_traditional_validates_missing_policy() -> None:
     with pytest.raises(MirtValidationError, match="'complete' or 'pairwise'"):
-        traditional([[0, 1], [1, 0]], missing="listwise")  # type: ignore[arg-type]
+        traditional([[0, 1], [1, 0]], missing="listwise")
 
 
 def test_item_fit_chisq_is_deprecated() -> None:
@@ -874,7 +869,7 @@ def test_item_fit_validates_arguments(
     message: str,
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        item_fit_chisq(responses, expected, **kwargs)  # type: ignore[arg-type]
+        item_fit_chisq(responses, expected, **kwargs)
 
 
 def test_itemstats_reports_missing_proportions_and_valid_counts() -> None:
@@ -999,7 +994,7 @@ def test_itemstats_can_propagate_missing_statistics() -> None:
 
 def test_itemstats_validates_missing_policy() -> None:
     with pytest.raises(ValueError, match="na_rm must be boolean"):
-        itemstats([[0, 1], [1, 0]], na_rm="yes")  # type: ignore[arg-type]
+        itemstats([[0, 1], [1, 0]], na_rm="yes")
 
 
 def test_itemstats_honors_custom_and_negative_missing_codes() -> None:
@@ -1032,7 +1027,7 @@ def test_itemstats_dataframe_validates_item_names() -> None:
 )
 def test_itemstats_validates_responses(responses: object, message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        itemstats(responses)  # type: ignore[arg-type]
+        itemstats(responses)
 
 
 def test_response_validation_checks_later_chunks(

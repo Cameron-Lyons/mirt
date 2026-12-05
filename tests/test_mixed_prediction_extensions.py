@@ -291,9 +291,6 @@ def test_shrinkage_validates_variance_components(
 
 
 def test_fit_retains_effect_metadata_and_honors_controls(monkeypatch) -> None:
-    # Person covariates are fitted jointly with the items by marginal
-    # maximum likelihood (tests/test_estimation/test_mixed.py); item
-    # covariates regress the base-model difficulties.
     responses = np.array(
         [
             [0, 0, 0],
@@ -348,7 +345,6 @@ def test_fit_retains_effect_metadata_and_honors_controls(monkeypatch) -> None:
     assert result.item_intercept == pytest.approx(-1.0)
     np.testing.assert_allclose(result.item_effects, [0.5])
     np.testing.assert_allclose(estimator.predict_difficulty([[4.0]]), [1.0])
-    # The second-stage item regression does not enter the likelihood.
     assert result.log_likelihood == pytest.approx(-10.0)
     assert result.aic == pytest.approx(20.0 + 2 * 6)
 

@@ -22,8 +22,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture(autouse=True)
 def _restore_lazy_namespaces():
     """Undo lazy exports these checks resolve, so lazy-import tests stay valid."""
-    # Import the (lazy) subpackages first so their pristine namespaces are
-    # recorded; exports these checks resolve are then removed afterwards.
     for info in pkgutil.iter_modules(mirt.__path__, "mirt."):
         if info.ispkg:
             importlib.import_module(info.name)
@@ -212,8 +210,6 @@ def test_api_reference_symbols_exist() -> None:
 
 def test_quickstart_fit_and_score_smoke() -> None:
     """Core quickstart flow should run end-to-end on bundled sample data."""
-    # The rows are sorted by response pattern, so the first 100 answer item 1
-    # incorrectly throughout, an item fit_mirt (like R) cannot estimate.
     responses = mirt.load_dataset("LSAT7")["data"][::10]
 
     result = mirt.fit_mirt(

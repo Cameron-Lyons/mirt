@@ -73,8 +73,6 @@ def _information_standard_errors(
     return standard_error
 
 
-# Spacing of the grid that brackets the global maximum of the weighted
-# likelihood, and the number of its highest grid maxima refined per pattern.
 _WLE_GRID_SPACING = 0.25
 _WLE_MAX_PEAKS = 3
 
@@ -351,9 +349,6 @@ class WLEScorer:
         )
         theta_hat, best = float(result.x), -float(result.fun)
 
-        # The weighted likelihood can have several local maxima; search the
-        # grid maxima that the bounded search did not reach. The grid is
-        # evaluated in one call, as EAP evaluates its quadrature points.
         grid = _wle_grid(*self.bounds)
         grid_theta = grid[:, None]
         grid_ll = np.asarray(
@@ -432,7 +427,6 @@ class WLEScorer:
         ) -> NDArray[np.float64]:
             return neg_weighted_log_likelihood(subset[selected], values)
 
-        # Move estimates at a local maximum to a higher grid maximum's peak.
         grid = _wle_grid(*self.bounds)
         values = _weighted_log_likelihood_grid(model, patterns, observed, grid)
         for subset, lower, upper in _wle_peak_brackets(
@@ -557,8 +551,6 @@ class WLEScorer:
         standard_error[rows[solved]] = _information_standard_errors(
             information, measured[solved]
         )
-        # Rows without a finite weighted likelihood at the origin have a
-        # singular information matrix everywhere, hence no WLE.
         singular = np.flatnonzero(~converged & ~np.isfinite(fun))
         standard_error[rows[singular]] = np.where(measured[singular], np.nan, np.inf)
         for row in rows[~converged & np.isfinite(fun)]:

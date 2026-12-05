@@ -19,7 +19,6 @@ from mirt.models import (
 
 def _model(n_factors: int, *, polytomous: bool = False):
     if polytomous and n_factors == 2:
-        # MCAT needs exact polytomous Fisher matrices, which GPCM defines.
         model = GeneralizedPartialCredit(n_items=3, n_factors=2, n_categories=[2, 3, 4])
         model.set_parameters(
             discrimination=np.array([[0.8, 1.1], [1.2, 0.7], [1.5, 1.3]]),
@@ -100,7 +99,6 @@ def test_invalid_dichotomous_answer_preserves_session_and_exposure(n_factors, re
     for field in ("selection_counts", "opportunity_counts", "eligibility_counts"):
         assert_array_equal(getattr(after_report, field), getattr(report, field))
 
-    # Correcting the answer must use the same disclosed item, exactly once.
     after = engine.administer_item(np.int64(1))
     assert after.items_administered == before.items_administered + [before.next_item]
     assert after.responses == [0, 1]
@@ -111,7 +109,6 @@ def test_invalid_dichotomous_answer_preserves_session_and_exposure(n_factors, re
 def test_rejecting_an_answer_does_not_change_final_estimate_or_adaptive_path(n_factors):
     clean, clean_exposure = _engine(n_factors)
     corrected, corrected_exposure = _engine(n_factors)
-    # Independent EAP buffers can round posterior reductions differently.
     roundoff = 32 * np.finfo(np.float64).eps
     count_fields = ("selection_counts", "opportunity_counts", "eligibility_counts")
 

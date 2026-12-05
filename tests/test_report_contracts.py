@@ -340,7 +340,6 @@ def grm_report_data() -> tuple[Any, np.ndarray]:
 def test_reports_include_every_matrix_parameter_cell(
     grm_report_data: tuple[Any, np.ndarray],
 ) -> None:
-    # Two-dimensional parameters such as GRM thresholds used to be omitted.
     result, responses = grm_report_data
     thresholds = result.model.parameters["thresholds"]
 
@@ -386,7 +385,6 @@ def test_reports_render_unknown_standard_errors_as_missing(
     for report in _parameter_reports(without_errors, responses):
         rows = _section_rows(report.generate(), "Item Parameters")
         assert rows
-        # Missing errors used to render as an exact 0.0000.
         assert all(row[3] == "NA" and row[-1] == "NA" for row in rows)
 
 
@@ -481,8 +479,6 @@ def ordinal_family_fits() -> dict[str, tuple[Any, np.ndarray]]:
 def test_item_reports_draw_wright_maps_for_every_family(
     ordinal_family_fits: dict[str, tuple[Any, np.ndarray]], family: str
 ) -> None:
-    # These families used to fail the report: the Wright map raised for
-    # step parameters, nominal intercepts, zero slopes and mixed models.
     from mirt import fscores
 
     result, responses = ordinal_family_fits[family]
@@ -521,7 +517,6 @@ def test_full_diagnostic_notes_a_missing_wright_map(
 def test_reports_read_nullable_and_reordered_frames(
     fitted_report_data: tuple[Any, np.ndarray],
 ) -> None:
-    # pd.NA used to fail every report: np.asarray made an object array.
     import pandas as pd
 
     from mirt import fit_mirt
@@ -551,9 +546,6 @@ def test_reports_read_nullable_and_reordered_frames(
 def test_fit_reports_name_the_limited_information_statistic(
     fitted_report_data: tuple[Any, np.ndarray],
 ) -> None:
-    # Six five-category GRM items have 30 parameters and 21 M2* moments, so
-    # M2* has no degrees of freedom and compute_fit_indices falls back to C2
-    # with a warning; the reports labelled that value "M2".
     import warnings
 
     from mirt import fit_mirt, simdata

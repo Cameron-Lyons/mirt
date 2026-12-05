@@ -54,12 +54,8 @@ _DEFAULT_REDUCED_MODELS: tuple[ReducedModelType, ...] = (
     "saturated",
 )
 _MAX_GDINA_PROBABILITY_CHUNK_ENTRIES = 1_000_000
-# Implied success probabilities may leave [0, 1] by this much, as converged
-# constrained optimizers do, before a coefficient vector is rejected.
 _PROBABILITY_RANGE_TOLERANCE = 1e-9
 _DEFAULT_HIGHER_ORDER_QUADRATURE = 31
-# Box constraints of the higher-order structural M-step, on the loadings and
-# on the intercepts -loading * threshold.
 _HIGHER_ORDER_LOADING_BOUNDS = (0.1, 5.0)
 _HIGHER_ORDER_INTERCEPT_BOUNDS = (-10.0, 10.0)
 
@@ -405,8 +401,6 @@ class GDINA(BaseCDM):
             delta = np.zeros(n_params)
             delta[0] = 0.2
             if model_type == "ACDM":
-                # Additive effects summing to 0.6 keep every group probability
-                # in [0.2, 0.8].
                 delta[1:] = 0.6 / max(1, n_params - 1)
             elif n_params > 1:
                 delta[-1] = 0.6
@@ -496,8 +490,6 @@ class GDINA(BaseCDM):
                 parameter="delta",
             )
         if model_type in ("DINA", "DINO", "saturated"):
-            # Gate and saturated coefficients are probabilities themselves,
-            # including a coefficient that no latent group uses.
             probabilities = delta
         else:
             probabilities = _reduced_group_probabilities(
@@ -605,8 +597,6 @@ class GDINA(BaseCDM):
             return np.concatenate(
                 ([log_parameters[0] + np.sum(log_parameters[1:])], -log_parameters[1:])
             )
-        # Moebius inversion over the subsets of required attributes turns the
-        # latent-group probabilities into main effects and interactions.
         effects = delta.copy()
         for bit in range(n_required):
             has_bit = (np.arange(effects.size) >> bit) & 1 == 1
@@ -1161,8 +1151,6 @@ class GDINA(BaseCDM):
         initial = np.zeros(design.shape[1], dtype=np.float64)
         initial[0] = global_rate
         if start is not None and start.shape == initial.shape:
-            # Warm-start EM M-steps from the current estimates when they
-            # satisfy the bounds and the probability constraints.
             start_probabilities = design @ start
             if (
                 np.all(np.isfinite(start))
@@ -1615,8 +1603,6 @@ class HigherOrderCDM(BaseCDM):
 
     model_name = "HigherOrderCDM"
     _global_parameters = frozenset({"loadings", "thresholds"})
-    # Itemwise estimators cannot move the structural loadings and thresholds;
-    # this names the estimator that integrates the higher-order trait.
     dedicated_estimator = "mirt.fit_higher_order_cdm"
     _item_parameters = frozenset({"delta", "delta_n_params", "reduced_model_code"})
 
@@ -1650,8 +1636,6 @@ class HigherOrderCDM(BaseCDM):
         self._hierarchy = hierarchy
         self._loadings = np.ones(n_attributes, dtype=np.float64)
         self._thresholds = np.zeros(n_attributes, dtype=np.float64)
-        # Standard-normal grid integrating P(alpha | theta) into the implied
-        # class probabilities.
         self._n_quad = _DEFAULT_HIGHER_ORDER_QUADRATURE
 
         self._base_cdm = GDINA(
@@ -1916,8 +1900,6 @@ class HigherOrderCDM(BaseCDM):
         log_pattern_probability = (
             log_mastery @ patterns.T + log_nonmastery @ (1 - patterns).T
         )
-        # Shift before normalizing: near the float limit, adding log(2) to a
-        # huge negative maximum is lost to rounding.
         log_pattern_probability -= np.max(
             log_pattern_probability, axis=1, keepdims=True
         )
@@ -2058,8 +2040,6 @@ class HigherOrderCDM(BaseCDM):
         theta_values = self._validate_theta(theta)
         pattern_probability = self.pattern_probability(theta_values)
         patterns = self._valid_patterns
-        # d log P(alpha | theta) / dtheta = sum_k lambda_k (alpha_k - E[alpha_k]),
-        # with the expectation under the (hierarchy-normalized) pattern law.
         expected_mastery = pattern_probability @ patterns
         score = (
             patterns @ self._loadings
@@ -2168,8 +2148,6 @@ def _gdina_item_m_step(
     group_patterns: list[NDArray[np.int_]],
 ) -> None:
     """Refit every item to the expected latent-group counts of one E-step."""
-    # Two GEMMs give every item's expected totals and successes per pattern;
-    # each item then pools its patterns into its latent groups.
     pattern_totals = observed.T @ posterior
     pattern_successes = correct.T @ posterior
     for item_idx in range(model.n_items):
@@ -2285,7 +2263,6 @@ def fit_gdina(
         )
         prev_ll = current_ll
     else:
-        # The last M-step followed the last E-step; evaluate its estimates.
         _, current_ll = _class_posterior(
             _pattern_log_likelihood_matrix(
                 correct, incorrect, model.probability(patterns)
@@ -2338,8 +2315,6 @@ def _fit_higher_order_structure(
         unnormalized = (
             log_mastery @ pattern_values.T + log_nonmastery @ (1.0 - pattern_values).T
         )
-        # The normalizer is one without a hierarchy; with one, it renormalizes
-        # P(alpha | theta) over the valid patterns.
         log_normalizer = logsumexp(unnormalized, axis=1)
         value = float(
             np.sum(expected_counts * unnormalized)
@@ -2457,7 +2432,6 @@ def fit_higher_order_cdm(
     n_iterations = max_iter
 
     for iteration in range(max_iter):
-        # Joint prior mass w_q P(alpha | theta_q) of each node and pattern.
         joint_prior = quad_weights[:, np.newaxis] * model.pattern_probability(
             quad_points
         )
@@ -2478,9 +2452,6 @@ def fit_higher_order_cdm(
         _gdina_item_m_step(
             item_model, posterior, correct, observed, group_indices, group_patterns
         )
-        # Theta is independent of the responses given alpha, so each
-        # pattern's posterior mass splits across the nodes in proportion to
-        # its joint prior mass.
         pattern_mass = np.sum(posterior, axis=0)
         node_share = np.divide(
             pattern_mass,
@@ -2499,7 +2470,6 @@ def fit_higher_order_cdm(
         model._thresholds = thresholds
         prev_ll = current_ll
     else:
-        # The last M-step followed the last E-step; evaluate its estimates.
         class_probs = model._default_pattern_prior()
         _, current_ll = _class_posterior(
             _pattern_log_likelihood_matrix(

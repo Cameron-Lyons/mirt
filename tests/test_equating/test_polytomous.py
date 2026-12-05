@@ -423,7 +423,6 @@ class TestLinkerDispatch:
                     [0, 1, 2, 3, 4],
                     method=method,
                 )
-                # The fixtures move the new form forward by (A_true, B_true).
                 assert pytest.approx(1.0 / A_true, abs=1e-6) == result.constants.A
                 assert pytest.approx(-B_true / A_true, abs=1e-6) == result.constants.B
                 assert result.anchor_diagnostics.item_indices == [0, 1, 2, 3, 4]

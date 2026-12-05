@@ -12,9 +12,6 @@ from mirt.models.dichotomous import TwoParameterLogistic, UnipolarLogLogistic
 _MIN_FLOAT = np.nextafter(0.0, 1.0)
 _MAX_FLOAT = np.finfo(float).max
 
-# R mirt 1.48: an itemtype = "ULL" item with eta1 = 1.39342 and
-# log_lambda1 = -0.3722916, evaluated with probtrace() and iteminfo() at the
-# unipolar trait values below. iteminfo() is information about tau itself.
 _R_ETA = 1.39342
 _R_LOG_LAMBDA = -0.3722916
 _R_TAU = np.array([0.01, 0.5, 1.0, 2.0, 5.0, 20.0])
@@ -47,7 +44,6 @@ def _decimal_curve(theta, slope, location=0.0):
         z = a * (t - b)
         if abs(z) > 10_000:
             return (1.0 if z > 0 else 0.0), 0.0
-        # Both values use the far tail, so that neither cancels to zero.
         tail = (-abs(z)).exp()
         probability = 1 / (1 + tail) if z >= 0 else tail / (1 + tail)
         information = a * a * tail / (1 + tail) ** 2
@@ -113,7 +109,6 @@ def test_marginal_fit_on_the_log_trait_matches_the_logistic_likelihood():
         discrimination=eta, difficulty=-log_lambda / eta
     )
     responses = generator.simulate(rng.normal(size=600), seed=4)
-    # Items endorsed by more than a quarter of respondents are now fittable.
     assert responses.mean(axis=0).max() > 0.6
 
     def fit(model):

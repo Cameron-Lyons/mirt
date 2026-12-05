@@ -249,8 +249,6 @@ def _polytomous_cases() -> list[tuple[object, object, np.ndarray]]:
 
 @pytest.mark.parametrize("polytomous_backend", _POLYTOMOUS_BACKENDS, indirect=True)
 def test_polytomous_likelihoods_treat_nan_as_missing(polytomous_backend: str) -> None:
-    # Regression: the NumPy path dropped every item whose column held a NaN,
-    # also for the persons who answered it.
     responses = np.array([[0.0, 1.0, 2.0], [np.nan, 1.0, 2.0], [2.0, np.nan, 0.0]])
     coded = np.where(np.isnan(responses), -1, responses).astype(np.int64)
     quad_points = np.array([-2.0, 0.0, 2.0])
@@ -271,8 +269,6 @@ def test_polytomous_likelihoods_treat_nan_as_missing(polytomous_backend: str) ->
 def test_polytomous_likelihoods_do_not_wrap_large_codes(
     polytomous_backend: str,
 ) -> None:
-    # Regression: the native path cast int64 codes to int32, reading 2**33 as
-    # category 0 and -(2**32) + 1 as category 1.
     quad_points = np.array([-1.0, 1.0])
     discrimination = np.array([1.0, 1.5])
     n_categories = np.array([3, 3], dtype=np.int32)
@@ -299,7 +295,6 @@ def test_polytomous_likelihoods_do_not_wrap_large_codes(
 def test_polytomous_likelihoods_propagate_nan_parameters(
     polytomous_backend: str,
 ) -> None:
-    # Regression: the native kernels floored NaN probabilities at 1e-10.
     responses = np.array([[0, 1, 2], [-1, 1, 2]])
     quad_points = np.array([-1.0, 1.0])
     discrimination = np.array([1.0, 1.2, 0.9])
@@ -319,8 +314,6 @@ def test_polytomous_likelihoods_propagate_nan_parameters(
 def test_native_polytomous_kernels_propagate_nan_to_the_persons_it_affects(
     parameter: str,
 ) -> None:
-    # Regression: f64::max(NaN, 1e-10) floored NaN category probabilities, so
-    # the kernels returned log(1e-10) where the parameter was NaN.
     from mirt import mirt_rs
 
     responses = np.array([[2, 1, 0], [-1, 1, 2]], dtype=np.int32)
@@ -338,6 +331,5 @@ def test_native_polytomous_kernels_propagate_nan_to_the_persons_it_affects(
         else:
             locations[0, -1] = np.nan
         actual = kernel(responses, quad_points, discrimination, locations, n_categories)
-        # Only the first person answered item 0, in its top category.
         assert np.all(np.isnan(actual[0]))
         assert np.all(np.isfinite(actual[1]))

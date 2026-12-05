@@ -61,8 +61,6 @@ def test_every_backend_export_has_a_package_caller() -> None:
 
     package = Path(rust_backend.__file__).resolve().parents[2]
     backend = Path(rust_backend.__file__).resolve().parent
-    # Count names used in code, including lazy-import registry strings, but
-    # not mentions in comments or docstrings.
     referenced: set[str] = set()
     for path in package.rglob("*.py"):
         if backend in path.resolve().parents:

@@ -92,7 +92,6 @@ def test_native_polytomous_m_step_requires_starts_inside_the_boxes(
     [
         (mirt.TwoParameterLogistic(3), "discrimination", (0.1, 20.0)),
         (mirt.TwoParameterLogistic(3), "difficulty", (-30.0, 30.0)),
-        # Unrotated exploratory loadings may be negative.
         (mirt.TwoParameterLogistic(3, n_factors=2), "discrimination", (-20.0, 20.0)),
         (mirt.OneParameterLogistic(3), "discrimination", (0.1, 20.0)),
         (mirt.ThreeParameterLogistic(3), "discrimination", (0.1, 5.0)),
@@ -118,10 +117,6 @@ def _extreme_item_data():
 
 @pytest.mark.parametrize("quadrature", ["auto", "gauss-hermite"])
 def test_easy_hard_and_steep_items_are_not_pinned_to_the_old_box(quadrature):
-    # R mirt 1.48 (61 rectangular points) estimates b = -7.13 and 7.38 for
-    # the low-slope easy and hard items and a = 6.55 for the steep one; the
-    # former boxes pinned them at b = -6, 6 and a = 5. A Gauss-Hermite fit
-    # leaves the native 2PL kernel, whose box is that old one.
     data = _extreme_item_data()
     result = mirt.fit_mirt(data, quadrature=quadrature, compute_standard_errors=False)
     discrimination = result.model.parameters["discrimination"]
@@ -190,7 +185,6 @@ def _family_boxes():
 @pytest.mark.parametrize(("model", "name", "expected"), _family_boxes())
 def test_families_declare_boxes_their_setters_accept(model, name, expected):
     assert _parameter_bounds(model, name) == expected
-    # Every corner of the box is a valid value for every item.
     for value in expected:
         updated = model.parameters[name]
         updated[...] = value
@@ -217,7 +211,6 @@ def test_em_recovers_ideal_point_items():
     result = EMEstimator(max_iter=300).fit(IdealPointModel(8), responses)
 
     fitted = result.model
-    # The likelihood is unchanged by reversing the trait and every location.
     orientation = np.sign(np.corrcoef(fitted.location, location)[0, 1])
     assert result.converged
     np.testing.assert_allclose(orientation * fitted.location, location, atol=0.35)

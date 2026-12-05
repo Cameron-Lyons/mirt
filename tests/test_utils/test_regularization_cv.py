@@ -131,7 +131,6 @@ class TestHeldOutLikelihood:
         ebic_score = fold.score(result, "ebic")
 
         expected_bic = -(-2 * test_ll + 4 * np.log(4)) / 4
-        # Chen and Chen's term log C(4, 2) for 2 of 4 candidate loadings.
         expected_ebic = expected_bic - np.log(6) / 4
         assert bic_score == pytest.approx(expected_bic)
         assert ebic_score == pytest.approx(expected_ebic)
@@ -239,7 +238,7 @@ class TestCrossValidatedSelection:
             seed=4,
         )
 
-        assert len(built_grids) == 3  # One per fold and one for the full-data path.
+        assert len(built_grids) == 3
         assert grouped_rows == [12, 12]
 
     def test_selects_loading_structure_from_held_out_data(
@@ -488,8 +487,6 @@ def _two_factor_responses(n_persons=600, per_factor=6, seed=3):
 
 
 class TestDefaultPenaltyGrid:
-    # Zero loadings are stationary for every penalty, so the former
-    # lambda_max was ~1e-14 and both selectors evaluated and chose [0.0].
     def test_information_path_selects_a_sparse_model(self):
         responses = _two_factor_responses()
 

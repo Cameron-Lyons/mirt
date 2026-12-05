@@ -61,7 +61,6 @@ SEMethod = Literal[
     "sem",
     "fisher",
 ]
-# Methods built from each item's own expected complete-data likelihood.
 _ITEMWISE_METHODS = frozenset({"numerical", "central", "forward", "richardson"})
 
 
@@ -370,7 +369,6 @@ def _se_itemwise_numerical(
                     model, quadrature.nodes, counts, step, scheme=scheme
                 )
                 for name, values in errors.items():
-                    # Richardson combines the full and half steps.
                     result[name] = (
                         values if step == h else (4 * values - result[name]) / 3
                     )
@@ -378,8 +376,6 @@ def _se_itemwise_numerical(
         def compute_item(
             item: int,
         ) -> tuple[int, dict[str, float | NDArray[np.float64]]]:
-            # Preserve constructor state and bound instance methods as well as
-            # parameters. One isolated model serves all of this item's fields.
             local = model if workers == 1 else deepcopy(model)
             counts = category_counts.get(item)
             item_correct = None if correct is None else correct[item]
@@ -488,7 +484,6 @@ def shared_parameter_standard_errors(
     if not layout.size:
         return result
     if exact and has_analytic_item_derivatives(model):
-        # Shared coordinates trail every item's derivative terms.
         curvature = np.zeros(layout.size)
         for term, item_counts in zip(
             item_terms(model, nodes, _flatten_parameters(model)[1]), counts, strict=True

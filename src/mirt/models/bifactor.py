@@ -438,8 +438,6 @@ class GradedBifactorModel(_BifactorStructure, PolytomousItemModel):
 
     model_name = "GradedBifactor"
     supports_multidimensional = True
-    # R mirt leaves slopes and intercepts unbounded; these boxes match the
-    # logistic families'.
     _parameter_boxes = {
         "general_loadings": (-20.0, 20.0),
         "specific_loadings": (-20.0, 20.0),

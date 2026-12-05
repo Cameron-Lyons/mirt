@@ -286,7 +286,6 @@ def _factor_item_information(
     matrix_function = getattr(model, "item_information_matrix", None)
     matrices = None
     if callable(matrix_function):
-        # Mixed-format components may lack exact matrices.
         with suppress(MirtModelError, NotImplementedError):
             matrices = np.asarray(matrix_function(theta, item_idx), dtype=np.float64)
     if matrices is None:
@@ -354,7 +353,6 @@ def _information_curves(
 
     n_items, n_factors = _model_size(model)
     if n_factors > 1:
-        # Information along the plotted factor, not the trace over factors.
         item_curves = (
             np.column_stack(
                 [
@@ -876,7 +874,6 @@ def _item_locations(model: BaseItemModel, factor: int) -> NDArray[np.float64]:
             try:
                 locations[np.asarray(items)] = _item_locations(component, factor)
             except ValueError:
-                # Families without item locations, such as nominal items.
                 continue
         if not np.any(np.isfinite(locations)):
             raise ValueError("no item of this model has an item location")
@@ -929,8 +926,6 @@ def _item_locations(model: BaseItemModel, factor: int) -> NDArray[np.float64]:
         raise ValueError("model does not expose item location parameters")
 
     if scale_by_slopes and n_factors > 1:
-        # A slope-weighted location: the logit a @ theta - sum(a) * b is zero
-        # at theta_k = sum(a) * b / a_k when the other factors are zero.
         slopes = _slope_matrix(model, params, n_items, n_factors)
         if slopes is not None:
             denominator = slopes[:, factor]
@@ -1027,8 +1022,6 @@ def plot_person_item_map(
 
 
 _ETS_THRESHOLDS = {
-    # Zwick (2012): |MH D-DIF| of 1 and 1.5 for binary items, and |SMD/SD|
-    # above 0.17 and 0.25 for polytomous items, start classes B and C.
     "delta": (1.0, 1.5, "|MH D-DIF|"),
     "smd": (0.17, 0.25, "|SMD / SD|"),
 }

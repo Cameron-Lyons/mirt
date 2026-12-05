@@ -157,7 +157,6 @@ def test_representable_linked_abilities_survive_subtraction_overflow(backend):
 
 def test_observed_linking_preserves_reference_population_masses(backend):
     old, new, linking = _equivalent_forms(TwoParameterLogistic)
-    # The new form is deliberately easier even after placing it on the old scale.
     new.set_parameters(difficulty=new.parameters["difficulty"] - 0.35)
     theta = np.array([-2.0, -1.0, 0.2, 1.0, 2.0])
     masses = np.array([1.0, 7.0, 2.0, 3.0, 1.0])
@@ -320,5 +319,4 @@ def test_default_recursion_memory_does_not_scale_with_the_full_grid(backend):
         )
         expected_mean = (weights / weights.sum()) @ probability.sum(axis=1)
         assert np.arange(81) @ distribution == pytest.approx(expected_mean, rel=1e-12)
-    # A tenfold grid increase must not retain the full theta-by-score matrix.
     assert peaks[1] < 2 * peaks[0]

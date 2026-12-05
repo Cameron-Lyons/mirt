@@ -29,8 +29,6 @@ def _model(kind, slopes, intercepts):
 
 def _decimal_curve(point, slope, intercept):
     with localcontext() as context:
-        # Resolve products of the original binary floats before reducing
-        # precision for the nonlinear part of the reference calculation.
         context.prec = 3000
         points = [Decimal.from_float(float(value)) for value in point]
         slopes = [Decimal.from_float(float(value)) for value in slope]
@@ -314,5 +312,4 @@ def test_sparse_bifactor_pairs_do_not_copy_unused_item_bank():
     finally:
         tracemalloc.stop()
     np.testing.assert_array_equal(actual, expected)
-    # A copied factor-index vector alone would require 800 KB.
     assert peak < 64_000

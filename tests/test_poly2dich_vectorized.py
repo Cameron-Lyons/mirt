@@ -53,7 +53,6 @@ def test_poly2dich_adjacent_contrasts_only_neighbouring_categories():
 
     result = poly2dich(responses, method="adjacent")
 
-    # Split k is 1 for category k, 0 for category k - 1, missing otherwise.
     np.testing.assert_array_equal(
         result,
         [
@@ -69,7 +68,6 @@ def test_poly2dich_dummy_matches_r_mirt():
 
     result = poly2dich(responses, method="dummy")
 
-    # R mirt 1.48 poly2dich(): A_cat.0-2, B_cat.1-2 and C_cat.0, 1, 3.
     np.testing.assert_array_equal(
         result,
         [
@@ -91,7 +89,6 @@ def test_poly2dich_keeps_negative_missing_codes_missing(method):
 
     np.testing.assert_array_equal(np.isnan(result), responses < 0)
     if method == "median":
-        # The medians of the observed responses are 1.5 and 1.
         np.testing.assert_array_equal(result[2:, 0], [0.0, 1.0])
         np.testing.assert_array_equal(result[[0, 1, 3], 1], [0.0, 1.0, 1.0])
 

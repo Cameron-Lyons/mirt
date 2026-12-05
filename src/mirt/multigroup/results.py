@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from mirt.multigroup.model import MultigroupModel
     from mirt.results.score_result import ScoreResult
 
-# Fit statistics that ``to_dict`` writes and ``from_dict`` requires.
 _STATISTIC_FIELDS = (
     "invariance",
     "log_likelihood",

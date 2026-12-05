@@ -27,10 +27,6 @@ if TYPE_CHECKING:
 _PENALTY_TYPES = frozenset(("lasso", "ridge", "elastic_net"))
 _MAX_ESTEP_TEMP_ENTRIES = 1_000_000
 _EBIC_GAMMA = 0.5
-# EM iterations of the unpenalized reference fit. It only provides starting
-# values, adaptive weights and the path scale: after the first few dozen
-# iterations EM merely drifts along the rotation, on which the likelihood is
-# flat up to quadrature error.
 _REFERENCE_MAX_ITER = 100
 
 
@@ -767,7 +763,6 @@ class RegularizedMIRTEstimator(BaseEstimator):
         r_k_all, n_k_all = self._response_context(responses).expected_counts(
             posterior_weights
         )
-        # The native kernel selects its penalty by the L1 share alone.
         l1_share = self.penalty.l1_share
 
         if should_use_rust():

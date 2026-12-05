@@ -53,7 +53,6 @@ class TestPSISLOO:
 
         result = psis_loo(log_lik)
 
-        # Light-tailed importance ratios can legitimately produce negative k.
         assert np.all(np.isfinite(result.pareto_k))
         assert result.n_high_k >= 0
 

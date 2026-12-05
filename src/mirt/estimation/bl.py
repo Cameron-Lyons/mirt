@@ -46,12 +46,8 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.results.fit_result import FitResult
 
-# Central-difference steps for the marginal Hessian: an analytic gradient
-# tolerates a smaller step than second differences of the likelihood.
 _GRADIENT_STEP = 1e-5
 _LIKELIHOOD_STEP = 1e-4
-# scipy.optimize.minimize methods that cannot enforce the parameter boxes,
-# and those that BL gives analytic marginal gradients.
 _UNBOUNDED_METHODS = (
     "bfgs",
     "cg",
@@ -62,11 +58,8 @@ _UNBOUNDED_METHODS = (
     "trust-exact",
 )
 _GRADIENT_METHODS = ("l-bfgs-b", "tnc", "slsqp")
-# Projected Newton steps on the exact information that may finish a
-# quasi-Newton solution, and the step halvings each may take.
 _NEWTON_STEPS = 20
 _NEWTON_HALVINGS = 20
-# Optimizer boxes by stored parameter name; other parameters get (-10, 10).
 _BL_BOUNDS = {
     "discrimination": (0.1, 5.0),
     "slopes": (0.1, 5.0),
@@ -111,7 +104,7 @@ class BLEstimator(BaseEstimator):
         Print optimization progress.
     method : str, default="L-BFGS-B"
         Bounded optimization method of :func:`scipy.optimize.minimize`.
-        Built-in 1PL–4PL, GRM, GPCM, PCM, NRM, MIRT, and bifactor models
+        Built-in 1PL-4PL, GRM, GPCM, PCM, NRM, MIRT, and bifactor models
         use analytic marginal gradients with L-BFGS-B, TNC, or SLSQP.
         Custom models and likelihoods, and the derivative-free bounded
         methods such as Powell, retain numerical optimization. Methods that
@@ -160,7 +153,6 @@ class BLEstimator(BaseEstimator):
         self.n_quadpts = None if n_quadpts is None else validate_quadpts(n_quadpts)
         self.quadrature = validate_quadrature_rule(quadrature)
         if isinstance(method, str) and method.lower() in _UNBOUNDED_METHODS:
-            # Every coordinate has a box, which these methods would ignore.
             raise MirtValidationError(
                 f"method={method!r} cannot enforce the parameter bounds of "
                 "BLEstimator; use 'L-BFGS-B', 'TNC' or 'SLSQP'",
@@ -170,7 +162,6 @@ class BLEstimator(BaseEstimator):
             )
         self.method = method
         self._quadrature: GaussHermiteQuadrature | RectangularQuadrature | None = None
-        # The exact information at the latest point that needed it.
         self._information_cache: (
             tuple[NDArray[np.int_], NDArray[np.float64], LouisInformation] | None
         ) = None
@@ -210,7 +201,6 @@ class BLEstimator(BaseEstimator):
 
         tied = _family_tied_parameters(model)
         if tied:
-            # The joint vector would give every item its own value.
             raise MirtModelError(
                 f"BLEstimator cannot estimate {', '.join(tied)}, which "
                 f"{model.model_name} keeps equal across items; use EMEstimator, "
@@ -293,8 +283,6 @@ class BLEstimator(BaseEstimator):
         params, value = np.asarray(result.x, dtype=np.float64), float(result.fun)
         n_iterations = result.nit if hasattr(result, "nit") else 0
         converged = bool(result.success)
-        # Newton steps finish a solution the optimizer accepted; they do not
-        # extend a run that ``max_iter`` cut short.
         if converged and prepared is not None and params.size:
             finished = self._finish_with_newton(
                 model, responses, prepared, params, bounds, param_structure
@@ -332,7 +320,6 @@ class BLEstimator(BaseEstimator):
 
         n_params = len(params)
         if _uses_free_layout(model, param_structure):
-            # Leaves out the rotational indeterminacy of exploratory factors.
             n_params = model.n_parameters
         aic = -2 * final_ll + 2 * n_params
         bic = -2 * final_ll + np.log(n_persons) * n_params
@@ -454,7 +441,6 @@ class BLEstimator(BaseEstimator):
         if method == "nelder-mead":
             return {"maxiter": self.max_iter, "fatol": self.tol}
         if method is None:
-            # A custom minimizer receives the historical options.
             return {"maxiter": self.max_iter, "ftol": self.tol}
         return {"maxiter": self.max_iter}
 
@@ -499,7 +485,6 @@ class BLEstimator(BaseEstimator):
             try:
                 factor = cho_factor(terms.information[np.ix_(free, free)])
             except LinAlgError:
-                # Not a local maximum on the free coordinates.
                 return params, value, False, n_steps
             step = cho_solve(factor, -gradient[free])
             if -0.5 * float(gradient[free] @ step) <= self.tol:
@@ -738,7 +723,6 @@ def _bl_parameter_bounds(model: BaseItemModel, name: str) -> tuple[float, float]
         return _bl_parameter_bounds(model.component_models[component], local)
     if name == "slopes" and model.model_name == "NRM":
         return (-5.0, 5.0)
-    # Logistic slopes and locations have EM's wide boxes.
     logistic = _logistic_bounds(model, name)
     if logistic is not None:
         return logistic

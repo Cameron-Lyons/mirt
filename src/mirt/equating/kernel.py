@@ -34,8 +34,6 @@ _PENALTY_GRID_SIZE = 121
 _MIN_BANDWIDTH = 0.05
 _LINEAR_BANDWIDTH_FACTOR = 1000.0
 _LOGLINEAR_MAX_ITERATIONS = 100
-# Design columns are orthonormal under the observed scores, so these
-# tolerances are on a fixed scale.
 _LOGLINEAR_GRADIENT_TOLERANCE = 1e-13
 _LOGLINEAR_DECREMENT_TOLERANCE = 1e-24
 _LOGLINEAR_FAILURE = (
@@ -138,7 +136,6 @@ class _Continuization:
                 continue
             tail = lower_tail if lower_branch else upper_tail
             probits = ndtri(np.clip(tail[mask], tiny, 0.5))
-            # Mixture bounds: G(lowest + s z) <= Phi(z) <= G(highest + s z).
             if lower_branch:
                 start = lowest + self.scale * (probits - 1.0)
                 stop = highest + self.scale * (probits + 1.0)
@@ -149,7 +146,6 @@ class _Continuization:
                 stop = highest - self.scale * (probits - 1.0)
                 function = self._upper_probit
                 targets = -probits
-            # Kernel centers split each mixture bound into narrow brackets.
             knots = np.unique(np.concatenate((start, centers, stop)))
             values = np.maximum.accumulate(function(knots))
             upper = np.searchsorted(values, targets, side="left")
@@ -535,7 +531,6 @@ def _fit_loglinear(
             probabilities - fitted, root, out=np.zeros_like(root), where=root > 0.0
         )
         step = np.linalg.lstsq(whitened, residual, rcond=None)[0]
-        # Squared Newton decrement: twice the predicted likelihood gain.
         decrement = float(np.sum((whitened @ step) ** 2))
         if decrement <= _LOGLINEAR_DECREMENT_TOLERANCE:
             return fitted

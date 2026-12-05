@@ -108,8 +108,6 @@ def _quadrature_weights(
     if isinstance(density, str) and density == "norm":
         absolute_theta = np.abs(theta)
         closest = np.min(absolute_theta)
-        # Subtract the largest log-density before exponentiating. Factoring
-        # the difference of squares also works when theta**2 would overflow.
         with np.errstate(over="ignore", under="ignore"):
             density_values = np.exp(
                 -(absolute_theta - closest) * (0.5 * absolute_theta + 0.5 * closest)
@@ -135,9 +133,6 @@ def _quadrature_weights(
         raise ValueError("density weights must have a positive sum")
     density_values /= largest
 
-    # The points are evenly spaced, so the common interval width cancels
-    # during normalization. Half-weighting the endpoints gives trapezoidal
-    # integration without allocating another grid-sized array.
     density_values[[0, -1]] *= 0.5
     density_values /= np.sum(density_values)
     return density_values
@@ -204,8 +199,6 @@ def marginal_rxx(
     if (latent_mean is not None or latent_cov is not None) and (
         isinstance(density, str) and density == "norm"
     ):
-        # The standard-normal weights of (theta - mean) / sd are
-        # N(mean, sd^2) weights.
         mean = 0.0 if latent_mean is None else float(latent_mean[0])
         sd = 1.0 if latent_cov is None else float(np.sqrt(latent_cov[0, 0]))
         weights = _quadrature_weights((theta - mean) / sd, density)
@@ -223,8 +216,6 @@ def marginal_rxx(
     if theta_variance <= 0.0:
         raise ValueError("the weighted theta distribution must have positive variance")
 
-    # Keep the scale separate so tiny and very large positive variances do
-    # not disappear or overflow before combining with test information.
     with np.errstate(divide="ignore"):
         log_scaled_information = (
             np.log(test_information) + np.log(theta_variance) + 2.0 * np.log(scale)
@@ -393,8 +384,6 @@ def empirical_rxx(
         test_information = _test_information(model, theta)
         if np.any(test_information == 0.0):
             return 0.0
-        # Taking the square root first keeps errors finite even when the
-        # inverse of small positive information would overflow.
         errors = (1.0 / np.sqrt(test_information))[:, None]
 
     centered = _centered_theta(theta)
@@ -409,8 +398,6 @@ def empirical_rxx(
     )
 
     if scores_include_error:
-        # Var(theta_hat) = Var(theta) + E[SE^2], so the true-score share is
-        # what remains after removing the error variance.
         error_share = np.divide(
             average_error_variance,
             observed_variance,

@@ -39,12 +39,8 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
 
 _Objective = Callable[[NDArray[np.float64]], tuple[float, NDArray[np.float64]]]
-# Relative step of the central differences that give numerical item
-# objectives a gradient in the joint tied-item step.
 _DIFFERENCE_STEP = 1e-5
 _GROUP_KEYS = frozenset({"parameter", "items", "column"})
-# Extra gaps tried, largest first, when disordered starting thresholds are
-# moved to ordered ones; collapsed thresholds stall the optimizer.
 _ORDER_MARGINS = (0.2, 0.0)
 
 
@@ -125,7 +121,6 @@ def _rating_scale_objective(
         loss, residual = _softmax_loss_and_residual(
             probabilities, counts, epsilon, 1.0 - epsilon
         )
-        # Threshold v lowers the logit of every category above v.
         tails = np.cumsum(residual[..., :0:-1], axis=-1)[..., ::-1]
         gradient = {"thresholds": -tails.sum(axis=(0, 1))}
         return loss, layout.free(gradient)
@@ -283,7 +278,6 @@ def optimize_shared_parameters(
     analytic = exact is not None and _uses_authored_rating_scale_hooks(model)
     objective: _Objective | Callable[[NDArray[np.float64]], float]
     if exact is not None and analytic:
-        # Rating-scale items share one category count.
         stacked = np.stack(counts, axis=1)
         objective = exact(model, layout, nodes[:, 0], stacked, epsilon)
     else:
@@ -306,7 +300,6 @@ def optimize_shared_parameters(
             options={"maxiter": max_iter, "ftol": ftol},
             constraints=() if constraint is None else (constraint,),
         ).x
-        # A conditional maximization step must not decrease the objective.
         accepted = (
             np.all(np.isfinite(candidate))
             and (
@@ -368,7 +361,6 @@ def _equality_group(entry: object, index: int) -> EqualityGroup:
     if isinstance(entry, EqualityGroup):
         parameter, items, column = entry.parameter, entry.items, entry.column
     elif isinstance(entry, EqualityConstraint):
-        # Like EqualityConstraint.apply, an empty item list means every item.
         parameter, items, column = entry.param_name, entry.item_indices or None, None
     elif isinstance(entry, ParameterConstraint):
         raise _constraint_error(
@@ -963,7 +955,6 @@ def optimize_tied_items(
         retry_value = feasible_value(retry)
         if retry_value < candidate_value:
             candidate, candidate_value = retry, retry_value
-    # The M-step must not lower the expected complete-data log-likelihood.
     if not np.isfinite(candidate_value) or candidate_value > reference:
         if not projected:
             return None

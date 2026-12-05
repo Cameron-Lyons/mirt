@@ -66,7 +66,6 @@ def _true_model(types: list[str], rng: np.random.Generator) -> MixedItemModel:
         elif parameter == "guessing":
             values[name] = rng.uniform(0.1, 0.25, size)
         elif parameter == "thresholds":
-            # Separated thresholds keep every category observed.
             gaps = rng.uniform(0.6, 1.4, current.shape)
             values[name] = np.cumsum(gaps, axis=1) - gaps.sum(axis=1)[:, None] / 2
     model.set_parameters(**values)
@@ -103,7 +102,6 @@ def _items_of(model: MixedItemModel, family: str) -> list[int]:
         ),
         (lambda: GeneralizedPartialCredit(4, n_categories=4), {}),
         (lambda: TwoParameterLogistic(4), {}),
-        # Without native kernels the 3PL uses the itemwise path in both fits.
         (lambda: ThreeParameterLogistic(4), {"use_rust": False}),
     ],
 )
@@ -119,8 +117,6 @@ def test_one_component_reproduces_component_fit(component, options) -> None:
         responses = np.minimum(responses, np.asarray(model.n_categories) - 1)
     responses[rng.random(responses.shape) < 0.05] = -1
 
-    # Mixed-format fits take no parameter-expansion steps, so plain EM on the
-    # component follows the same path.
     reference = EMEstimator(**options, px_em=False).fit(model.copy(), responses)
     mixed = MixedItemModel([(model.copy(), range(4))])
     result = MixedFormatEMEstimator(**options).fit(mixed, responses)
@@ -143,8 +139,6 @@ def test_one_component_reproduces_component_fit(component, options) -> None:
         assert result.vcov is None
     else:
         np.testing.assert_allclose(result.vcov, reference.vcov, atol=1e-10)
-    # The default component fit, which takes parameter-expansion steps where
-    # they apply, reaches the same optimum within the convergence tolerance.
     expanded = EMEstimator(**options).fit(model.copy(), responses)
     assert expanded.log_likelihood == pytest.approx(result.log_likelihood, abs=1e-3)
     for name, values in expanded.model.parameters.items():
@@ -202,8 +196,6 @@ def test_mixed_louis_information_matches_marginal_differences(reordered) -> None
     )
     mixed = MixedItemModel([(three_pl, [0, 2]), (graded, [1, 3])])
     if reordered:
-        # Regression: columns followed the component's own storage order
-        # instead of the mixed-format layout.
         stored = mixed.component_models[1]._parameters
         mixed.component_models[1]._parameters = dict(reversed(stored.items()))
     rng = np.random.default_rng(5)
@@ -228,16 +220,12 @@ def test_mixed_louis_information_matches_marginal_differences(reordered) -> None
         rtol=0,
         atol=1e-7 * np.max(np.abs(terms.score_crossproduct)),
     )
-    # Components share the trait, so the information is not block diagonal.
     n_first = three_pl.n_parameters
     assert np.max(np.abs(terms.information[:n_first, n_first:])) > 1e-3 * scale
 
 
 @pytest.mark.parametrize("masked", [False, True])
 def test_mixed_louis_information_covers_shared_component_parameters(masked) -> None:
-    # Regression: shared coordinates of rating-scale components were not
-    # supported, so their observed information fell back to O(P^2)
-    # differences of the marginal likelihood.
     two_pl = TwoParameterLogistic(2)
     two_pl.set_parameters(
         discrimination=np.array([1.2, 0.8]), difficulty=np.array([-0.3, 0.4])
@@ -302,7 +290,6 @@ def test_complete_data_errors_are_componentwise(data) -> None:
     assert complete.vcov is None
     for name, errors in oakes.standard_errors.items():
         finite = np.isfinite(errors) & np.isfinite(complete.standard_errors[name])
-        # Complete-data information exceeds the observed information.
         assert np.all(complete.standard_errors[name][finite] <= errors[finite] + 1e-9)
 
 
@@ -311,7 +298,6 @@ def test_fit_result_reports_and_coefficients(fitted) -> None:
 
     assert fitted.n_parameters == model.n_parameters == 6 * 3 + 3 * 4 + 3 * 2
     assert fitted.vcov.shape == (fitted.n_parameters,) * 2
-    # Component rows are labeled by their test items, as in coef().
     assert fitted.vcov_labels[0] == "3PL.discrimination[Item_1]"
     assert "GRM.thresholds[Item_7,0]" in fitted.vcov_labels
     assert "3PL.guessing" in fitted.summary()
@@ -339,7 +325,6 @@ def test_fit_result_reports_and_coefficients(fitted) -> None:
 
 
 def test_json_round_trip_rebuilds_mixed_results(data, fitted) -> None:
-    # Regression: from_dict rejected every mixed-format result.
     _, responses = data
     restored = FitResult.from_json(fitted.to_json())
 
@@ -357,7 +342,6 @@ def test_json_round_trip_rebuilds_mixed_results(data, fitted) -> None:
         mirt.fscores(restored, responses).theta, expected.theta
     )
 
-    # Fixed coordinates survive the round trip.
     held = MixedItemModel.from_itemtypes(TYPES, n_categories=4)
     held.set_free_parameter_masks({"3PL.guessing": np.zeros(6, dtype=bool)})
     result = _identity_vcov_result(held)
@@ -405,7 +389,6 @@ def _identity_vcov_result(
 
 
 def test_result_labels_follow_component_items() -> None:
-    # Regression: rows were labeled by their position within the component.
     two_components = MixedItemModel(
         [
             (GradedResponseModel(3, n_categories=3), [4, 0, 2]),
@@ -493,7 +476,6 @@ def test_item_priors_resolve_per_component(data) -> None:
     assert plain.log_posterior is None
     for result in (qualified, shared, specification):
         assert result.log_posterior is not None
-    # A specification applies its default slope and location priors too.
     mapping = MixedFormatEMEstimator(
         tol=1e-2,
         item_priors={
@@ -533,8 +515,6 @@ TIGHT_SLOPES = {"discrimination": LogNormalPrior(0.0, 0.01)}
     "se_method", ["oakes", "crossprod", "sandwich", "complete_data"]
 )
 def test_item_prior_curvature_enters_mixed_standard_errors(data, se_method) -> None:
-    # Regression: mixed-format errors left out the prior's curvature for every
-    # se_method although the estimates are posterior modes.
     responses = data[1][:400, 6:9]
     options = {"se_method": se_method, "item_priors": TIGHT_SLOPES, "tol": 1e-4}
     graded = GradedResponseModel(3, n_categories=4)
@@ -564,7 +544,6 @@ def test_mixed_errors_stay_below_the_prior_bound(data, se_method) -> None:
     prior = TIGHT_SLOPES["discrimination"]
     for name in ("3PL.discrimination", "GRM.discrimination", "2PL.discrimination"):
         estimate = result.model.parameters[name]
-        # The log-posterior is at least as curved as the log-prior.
         bound = 1.0 / np.sqrt(-prior.hess_log_pdf(estimate))
         errors = result.standard_errors[name]
         finite = np.isfinite(errors)
@@ -592,7 +571,6 @@ def test_mixed_bayes_modal_errors_invert_the_log_posterior_hessian() -> None:
         model, responses, quadrature, mass, 1e-4
     )
     values, layouts = _flatten_parameters(model)
-    # Second differences of the log-prior, independent of hess_log_pdf.
     step = 1e-4
     curvature = np.zeros_like(values)
     offset = 0
@@ -612,12 +590,10 @@ def test_mixed_bayes_modal_errors_invert_the_log_posterior_hessian() -> None:
         offset += size
     assert np.count_nonzero(curvature) == 3 * 2 + 2
     covariance = np.linalg.inv(likelihood + np.diag(curvature))
-    # The reference differences the likelihood (h=1e-4), so allow its error.
     np.testing.assert_allclose(result.vcov, covariance, rtol=1e-4, atol=1e-7)
 
 
 def test_estimate_covariance_rejects_unknown_prior_names(data, fitted) -> None:
-    # Unqualified names silently dropped the prior of mixed-format models.
     quadrature = GaussHermiteQuadrature(21)
     mass = quadrature.weights / quadrature.weights.sum()
     with pytest.raises(MirtValidationError, match="unknown parameters: discrim"):
@@ -651,8 +627,6 @@ def _rating_scale_test(
 
 
 def test_shared_component_parameters_are_not_labeled_per_item() -> None:
-    # Regression: a component's shared thresholds, whose length equals the
-    # component's item count, were labeled and tabulated per item.
     model, responses = _rating_scale_test(np.random.default_rng(16))
     assert model._shared_parameters == frozenset({"RSM.thresholds"})
     assert not model._item_indexed("RSM.thresholds")
@@ -687,8 +661,6 @@ def test_shared_component_parameters_are_not_labeled_per_item() -> None:
 def test_auto_errors_of_shared_components_use_exact_information(
     monkeypatch, family
 ) -> None:
-    # Regression: "auto" chose "oakes", whose shared coordinates fell back
-    # to O(P^2) differences of the marginal likelihood.
     model, responses = _rating_scale_test(np.random.default_rng(18), family)
     single = EMEstimator(se_method="oakes", tol=1e-6).fit(
         family(3, 4), responses[:, 2:]
@@ -707,7 +679,6 @@ def test_auto_errors_of_shared_components_use_exact_information(
     assert result.se_method == wrapped.se_method == "oakes"
     errors = result.standard_errors[f"{family.model_name}.thresholds"]
     assert np.all(np.isfinite(errors[1:]) & (errors[1:] > 0.0))
-    # A one-component wrapper reproduces the family's exact information.
     for name, values in single.standard_errors.items():
         np.testing.assert_allclose(
             wrapped.standard_errors[f"{family.model_name}.{name}"],
@@ -719,8 +690,6 @@ def test_auto_errors_of_shared_components_use_exact_information(
 
 
 def test_bl_estimator_uses_component_parameter_boxes() -> None:
-    # Regression: qualified names fell back to (-10, 10), so guessing could
-    # leave [0, 0.5].
     rng = np.random.default_rng(5)
     types = ["3PL"] * 6 + ["2PL"] * 4
     responses = _true_model(types, rng).simulate(rng.standard_normal((500, 1)), seed=3)
@@ -744,7 +713,6 @@ def test_bl_estimator_uses_component_parameter_boxes() -> None:
 
 @pytest.mark.parametrize("method", ["numerical", "forward", "richardson"])
 def test_compute_se_differences_mixed_components(data, fitted, method) -> None:
-    # Regression: itemwise methods indexed component arrays by test item.
     _, responses = data
     model = fitted.model
     quadrature = GaussHermiteQuadrature(21)
@@ -807,8 +775,6 @@ def test_multidimensional_and_nominal_components() -> None:
         responses, model=["2PL"] * 4 + ["GRM"] * 2, n_factors=2, n_quadpts=7, tol=1e-2
     )
     assert result.model.n_factors == 2
-    # Multidimensional and nominal components have exact item-local
-    # derivatives, so they get the observed information too.
     assert result.se_method == "oakes"
     assert result.vcov is not None
     assert np.all(np.isfinite(result.standard_errors["GRM.thresholds"]))
@@ -845,11 +811,8 @@ def test_components_with_shared_parameters_estimate_them(family) -> None:
         model, responses
     )
 
-    # Each component's M-step ends with the joint step over its shared
-    # coordinates; without it the thresholds would keep their defaults.
     estimate = model.parameters[name]
     assert not np.allclose(estimate, start)
-    # The default EM grid.
     quadrature = build_quadrature(default_quadpts(1), 1)
     mass = quadrature.weights / quadrature.weights.sum()
     gradient = []
@@ -889,13 +852,11 @@ def test_single_family_estimators_reject_mixed_models(data, estimator) -> None:
     model = MixedItemModel.from_itemtypes(TYPES, n_categories=4)
     before = model.parameters
 
-    # Itemwise M-steps would otherwise leave every parameter unchanged.
     with pytest.raises(MirtModelError, match="MixedFormatEMEstimator"):
         estimator().fit(model, responses)
     for name, values in model.parameters.items():
         np.testing.assert_array_equal(values, before[name])
 
-    # Shared component parameters do not change the advice.
     rating, rating_responses = _rating_scale_test(np.random.default_rng(3))
     with pytest.raises(MirtModelError, match="cannot optimize a MixedItemModel"):
         estimator().fit(rating, rating_responses)
@@ -951,7 +912,6 @@ def test_single_family_consumers_raise_clear_errors(fitted) -> None:
         mirt.equating.transform_parameters(model, 1.2, 0.1)
     with pytest.raises(MirtModelError, match="MultigroupModel requires"):
         mirt.multigroup.MultigroupModel(model, 2)
-    # Regression: anchors were not found and the error named no new items.
     with pytest.raises(MirtModelError, match="set_free_parameter_masks"):
         fixed_item_calibration(np.zeros((3, 12), dtype=int), model, [0, 1])
 
@@ -972,8 +932,6 @@ def test_random_starts_and_multi_start_fit_use_component_families(data) -> None:
     _, responses = data
     model = MixedItemModel.from_itemtypes(TYPES, n_categories=4)
 
-    # Regression: qualified names hid the families, so values were noise
-    # around the current ones and every multi-start refit was rejected.
     starts = gen_random_pars(model, n_sets=2, seed=3, guessing_range=(0.01, 0.02))
     again = gen_random_pars(model, n_sets=2, seed=3, guessing_range=(0.01, 0.02))
 
@@ -1000,8 +958,6 @@ def test_replaced_likelihoods_disable_component_shortcuts() -> None:
     plain.fit(model.copy(), responses)
 
     custom = model.copy()
-    # An instance hook may couple persons, so identical rows must stay apart
-    # and the exact information must not assume the component likelihoods.
     custom.log_likelihood_batch = custom.log_likelihood_batch
     estimator = MixedFormatEMEstimator(tol=1e-2)
     result = estimator.fit(custom, responses)

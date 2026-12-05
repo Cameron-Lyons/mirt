@@ -47,7 +47,6 @@ class TestDatasets:
         result = fit_mirt(responses, "2PL", n_quadpts=61, tol=1e-8, max_iter=2000)
         slopes = result.model.parameters["discrimination"].ravel()
         intercepts = -slopes * result.model.parameters["difficulty"]
-        # mirt::mirt(LSAT7, 1) in R.
         np.testing.assert_allclose(
             slopes, [0.988, 1.081, 1.706, 0.765, 0.736], atol=3e-3
         )
@@ -66,7 +65,6 @@ class TestDatasets:
             responses.mean(axis=0), [0.924, 0.709, 0.553, 0.763, 0.870]
         )
         patterns, counts = np.unique(responses, axis=0, return_counts=True)
-        # expand.table(LSAT6) in R mirt: 30 observed patterns.
         expected = {
             "00000": 3, "00001": 6, "00010": 2, "00011": 11, "00100": 1,
             "00101": 1, "00110": 3, "00111": 4, "01000": 1, "01001": 8,
@@ -84,7 +82,6 @@ class TestDatasets:
         result = fit_mirt(responses, "2PL", n_quadpts=61, tol=1e-8, max_iter=2000)
         slopes = result.model.parameters["discrimination"].ravel()
         intercepts = -slopes * result.model.parameters["difficulty"]
-        # mirt::mirt(expand.table(LSAT6), 1) in R: logLik -2466.653.
         np.testing.assert_allclose(
             slopes, [0.825, 0.723, 0.890, 0.689, 0.658], atol=3e-3
         )

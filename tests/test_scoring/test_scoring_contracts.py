@@ -132,7 +132,6 @@ def test_explicit_grids_above_the_node_limit_warn(
         ability_posterior(model, responses, n_quadpts=11)
     with pytest.warns(RuntimeWarning, match="omit n_quadpts to use 49 points"):
         EAPScorer(n_quadpts=51).score(model, responses)
-    # The automatic grid can only be shrunk by switching methods.
     with pytest.warns(RuntimeWarning, match="2401 grid nodes.*MAP scoring"):
         EAPScorer().score(model, responses)
 
@@ -238,7 +237,6 @@ def test_data_frames_missing_named_items_are_rejected() -> None:
     renamed = frame.rename(columns={"Q4": "X4", "Q5": "X5"})
     with pytest.raises(MirtDataError, match="Q4, Q5"):
         ability_posterior(model, renamed)
-    # Arrays keep positional semantics.
     assert_array_equal(
         fscores(model, renamed.to_numpy()).theta, fscores(model, responses).theta
     )
@@ -255,7 +253,6 @@ def test_unnamed_models_and_default_labels_read_frames_by_position() -> None:
     labelled = pd.DataFrame(responses, columns=[f"V{index}" for index in range(6)])
     assert_array_equal(fscores(model, labelled).theta, expected)
     assert_array_equal(fscores(model, pd.DataFrame(responses)).theta, expected)
-    # Default model labels still select named columns when present.
     shuffled = pd.DataFrame(responses, columns=model.item_names).iloc[:, ::-1]
     assert_array_equal(fscores(model, shuffled).theta, expected)
     assert align_response_columns(responses, model.item_names) is responses
@@ -274,7 +271,6 @@ def test_scoring_validators_share_messages_and_error_type() -> None:
             fscores(model, np.zeros(6, dtype=int), method=method)
         with pytest.raises(MirtDataError, match="has 3 items, expected 6"):
             fscores(model, np.zeros((1, 3), dtype=int), method=method)
-        # Missing codes must be integers, as in fit_mirt.
         with pytest.raises(MirtDataError, match="integer-valued"):
             fscores(model, np.array([[-0.5, 0, 1, 0, 1, 0]]), method=method)
 
@@ -283,7 +279,6 @@ def test_scoring_validators_share_messages_and_error_type() -> None:
     for scorer in (EAPScorer(), EAPSumScorer()):
         with pytest.raises(MirtDataError, match="item 0 must be below 3"):
             scorer.score(graded, np.array([[3, 0]]))
-    # EAPsum now normalizes every missing code, like the other scorers.
     assert_array_equal(
         EAPSumScorer._validate_responses(graded, np.array([[-9, 1]])), [[-1, 1]]
     )

@@ -206,8 +206,6 @@ def extract_item(
     if values.slipping is not None:
         slipping = float(values.slipping[item_idx])
 
-    # Shared and model-level parameters are never per-item, even when their
-    # length happens to equal the number of items.
     not_per_item: frozenset[str] = getattr(
         model, "_shared_parameters", frozenset()
     ) | getattr(model, "_global_parameters", frozenset())
@@ -353,7 +351,6 @@ def _slope_intercept_coefficients(
     elif ("intercepts" in parameters or "intercept" in parameters) and not (
         {"difficulty", "thresholds", "steps"} & set(parameters)
     ):
-        # Already slope-intercept, as in R, which converts none of these.
         return parameters
     else:
         raise MirtModelError(
@@ -403,7 +400,6 @@ def _slope_intercept_coefficients(
         active = np.arange(locations.shape[1])[None, :] < n_steps[:, None]
         active_locations = np.where(active, locations, 0.0)
         if location_name == "steps":
-            # Category k accumulates the first k steps (R's gpcm d_k).
             active_locations = np.cumsum(active_locations, axis=1)
         intercepts = np.where(active, -slope_sums[:, None] * active_locations, 0.0)
 
@@ -716,8 +712,6 @@ def _numerical_estfun(
     """Compute conditional scores for arbitrary models with central differences."""
     n_persons = responses.shape[0]
     free_masks = model.free_parameter_masks
-    # One column per free coordinate. ``n_parameters`` can be smaller, as it
-    # leaves out an exploratory model's rotational indeterminacy.
     n_coordinates = sum(int(np.count_nonzero(mask)) for mask in free_masks.values())
     scores = np.empty((n_persons, n_coordinates), dtype=np.float64)
     work_model = model.copy()

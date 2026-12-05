@@ -68,8 +68,6 @@ def test_long_test_likelihood_remains_in_log_space(kind, backend):
         options["n_categories"] = 2
     result = mirt.fit_mirt(responses, compute_standard_errors=False, **options)
     quad = GaussHermiteQuadrature(n_points=5)
-    # Evaluate the final parameters independently, without exponentiating the
-    # marginal likelihoods. Balanced long tests underflow in probability space.
     log_likes = np.column_stack(
         [result.model.log_likelihood(responses, theta[None, :]) for theta in quad.nodes]
     )
@@ -176,7 +174,6 @@ def test_native_fit_reuses_prepared_responses_and_pool(monkeypatch, fail):
     assert estimator._fit_context is None
 
     if not fail:
-        # Reusing the estimator for different data must create fresh resources.
         estimator.fit(GradedResponseModel(3, n_categories=3), responses[::-1])
         assert seen[3][0] is not prepared
         assert seen[3][1] is not workers

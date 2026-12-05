@@ -1,4 +1,4 @@
-Confirmatory Models and Model Syntax
+Confirmatory models and model syntax
 ====================================
 
 :func:`mirt.mirt_model` reads a subset of the model syntax of R's

@@ -54,7 +54,6 @@ RotationMethod = Literal[
     "none",
 ]
 RotationObjective = Callable[[NDArray[np.float64]], tuple[float, NDArray[np.float64]]]
-# Method names are matched case-insensitively.
 _ORTHOGONAL_ROTATIONS = frozenset(
     {"varimax", "quartimax", "equamax", "geomint", "bifactort", "targett", "pstt"}
 )
@@ -73,12 +72,8 @@ _OBLIQUE_ROTATIONS = frozenset(
 _TARGET_ROTATIONS = frozenset({"targett", "targetq", "pstt", "pstq"})
 _VALID_ROTATIONS = _ORTHOGONAL_ROTATIONS | _OBLIQUE_ROTATIONS | {"none"}
 _MAX_ROTATION_CONDITION = 1.0 / np.sqrt(np.finfo(np.float64).eps)
-# Step halvings tried by each gradient-projection line search.
 _LINE_SEARCH_STEPS = 12
-# A random start replaces the incumbent only when it lowers the criterion by
-# more than this relative amount, so equivalent minima keep the first start.
 _RANDOM_START_IMPROVEMENT = 1e-8
-# Logistic slopes are divided by D = 1.702 before standardizing, as in R mirt.
 _NORMAL_OGIVE_SCALING = 1.702
 
 
@@ -750,8 +745,6 @@ def _promax(
     varimax_rotated = A @ T_varimax
     identity = np.eye(A.shape[1])
 
-    # The regression is invariant to a common scale, which keeps the power
-    # target in the floating-point range.
     scale = float(np.max(np.abs(varimax_rotated)))
     if not np.isfinite(scale) or scale <= 0.0:
         return varimax_rotated, T_varimax, identity
@@ -1023,7 +1016,6 @@ def _record_rotated_population(
     if result.latent_mean is not None:
         result.latent_mean = inverse_rotation @ result.latent_mean
 
-    # Rotated parameters have no estimated sampling uncertainty, as in R.
     for name in updated:
         if name in result.standard_errors:
             result.standard_errors[name] = np.full(

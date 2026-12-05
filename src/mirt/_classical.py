@@ -167,7 +167,6 @@ def _complete_case_alpha_if_deleted(
         out=np.zeros(n_items),
         where=counts > 0,
     )
-    # Centering by item means keeps the sums of squares well conditioned.
     centered = np.where(observed, responses - offsets, 0.0)
     missing_counts = np.sum(missing, axis=1)
 
@@ -201,8 +200,6 @@ def _complete_case_alpha_if_deleted(
         variances = np.maximum(squares - sums * sums / n_rows, 0.0) / (n_rows - 1)
         item_variance_sum = float(np.sum(variances) - variances[item])
 
-        # Rest scores: complete rows drop item j; rows missing only j are
-        # already rest scores because their j entry is zero.
         extra_rest = np.sum(extra, axis=1)
         rest_sum = total_sum - base_sums[item] + float(np.sum(extra_rest))
         rest_square = (

@@ -130,7 +130,6 @@ class TestDropScheme:
             "converged",
             "round",
         ]
-        # Default names are 1-based, as in fit_mirt and itemfit.
         assert list(frame["item"]) == [f"Item_{index + 1}" for index in range(8)]
         assert list(frame["flagged"]) == [True] + [False] * 7
 
@@ -155,8 +154,6 @@ def test_add_scheme_constrains_one_studied_item_at_a_time(dif_data) -> None:
     assert [row.item for row in table.rows] == [0, 1, 2, 3, 4]
     assert table.flagged() == [0]
     assert all(row.df == 2.0 for row in table.rows)
-    # The anchored baseline frees the studied items, so their group-specific
-    # estimates come from it.
     reference, focal = _rows(table)[0].group_parameters
     assert focal["difficulty"] > reference["difficulty"]
 
@@ -187,7 +184,6 @@ def test_initial_latent_warm_start_resumes_from_a_nested_fit(dif_data) -> None:
     )
     cold = fit_multigroup(data, groups, invariance=spec, **FIT)
 
-    # The constrained optimum is feasible in the freer model, so EM starts there.
     assert estimator.convergence_history[0] == pytest.approx(
         constrained.log_likelihood, abs=1e-6
     )
@@ -467,7 +463,6 @@ def test_families_without_free_coordinates_are_rejected_before_fitting(
     monkeypatch.setattr(dif_module, "_fit", unexpected_fit)
     data, groups = dif_data
 
-    # 1PL slopes are fixed, so freeing them changes nothing.
     with pytest.raises(ValueError, match="no free coordinates"):
         multigroup_dif(data, groups, model="1PL", parameters=("discrimination",))
 

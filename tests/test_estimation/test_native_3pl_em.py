@@ -171,7 +171,6 @@ def test_native_eligibility_is_conservative(
     custom_epsilon._latent_density = GaussianDensity()
     assert custom_epsilon._can_use_rust_3pl(model, responses) is False
 
-    # The native M-step runs on a pool of n_jobs workers.
     parallel = EMEstimator(n_jobs=2, use_gpu=False)
     parallel._latent_density = GaussianDensity()
     assert parallel._can_use_rust_3pl(model, responses) is True
@@ -336,9 +335,6 @@ def _fit_3pl(
 def test_native_optimum_with_guessing_on_its_bound_is_a_numpy_fixed_point(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # The native M-step used to solve the joint (a, b, c) Newton system and then
-    # clip c at zero, so it stalled with large (a, b) scores on those items and
-    # a log-likelihood about 2.9 below the bounded optimum.
     responses = _bounded_guessing_responses()
     native_iteration = em_module.em_iteration_3pl
     calls = 0
@@ -359,7 +355,6 @@ def test_native_optimum_with_guessing_on_its_bound_is_a_numpy_fixed_point(
         name: values.copy() for name, values in model.parameters.items()
     }
 
-    # Warm-started NumPy EM must have nothing left to improve.
     calls = 0
     refit = _fit_3pl(model, responses, "numpy", monkeypatch, max_iter=100)
 
@@ -407,7 +402,6 @@ def test_native_fit_reaches_numpy_optimum_with_guessing_on_its_bound(
 def test_parallel_fits_keep_the_native_iteration(
     monkeypatch: pytest.MonkeyPatch, n_jobs: int
 ) -> None:
-    # Regression: n_jobs != 1 ran the per-item SciPy M-step, 6-9x slower.
     pools = []
     native = em_module.em_iteration_3pl
 
@@ -447,8 +441,6 @@ def test_parallel_fits_keep_the_native_iteration(
 def test_native_kernel_raises_value_errors_instead_of_panicking(
     changes: dict[str, Any], message: str
 ) -> None:
-    # Regression: these reached assert_eq!, an index panic or f64::clamp in
-    # the kernel, which the wrapper's callers could not catch.
     from mirt import mirt_rs
 
     arguments: dict[str, Any] = {

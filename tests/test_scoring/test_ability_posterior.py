@@ -70,7 +70,7 @@ class TestAbilityPosteriorResult:
     @pytest.mark.parametrize("level", [0.0, 1.0, np.nan, True, "0.9"])
     def test_rejects_invalid_credible_levels(self, level: object) -> None:
         with pytest.raises(MirtValidationError, match="level"):
-            _small_result().credible_intervals(level=level)  # type: ignore[arg-type]
+            _small_result().credible_intervals(level=level)
 
     def test_rejects_invalid_quantile_probability(self) -> None:
         with pytest.raises(MirtValidationError, match="probability"):
@@ -95,7 +95,7 @@ class TestAbilityPosteriorResult:
         confidence: object,
     ) -> None:
         with pytest.raises(MirtValidationError, match="confidence"):
-            _small_result().classify(confidence=confidence)  # type: ignore[arg-type]
+            _small_result().classify(confidence=confidence)
 
     @pytest.mark.parametrize("cut_score", [[0.0, 1.0, 2.0], np.nan, ["x"]])
     def test_rejects_invalid_cut_scores(self, cut_score: object) -> None:
@@ -159,7 +159,7 @@ class TestAbilityPosteriorResult:
         message: str,
     ) -> None:
         with pytest.raises(MirtValidationError, match=message):
-            AbilityPosteriorResult(points, weights, log_marginal)  # type: ignore[arg-type]
+            AbilityPosteriorResult(points, weights, log_marginal)
 
 
 class TestAbilityPosteriorScoring:

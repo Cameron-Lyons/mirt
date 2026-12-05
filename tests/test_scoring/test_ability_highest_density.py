@@ -171,14 +171,14 @@ def test_tiny_levels_produce_non_reversed_point_intervals(level: float) -> None:
 @pytest.mark.parametrize("level", [0.0, 1.0, np.nan, np.inf, True, "0.9"])
 def test_rejects_invalid_levels(level: object) -> None:
     with pytest.raises(MirtValidationError, match="level"):
-        _small_result().highest_density_intervals(level=level)  # type: ignore[arg-type]
+        _small_result().highest_density_intervals(level=level)
 
 
 @pytest.mark.parametrize("batch_size", [0, -1, 1.5, True, "2"])
 def test_rejects_invalid_batch_sizes(batch_size: object) -> None:
     with pytest.raises(MirtValidationError, match="batch_size"):
         _small_result().highest_density_intervals(
-            batch_size=batch_size,  # type: ignore[arg-type]
+            batch_size=batch_size,
         )
 
 

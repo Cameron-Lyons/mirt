@@ -209,7 +209,6 @@ default="auto"
         previous_context = self._fit_context
         with EMFitContext(responses) as context:
             self._fit_context = context
-            # Rows are persons: weighted fits do not compress patterns.
             self._pattern_frequencies = None
             try:
                 return self._fit_weighted_prepared(
@@ -250,8 +249,6 @@ default="auto"
             prior_mean = np.zeros(model.n_factors)
         if prior_cov is None:
             prior_cov = np.eye(model.n_factors)
-        # The fixed latent density of the E-step, which the observed
-        # information and the sandwich recompute posteriors from.
         self._latent_density = GaussianDensity(
             mean=prior_mean, cov=prior_cov, n_dimensions=model.n_factors
         )
@@ -337,9 +334,6 @@ default="auto"
         quad_points = self._quadrature.nodes
         quad_weights = self._quadrature.weights
 
-        # The same exact-type check used for response compression identifies
-        # built-in, exchangeable likelihoods with owned batch outputs. Preserve
-        # custom person-specific likelihoods and their per-person theta inputs.
         if supports_pattern_compression(model):
             log_joint = model.log_likelihood_batch(responses, quad_points)
         else:

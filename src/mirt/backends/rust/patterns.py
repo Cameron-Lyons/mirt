@@ -34,7 +34,6 @@ def response_pattern_indices(
             np.array([n_persons], dtype=np.intp),
         )
 
-    # Small category codes need fewer bytes to hash or sort for wide tests.
     minimum, maximum = int(np.min(values)), int(np.max(values))
     key_dtype = values.dtype.newbyteorder("=")
     for dtype in (np.int8, np.int16, np.int32):
@@ -55,7 +54,6 @@ def response_pattern_indices(
         return_inverse=True,
         return_counts=True,
     )
-    # Recover encounter order in linear time instead of sorting unique rows again.
     first_mask = np.zeros(n_persons, dtype=np.bool_)
     first_mask[first] = True
     ordered_first = np.flatnonzero(first_mask)

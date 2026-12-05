@@ -453,9 +453,6 @@ class TestLogLikelihoodScorer:
         assert PluginLogLikelihoodScorer().name == "plugin_log_likelihood"
 
     def test_scores_the_marginal_likelihood_of_the_fit(self):
-        # Regression: the default scorer evaluated each test person at an EAP
-        # estimated from that person's own responses, a plug-in likelihood
-        # far above the marginal likelihood that the fit maximizes.
         responses = mirt.simdata(model="2PL", n_persons=300, n_items=6, seed=4)
         responses[::7, 2] = -1
         result = mirt.fit_mirt(responses, model="2PL", n_quadpts=21)
@@ -500,8 +497,6 @@ class TestLogLikelihoodScorer:
         assert repeated_score == pytest.approx(20.0 * reference_score, rel=1e-12)
 
     def test_held_out_likelihood_prefers_the_true_dimensionality(self):
-        # Regression: the plug-in score gave the 2-factor model of
-        # unidimensional data about 40 log-likelihood units more per fold.
         responses = mirt.simdata(model="2PL", n_persons=400, n_items=8, seed=21)
         splitter = KFold(n_splits=3, random_state=0)
         scores = {

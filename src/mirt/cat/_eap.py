@@ -38,8 +38,6 @@ def score_binary_eap(
     if not model.is_fitted:
         raise ValueError("Model must be fitted before scoring")
 
-    # Validate before comparing cache keys: 21.0 equals 21 but is not a valid
-    # quadrature count. Reuse must preserve the public scorer's input contract.
     from mirt.scoring.eap import EAPScorer
 
     EAPScorer(n_quadpts=engine.n_quadpts)
@@ -87,7 +85,6 @@ def score_binary_eap(
     np.exp(log_posterior, out=log_posterior)
     theta = log_posterior @ points
     covariance = np.zeros((model.n_factors, model.n_factors))
-    # Keep moment scratch bounded even when a multidimensional grid is large.
     chunk_size = max(1, _MAX_CURVE_VALUES // model.n_factors)
     for start in range(0, len(points), chunk_size):
         stop = min(start + chunk_size, len(points))

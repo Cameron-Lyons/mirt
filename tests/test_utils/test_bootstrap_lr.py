@@ -25,7 +25,6 @@ def test_statistic_comes_from_refits_under_replicate_settings(nested_fits):
     result = bootstrap_lr(reduced, full, responses, n_bootstrap=3, seed=1)
 
     assert isinstance(result, BootstrapLRResult)
-    # The 1PL estimates one common slope, so it has n_items + 1 parameters.
     assert result.df == full.model.n_parameters - reduced.model.n_parameters == 4
     assert result.statistic == pytest.approx(
         max(0.0, 2 * (result.full_log_likelihood - result.reduced_log_likelihood))
@@ -74,7 +73,6 @@ def test_replicates_simulate_the_reduced_model_with_observed_missingness(
         assert warm_start
         assert options["tol"] == 1e-4
         assert options["n_quadpts"] == 15
-    # Both models in one replicate are fitted to the same simulated data.
     np.testing.assert_array_equal(replicates[0][1], replicates[1][1])
     assert not np.array_equal(replicates[0][1], replicates[2][1])
 

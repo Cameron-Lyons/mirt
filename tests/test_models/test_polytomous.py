@@ -384,7 +384,6 @@ def test_nominal_information_is_never_negative_in_the_tails():
             np.stack([model.item_information_matrix(points, j) for j in range(6)]),
         )
 
-        # E[a^2] - E[a]^2 gave values down to -7e-15 here.
         assert np.all(by_item >= 0.0)
         np.testing.assert_allclose(by_item, trace, rtol=1e-12, atol=1e-300)
         np.testing.assert_allclose(vectorized, by_item[:200].sum(axis=1), rtol=1e-12)

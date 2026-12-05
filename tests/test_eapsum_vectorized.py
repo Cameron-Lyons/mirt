@@ -76,8 +76,6 @@ def test_polytomous_recursion_matches_scalar_reference() -> None:
         len(quad_points),
     )
 
-    # The probability-space recursion differs from the log-space
-    # reference only by rounding; the retained log-space fallback is exact.
     assert_allclose(actual, expected, rtol=0.0, atol=1e-12)
     assert_allclose(log_space, expected, rtol=0.0, atol=0.0)
 

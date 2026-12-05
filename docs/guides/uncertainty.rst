@@ -1,4 +1,4 @@
-Uncertainty and Missing Responses
+Uncertainty and missing responses
 =================================
 
 Parameter draws can propagate item-calibration uncertainty into score curves.

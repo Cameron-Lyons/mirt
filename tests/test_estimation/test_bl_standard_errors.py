@@ -50,7 +50,6 @@ def test_bl_errors_invert_the_full_observed_information(kind):
         ]
     )
 
-    # The former diagonal-Hessian errors, sqrt(1 / H_ii), were up to 60% small.
     assert np.max(flat / np.sqrt(1.0 / np.diag(information))) > 1.05
     np.testing.assert_allclose(flat, np.sqrt(np.diag(covariance)), rtol=1e-8)
     assert result.se_method == "hessian"
@@ -76,8 +75,6 @@ def test_bl_likelihood_differences_match_exact_information():
 
 
 def test_bl_without_gradients_still_uses_exact_information(monkeypatch):
-    # Optimizers without analytic gradients previously fell back to O(P^2)
-    # likelihood differences even for built-in item models.
     monkeypatch.setattr(bl_module, "prepare_bl_objective", lambda *args: None)
     estimator, model, data = _fit("2PL")
     result = estimator.fit(model, data)
@@ -93,9 +90,6 @@ def test_bl_without_gradients_still_uses_exact_information(monkeypatch):
 
 
 def test_bl_curve_product_models_use_exact_information():
-    # Built-ins outside the pattern-compressible families previously
-    # differenced the likelihood over every pair of parameters, 2P^2 + 1
-    # likelihood evaluations.
     data = mirt.simdata(model="2PL", n_persons=800, n_items=6, seed=4)
     result = BLEstimator(n_quadpts=15, tol=1e-10).fit(ComplementaryLogLog(6), data)
     quadrature = build_quadrature(15, 1)
@@ -122,11 +116,6 @@ def test_bl_holds_bound_coordinates_fixed():
     estimator, model, data = _fit("2PL")
     result = estimator.fit(model, data)
     params, bounds, structure = estimator._flatten_parameters(result.model)
-    # Move the first slope's upper limit onto its estimate, which keeps the
-    # other coordinates at their constrained optimum. Pushing the slope out to
-    # its limit of 20 instead turns item 1 into a step between quadrature
-    # nodes, and whether its difficulty then keeps positive curvature depends
-    # on the simulated responses.
     bounds[0] = (bounds[0][0], params[0])
 
     covariance = estimator._parameter_covariance(
@@ -191,11 +180,6 @@ def _numpy_simdata(**options):
 
 
 def test_bl_reaches_the_3pl_optimum_that_relative_tolerances_missed(monkeypatch):
-    # Regression: tol was L-BFGS-B's relative ftol, so on these data a 3PL
-    # fit stopped 1.9 log-likelihood units short, with parameters off by 3.3
-    # and errors off up to 15-fold, and still reported convergence. The
-    # shortfall varies severalfold between data sets, so the responses are
-    # the same with and without the native backend.
     from mirt.estimation.em import EMEstimator
     from mirt.models.dichotomous import ThreeParameterLogistic
 
@@ -209,7 +193,6 @@ def test_bl_reaches_the_3pl_optimum_that_relative_tolerances_missed(monkeypatch)
     assert result.converged
     assert not early.converged
     assert result.log_likelihood > early.log_likelihood + 1.0
-    # EM started at the BL estimate, on the same grid, barely moves.
     polished = EMEstimator(tol=1e-9, accelerate="squarem").fit(
         deepcopy(result.model), data, start="model"
     )
@@ -221,7 +204,6 @@ def test_bl_tolerances_are_in_log_likelihood_units():
     options = estimator._optimizer_options(-5000.0)
     assert options == {"maxiter": 300, "ftol": pytest.approx(2e-10)}
     assert estimator._optimizer_options(0.5) == {"maxiter": 300, "ftol": 1e-6}
-    # TNC and SLSQP compare absolute changes; TNC counts evaluations.
     tnc = BLEstimator(tol=1e-6, max_iter=300, method="TNC")
     assert tnc._optimizer_options(-5000.0) == {"maxfun": 300, "ftol": 1e-6}
     slsqp = BLEstimator(tol=1e-6, max_iter=300, method="SLSQP")
@@ -229,7 +211,6 @@ def test_bl_tolerances_are_in_log_likelihood_units():
 
 
 def test_bl_reports_convergence_only_at_a_certified_optimum(monkeypatch):
-    # Regression: converged echoed the optimizer's own stopping rule.
     data = mirt.simdata(model="GRM", n_persons=1000, n_items=6, n_categories=4, seed=2)
     reference = BLEstimator(tol=1e-9).fit(GradedResponseModel(6, 4), data)
     _relative_tolerance_minimize(monkeypatch)
@@ -238,7 +219,6 @@ def test_bl_reports_convergence_only_at_a_certified_optimum(monkeypatch):
     assert not early.converged
     assert reference.log_likelihood - early.log_likelihood > 1e-4
 
-    # Newton steps on the exact information finish the solution instead.
     monkeypatch.setattr(bl_module, "_NEWTON_STEPS", 20)
     finished = BLEstimator().fit(GradedResponseModel(6, 4), data)
     assert finished.converged

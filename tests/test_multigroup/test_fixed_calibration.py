@@ -233,8 +233,6 @@ def test_numerical_optimizer_failure_restores_custom_model_state(monkeypatch, fa
         return original_probability(self, theta, item_idx)
 
     group.probability = MethodType(custom_probability, group)
-    # The custom curve sends the item, in both groups, to the per-parameter
-    # path, whose trials go through the models' setters.
     before = [member.parameters for member in model.group_models]
     responses = np.array([[0], [1], [0], [1]])
     posterior = np.full((4, 5), 0.2)
@@ -346,8 +344,6 @@ def test_ordered_density_handles_conflicting_means_by_constrained_likelihood():
         assert optimum.success
         fitted = estimator._latent_density.distributions[index]
         assert fitted.mean[0] == pytest.approx(0, abs=1e-8)
-        # The constrained solver stops on Q rather than coordinate change;
-        # require statistical agreement across BLAS summation orders.
         assert fitted.cov[0, 0] == pytest.approx(np.exp(optimum.x), abs=1e-5)
 
 
@@ -428,7 +424,7 @@ def test_shared_coordinate_fixed_in_one_group_is_known_everywhere():
     reference.set_parameters(difficulty=np.array([0.37, -0.5]))
     reference.set_free_parameter_masks({"difficulty": np.array([False, True])})
     model.set_shared_parameter("difficulty")
-    assert model.n_parameters == 5  # four group-specific slopes, one shared difficulty
+    assert model.n_parameters == 5
     model.synchronize_shared_parameters()
     for group in model.group_models:
         assert group.parameters["difficulty"][0] == 0.37

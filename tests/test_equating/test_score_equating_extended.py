@@ -125,7 +125,6 @@ def test_true_score_equating_includes_unreached_endpoint_scores() -> None:
     result = true_score_equating(model, model, theta_range=(-4.0, 4.0))
 
     np.testing.assert_array_equal(result.old_scores, np.arange(6, dtype=float))
-    # Abilities for high scores lie beyond theta_range but are still solved.
     np.testing.assert_allclose(result.new_scores, result.old_scores, atol=1e-10)
 
 
@@ -233,7 +232,7 @@ def test_equipercentile_rejects_unknown_smoothing() -> None:
     distribution = np.array([0.2, 0.3, 0.5])
 
     with pytest.raises(ValueError, match="smoothing must be one of"):
-        equipercentile_equating(distribution, distribution, smoothing="unknown")  # type: ignore[arg-type]
+        equipercentile_equating(distribution, distribution, smoothing="unknown")
 
 
 @pytest.mark.parametrize("smoothing", ["none", "loglinear", "kernel"])
@@ -244,7 +243,7 @@ def test_equipercentile_normalizes_without_mutating_inputs(smoothing: str) -> No
     actual = equipercentile_equating(
         distribution,
         distribution,
-        smoothing=smoothing,  # type: ignore[arg-type]
+        smoothing=smoothing,
     )
 
     np.testing.assert_allclose(actual, np.arange(3), atol=1e-12)
@@ -424,11 +423,10 @@ def test_true_score_roots_need_about_one_curve_evaluation() -> None:
         sizes.append(len(theta))
         return probability(theta, item_idx)
 
-    old.probability = counted  # type: ignore[method-assign]
+    old.probability = counted
     result = true_score_equating(old, new)
 
     n_interior = len(result.old_scores) - 2
-    # The first call validates the curve on the search grid.
     assert sum(sizes[1:]) <= 1.5 * n_interior
 
 
@@ -456,7 +454,6 @@ def test_seeded_root_solver_converges_from_inexact_inverse() -> None:
         return np.expm1(8.0 * x)
 
     def inverse(values, rows):
-        # A deliberately biased approximate inverse.
         return np.log1p(values) / 8.0 * (1.0 + 1e-3) + 1e-4
 
     roots, residuals = _solve_bracketed(
@@ -491,7 +488,6 @@ def test_loglinear_smoothing_preserves_four_moments() -> None:
         )
     assert smoothed.sum() == pytest.approx(1.0)
     assert np.all(smoothed > 0.0)
-    # A fifth moment is not constrained.
     assert smoothed @ scores**5 != pytest.approx(distribution @ scores**5, rel=1e-8)
 
 
@@ -595,7 +591,7 @@ def test_true_score_roots_reject_invalid_probabilities() -> None:
         values = np.array(probability(theta, item_idx), dtype=float)
         return values if len(calls) == 1 else 1.5 * values
 
-    old.probability = inflated_after_validation  # type: ignore[method-assign]
+    old.probability = inflated_after_validation
 
     with pytest.raises(ValueError, match=r"outside \[0, 1\]"):
         true_score_equating(old, new)

@@ -43,47 +43,29 @@ ChainDiagnostics = dict[str, dict[str, NDArray[np.float64]]]
 _Objective = Callable[[NDArray[np.float64]], tuple[float, NDArray[np.float64]]]
 
 _MHRM_GAIN_SEQUENCES = ("standard", "adaptive")
-# Ability sweeps before the first parameter step.
 _MHRM_WARMUP_SWEEPS = 30
-# Largest change of any item coordinate in one cycle; narrower boxes allow
-# a quarter of their width.
 _MHRM_MAX_STEP = 1.0
 _MHRM_MAX_HALVINGS = 10
-# Relative step for differentiating item gradients.
 _MHRM_DIFFERENCE_STEP = 1e-5
 _MHRM_RELATIVE_CURVATURE_FLOOR = 1e-8
-# MH-RM stops once the largest change of a free coordinate stays below tol
-# for this many consecutive post-burn-in cycles, as R mirt does.
 _MHRM_STOP_CYCLES = 3
 
-# Convergence thresholds of Vehtari et al. (2021): a rank-normalized split
-# R-hat below 1.01 and bulk and tail effective sample sizes of at least 100
-# per chain for every free item coordinate.
 _RHAT_THRESHOLD = 1.01
 _MIN_ESS_PER_CHAIN = 100
-# Chains that are not item parameters.
 _NON_ITEM_CHAINS = ("theta", "log_likelihood")
 
-# Marginal log-likelihoods of models with up to this many factors integrate
-# on EM's default grid; larger models use importance sampling.
 _MAX_QUADRATURE_FACTORS = 3
 _MAX_GRID_ENTRIES = 4_000_000
 _IMPORTANCE_DRAWS = 3000
 _IMPORTANCE_BLOCK = 250
-# Share of importance draws taken from the latent density, which bounds the
-# weights, and the variance inflation of the posterior approximations.
 _DEFENSIVE_SHARE = 0.1
 _POSTERIOR_INFLATION = 1.5
 
-# Sampling scales of item coordinates (see _ItemBlocks).
 _IDENTITY, _LOWER_LOG, _LOGIT, _GAP = range(4)
-# Initial random-walk standard deviations on the sampling scale.
 _GIBBS_ITEM_STEP = 0.1
 _GIBBS_LOGIT_STEP = 0.5
 _GIBBS_THETA_STEP = 0.5
-# Robbins-Monro exponent of the burn-in proposal adaptation.
 _ADAPTATION_DECAY = 0.6
-# Spread, on the sampling scale, of the starting points of several chains.
 _DISPERSION_SD = 0.5
 
 
@@ -170,12 +152,6 @@ def _is_standard_normal(mean: NDArray[np.float64], cov: NDArray[np.float64]) -> 
     return bool(np.all(mean == 0.0) and np.array_equal(cov, np.eye(len(mean))))
 
 
-# ---------------------------------------------------------------------------
-# Convergence diagnostics (Vehtari, Gelman, Simpson, Carpenter and Buerkner,
-# 2021).
-# ---------------------------------------------------------------------------
-
-
 def _split_draws(draws: NDArray[np.float64]) -> NDArray[np.float64]:
     """Split every chain of ``(n_chains, n_draws, P)`` draws into halves.
 
@@ -200,7 +176,6 @@ def _basic_rhat(split: NDArray[np.float64]) -> NDArray[np.float64]:
     between = n_draws * np.var(np.mean(split, axis=1), axis=0, ddof=1)
     with np.errstate(divide="ignore", invalid="ignore"):
         rhat = np.sqrt((between / within + n_draws - 1) / n_draws)
-    # Chains that are each constant disagree without bound, or not at all.
     flat = ~(within > 0.0)
     rhat[flat] = np.where(between[flat] > 0.0, np.inf, np.nan)
     return rhat
@@ -236,7 +211,6 @@ def _effective_sample_size(split: NDArray[np.float64]) -> NDArray[np.float64]:
     last_even = np.ones(n_values)
     active = np.isfinite(rho[1]) & (1.0 + rho[1] > 0.0)
     lag = 0
-    # Sum autocorrelation pairs while they stay positive.
     while lag < n_draws - 5 and active.any():
         lag += 2
         even, odd = rho[lag], rho[lag + 1]
@@ -351,11 +325,6 @@ def _diagnose_chains(
             )
         }
     return per_coordinate, worst_rhat, worst_bulk, worst_tail
-
-
-# ---------------------------------------------------------------------------
-# Marginal log-likelihood
-# ---------------------------------------------------------------------------
 
 
 def _gaussian_log_density(
@@ -836,7 +805,7 @@ class MHRMEstimator(BaseEstimator):
             Largest number of MHRM cycles, burn-in included
         burnin : int
             Number of initial unit-gain cycles, which are excluded from the
-            stopping rule and from the spread of iterates that serves as
+            stopping rule and from the spread of iterates used as
             standard errors for families without exact derivatives
         n_chains : int
             Number of independent ability chains imputed in every cycle. The
@@ -976,8 +945,6 @@ class MHRMEstimator(BaseEstimator):
             and self.n_chains == 1
             and self.burnin > 0
         ):
-            # The native kernel returns its final iterate when every cycle is
-            # a burn-in cycle; the decreasing-gain cycles continue below.
             first_cycle = min(self.burnin, self.n_cycles)
             discrimination, difficulty, _ = mhrm_fit_2pl(
                 responses,
@@ -986,7 +953,6 @@ class MHRMEstimator(BaseEstimator):
                 proposal_sd=self.proposal_sd,
                 seed=seed,
                 gain_sequence=self.gain_sequence,
-                # The NumPy cycles that follow keep EM's boxes.
                 disc_bounds=_parameter_bounds(model, "discrimination"),
                 diff_bounds=_parameter_bounds(model, "difficulty"),
             )
@@ -999,9 +965,6 @@ class MHRMEstimator(BaseEstimator):
         n_iterations, converged, history, moments = self._run_cycles(
             model, responses, rng, mean, cov, first_cycle
         )
-        # The estimates are the final iterate, as in Cai (2010): under the
-        # decreasing gains it is closer to the maximum-likelihood estimates
-        # than the average of the post-burn-in iterates.
         model._is_fitted = True
 
         if not converged:
@@ -1067,14 +1030,10 @@ class MHRMEstimator(BaseEstimator):
         """
         n_persons, n_factors = responses.shape[0], model.n_factors
         n_chains = self.n_chains
-        # Several chains impute stacked copies of the data, each weighted
-        # 1 / n_chains, so the item steps average their complete-data terms.
         data = responses if n_chains == 1 else np.tile(responses, (n_chains, 1))
         weights = None if n_chains == 1 else np.full(len(data), 1.0 / n_chains)
         precision = None if _is_standard_normal(mean, cov) else np.linalg.inv(cov)
         theta = np.zeros((len(data), n_factors)) + mean
-        # Let the ability chain leave its degenerate start before the first
-        # unit-gain step, whose complete-data information needs spread draws.
         for _ in range(_MHRM_WARMUP_SWEEPS):
             theta = self._sample_theta(model, data, theta, rng, mean, precision)
 
@@ -1303,8 +1262,6 @@ class MHRMEstimator(BaseEstimator):
 
         if weights is None:
             weights = np.ones(len(responses))
-        # Kernels may skip overflow guards inside their box, so the box must
-        # cover the current values and the differencing steps around them.
         margin = 4 * _MHRM_DIFFERENCE_STEP * np.maximum(1.0, np.abs(params))
         box = [
             (min(low, value - pad), max(high, value + pad))
@@ -1458,11 +1415,6 @@ def _precondition(
     return vectors @ ((vectors.T @ score) / np.maximum(np.abs(values), floor))
 
 
-# ---------------------------------------------------------------------------
-# Gibbs sampling
-# ---------------------------------------------------------------------------
-
-
 def _default_item_prior(name: str, lower: float) -> Prior | None:
     """Return the default Gibbs prior of an item parameter.
 
@@ -1473,7 +1425,6 @@ def _default_item_prior(name: str, lower: float) -> Prior | None:
     if name == "difficulty":
         return NormalPrior(0.0, 1.0)
     if name == "discrimination" and lower >= 0.0:
-        # Density proportional to exp(-log(a)^2 / 2).
         return LogNormalPrior(1.0, 1.0)
     if name == "guessing":
         return BetaPrior(2.0, 8.0)
@@ -1601,7 +1552,6 @@ class _ItemBlocks:
         self._log_scale = np.flatnonzero(self.kinds == _LOWER_LOG)
         self._logit = np.flatnonzero(self.kinds == _LOGIT)
         self._gaps = np.flatnonzero(self.kinds == _GAP)
-        # Gaps are accumulated from the first threshold outward.
         self._levels = [
             np.asarray([index for index, k in depth.items() if k == level], np.intp)
             for level in range(1, max(depth.values(), default=0) + 1)
@@ -2172,7 +2122,6 @@ class GibbsSampler(BaseEstimator):
 
         for iteration in range(self.n_iter):
             adapting = iteration < self.burnin
-            # Abilities given the items.
             proposal = theta + theta_scale[:, None] * rng.standard_normal(theta.shape)
             proposed = likelihoods.matrix(model, proposal)
             theta_ratio = (
@@ -2184,7 +2133,6 @@ class GibbsSampler(BaseEstimator):
             theta = np.where(accepted[:, None], proposal, theta)
             contributions[accepted] = proposed[accepted]
 
-            # Items given the abilities, each accepted on its own.
             candidate = proposals.propose(unconstrained, rng)
             candidate_values = blocks.values(candidate)
             invalid = blocks.outside(candidate_values)

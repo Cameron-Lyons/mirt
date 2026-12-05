@@ -80,8 +80,6 @@ class TestReliableChangeIndex:
         np.testing.assert_allclose(result.se_diff_by_person, [expected, expected])
 
     def test_hageman_arrindell_regresses_change_by_difference_reliability(self):
-        # Hageman & Arrindell (1993) RC_ID with the reliability of the
-        # difference scores computed from the sample moments.
         pre = np.array([0.0, -1.0, 0.5, 1.2, -0.3])
         post = np.array([0.8, 0.2, 0.4, 1.0, 0.6])
         sem_pre = np.array([0.30, 0.45, 0.30, 0.35, 0.4])
@@ -125,8 +123,6 @@ class TestReliableChangeIndex:
             )
 
     def test_hageman_arrindell_rejects_unreliable_differences(self):
-        # Perfectly correlated pre and post scores leave no reliable
-        # individual differences in change.
         with pytest.raises(MirtValidationError, match="no positive reliability"):
             RCI(
                 [0.0, 1.0, 2.0],

@@ -159,13 +159,11 @@ def test_native_mhrm_kernel_keeps_its_items_in_the_given_box() -> None:
     )
     assert np.all((discrimination >= 0.1) & (discrimination <= 0.8))
     assert np.all((difficulty >= -0.5) & (difficulty <= 0.5))
-    # The items have unit slopes and difficulties out to +-1.5.
     assert np.any(discrimination == 0.8) and np.any(np.abs(difficulty) == 0.5)
 
 
 @native
 def test_native_mhrm_kernel_is_reproducible_for_a_seed() -> None:
-    # Large enough for the log-likelihood reduction to run on several threads.
     responses = _binary_responses(3000, 8, seed=3)
 
     first_mhrm = mhrm_fit_2pl(responses, n_cycles=6, burnin=2, seed=13)
@@ -179,8 +177,6 @@ def test_native_mhrm_kernel_is_reproducible_for_a_seed() -> None:
 def test_native_mhrm_updates_parameters_during_burnin(gain_sequence: str) -> None:
     responses = _binary_responses(300, 6, seed=4)
 
-    # burnin >= n_cycles keeps the final iterate, which is also the average of
-    # the single post-burn-in iterate when burnin == n_cycles - 1.
     final = mhrm_fit_2pl(
         responses, n_cycles=40, burnin=500, seed=21, gain_sequence=gain_sequence
     )
@@ -199,8 +195,6 @@ def test_native_mhrm_updates_parameters_during_burnin(gain_sequence: str) -> Non
     assert np.corrcoef(averaged[1], np.linspace(-1.5, 1.5, 6))[0, 1] > 0.95
 
 
-# A stand-in with the name and module of pyo3's PanicException, a
-# BaseException that ``except Exception`` handlers do not catch.
 _PanicException = type(
     "PanicException", (BaseException,), {"__module__": "pyo3_runtime"}
 )
@@ -362,8 +356,6 @@ def test_call_native_reraises_rust_panics_as_runtime_errors() -> None:
 def test_native_kernels_raise_value_errors_instead_of_panicking(
     call: Callable, message: str
 ) -> None:
-    # Regression: these indexed out of bounds and raised pyo3's
-    # PanicException, which ``except Exception`` fallbacks do not catch.
     from mirt import mirt_rs
 
     with pytest.raises(ValueError, match=message):
@@ -373,8 +365,6 @@ def test_native_kernels_raise_value_errors_instead_of_panicking(
 def test_em_falls_back_when_the_native_3pl_iteration_panics(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Regression: the PanicException passed through ``except Exception`` in
-    # EMEstimator instead of falling back to the NumPy iteration.
     import types
 
     import mirt.backends.rust.estimation as native_estimation
@@ -464,7 +454,6 @@ def _three_pl_arguments(**changes: Any) -> dict[str, Any]:
 def test_native_3pl_iteration_rejects_inconsistent_inputs(
     changes: dict[str, Any], message: str
 ) -> None:
-    # Regression: these reached assert_eq!, an index panic or f64::clamp.
     from mirt.backends.rust.estimation import em_iteration_3pl
 
     with pytest.raises(ValueError, match=message):
@@ -532,7 +521,6 @@ def test_native_2pl_kernels_reject_non_binary_codes(native_fit: Callable) -> Non
 def test_native_wrappers_reject_inconsistent_shapes(
     call: Callable, message: str
 ) -> None:
-    # Regression: these indexed out of bounds and panicked in Rust.
     import mirt.backends.rust as R
 
     with pytest.raises(ValueError, match=message):

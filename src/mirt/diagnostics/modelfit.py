@@ -40,11 +40,7 @@ if TYPE_CHECKING:
 
 _MOMENT_CHUNK_ELEMENTS = 262_144
 _CHOLESKY_MIN_RECIPROCAL_CONDITION = 1e-8
-# Default Gauss-Hermite points per factor for up to three factors. More
-# factors take the dimension-aware rule of the diagnostics, which is smaller.
 _M2_QUADPTS = 21
-# The largest grid M2 integrates over, 21 points in five dimensions; larger
-# tensor-product grids exhaust memory before they finish.
 _MAX_GRID_NODES = 21**5
 _M2_TYPES: tuple[str, ...] = get_args(M2Type)
 
@@ -511,8 +507,6 @@ def _resolve_latent_population(
     if isinstance(model_or_result, FitResult) and prior_cov is None:
         fitted = model_or_result.latent_covariance
         if fitted is not None:
-            # Estimation starts from the identity, so a covariance held at
-            # its standard value stays exactly zero and a fixed variance one.
             rows, columns = np.triu_indices(len(fitted))
             values = fitted[rows, columns]
             free = np.where(rows == columns, values != 1.0, values != 0.0)
@@ -579,8 +573,6 @@ def _baseline_m2(
     if design is None:
         design = _moment_design(responses)
     left, right = np.triu_indices(n_items, 1)
-    # Arbitrary marginal score distributions are nuisance parameters. Their
-    # means affect the tested moments, while their variances only set weights.
     means = np.nan_to_num(moments.observed_uni)[None, :]
     seconds = np.nan_to_num(np.diag(moments.observed_bi))[None, :]
     if layout is None or layout.categories is None:
@@ -592,8 +584,6 @@ def _baseline_m2(
         jacobian[n_items + np.arange(len(left)), right] = means[0, left]
         observed = _flatten_score_moments(moments.observed_uni, moments.observed_bi)
     else:
-        # The category proportions are the nuisance parameters. A pair moment
-        # E[Y_j] E[Y_k] moves with P(Y_j = c) by c E[Y_k].
         design = _layout_design(design, layout)
         n_univariate = len(layout.items)
         proportions = _observed_category_proportions(
@@ -784,7 +774,6 @@ def _category_features(
     """Conditional probabilities of the categories of a C2 layout."""
     assert layout.categories is not None
     if probabilities.ndim == 2:
-        # Binary items have the single upper category.
         return probabilities[:, layout.items]
     return probabilities[:, layout.items, layout.categories]
 
@@ -995,7 +984,7 @@ def _conditional_covariance_sum(
 
     Conditional independence makes disjoint features uncorrelated. Each item
     contributes Var(Y_j) times an outer product of the other conditional
-    means. Pair variances additionally require Var(Y_j) Var(Y_k). This includes
+    means. Pair variances also require Var(Y_j) Var(Y_k). This includes
     repeated item powers in E(g g'), which cannot be replaced by E(g) E(g)'.
     """
     n_items = means.shape[1]
@@ -1052,7 +1041,6 @@ def _category_covariance_sum(
         indicators = categories[:, rows]
         other_means = means[:, others]
         if present is not None:
-            # Presence indicators are zero or one, so they square to themselves.
             indicators = indicators * present[:, rows]
             other_means = other_means * present[:, pair_rows]
         weighted = indicators * weights[:, None]
@@ -1159,8 +1147,6 @@ def _model_sample_covariance(
             mean += weights @ features
             raw += (features * weights[:, None]).T @ features
     if theta is None:
-        # Law of total covariance: integrate within-person variability and
-        # between-ability variability. Masks are exogenous/MCAR under this null.
         conditional += raw - np.outer(mean, mean)
         conditional *= design.overlap
     return _safe_divide(conditional, np.outer(design.counts, design.counts))
@@ -1239,9 +1225,6 @@ def _model_moment_jacobian(
             values = parameters[name]
             center = values.flat[index]
             step = np.cbrt(np.finfo(float).eps) * max(abs(center), 1.0)
-            # One-dimensional thresholds are shared by rating-scale models.
-            # Other built-in item arrays have leading axis n_items. Custom
-            # curves always take the general full-model derivative route.
             local = (
                 builtin
                 and values.ndim > 0
@@ -1272,8 +1255,6 @@ def _model_moment_jacobian(
                 )
                 for candidate in candidates
             ):
-                # A stored representative may control several items, as with
-                # a common LLTM discrimination. Its derivative is global.
                 item = None
             perturbed = []
             for candidate in candidates:
@@ -1331,8 +1312,6 @@ def _model_moment_jacobian(
             )
             if categorical:
                 assert layout is not None and layout.categories is not None
-                # Category rows move with the item's probabilities and each
-                # cross-product with its score mean.
                 rows = np.flatnonzero(layout.items == item)
                 if derivative.ndim == 1:
                     category_derivative = derivative[:, None]
@@ -1472,8 +1451,6 @@ def _projected_chi_square(
     covariance = (covariance + covariance.T) * 0.5
     if not np.all(np.isfinite(covariance)) or not np.all(np.isfinite(jacobian)):
         raise ValueError("model moment covariance and derivatives must be finite")
-    # Standardize before rank decisions so ordinal score units do not determine
-    # which dimensions survive. Exactly deterministic dimensions carry no test.
     scales = np.sqrt(np.maximum(np.diag(covariance), 0.0))
     active = scales > np.finfo(float).eps
     if not np.any(active):
@@ -1485,8 +1462,6 @@ def _projected_chi_square(
     scaled_jacobian = jacobian[active] / scales[active, None]
     factor = _well_conditioned_cholesky(standardized)
     if factor is not None:
-        # Cholesky and eigenvector whitening differ by an orthogonal rotation,
-        # which leaves the statistic, tangent rank and degrees unchanged.
         whitened_columns = solve_triangular(
             factor,
             np.column_stack((scaled_residual, scaled_jacobian)),
@@ -1523,8 +1498,6 @@ def _projected_chi_square(
     degrees = n_supported - rank
     if degrees <= 0:
         return np.nan, 0
-    # A residual outside covariance support is impossible under the null;
-    # pseudoinverse weighting must not silently erase this evidence of misfit.
     impossible = null_residual_norm > 1e-6 or np.any(np.abs(residual[~active]) > 1e-10)
     statistic = np.inf if impossible else float(whitened @ whitened)
     return statistic, degrees
@@ -1565,7 +1538,6 @@ def _observed_category_proportions(
         block = np.asarray(
             responses[start : start + rows_per_chunk, layout.items], dtype=np.float64
         )
-        # Missing codes are negative or NaN and match no category.
         totals += np.count_nonzero(block == layout.categories, axis=0)
     return _safe_divide(totals, counts)
 

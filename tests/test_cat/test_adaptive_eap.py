@@ -20,8 +20,6 @@ from mirt.scoring import ability_posterior
 def _model(cls=TwoParameterLogistic, n_factors=1):
     rng = np.random.default_rng(632)
     if cls is BifactorModel:
-        # Sparse external labels must map to separate ability columns; these
-        # labels are deliberately larger than the number of factors.
         model = cls(n_items=8, specific_factors=[10, 20, 10, 20, 10, 20, 20, 10])
         model.set_parameters(
             general_loadings=rng.uniform(0.3, 1.8, 8),
@@ -75,8 +73,6 @@ def _reference(model, items, responses, n_quadpts):
             )
         else:
             a = np.atleast_1d(params["discrimination"][item])
-            # The difficulty is subtracted from every ability coordinate in
-            # this parameterization, so its intercept is -b * sum(a).
             p = expit(points @ a - params["difficulty"][item] * a.sum())
             lower = params.get("guessing", np.zeros(model.n_items))[item]
             upper = params.get("upper", np.ones(model.n_items))[item]
@@ -151,8 +147,6 @@ def test_mutable_multidimensional_parameters_refresh_prior_response_evidence(
     original_theta = state.theta.copy()
     item = state.items_administered[0]
 
-    # These public array properties can be changed without set_parameters().
-    # Rescoring the same history must use the updated parameter values.
     if cls is BifactorModel:
         model.general_loadings[item] *= 1.7
         model.specific_loadings[item] *= 0.6
@@ -193,7 +187,7 @@ def test_quadrature_is_reused_and_probability_work_excludes_unused_items(monkeyp
     for response in [1, 0, 1]:
         engine.administer_item(response)
     assert len(quad_calls) == 1
-    assert shapes == [(11,)] * 6  # Histories of length 1, 2, then 3.
+    assert shapes == [(11,)] * 6
 
 
 def test_parameter_updates_reset_and_grid_changes_have_no_stale_evidence():
@@ -247,8 +241,6 @@ def test_nonfinite_posterior_keeps_last_mcat_state_and_can_recover():
     original_theta = engine._current_theta.copy()
     original_covariance = engine._current_covariance.copy()
 
-    # Public slope arrays are mutable. Invalid evidence must leave both moments
-    # intact, and correcting the parameters must reevaluate the full history.
     model.slopes[0, 0] = np.nan
     with pytest.warns(RuntimeWarning, match="keeping the previous estimate"):
         engine._update_theta()

@@ -261,7 +261,7 @@ def test_exact_ising_sampling_validates_method_and_enumeration_limit() -> None:
     model = IsingModel(4)
 
     with pytest.raises(MirtValidationError, match="method"):
-        model.sample(1, method="unknown")  # type: ignore[arg-type]
+        model.sample(1, method="unknown")
     with pytest.raises(MirtValidationError, match="Exact enumeration"):
         model.sample(1, method="exact", max_nodes=3)
     with pytest.raises(MirtValidationError, match="max_nodes"):
@@ -453,7 +453,6 @@ def test_fit_ising_defaults_reach_the_penalized_optimum(regularization: float) -
     )
     edges = fitted.interactions[np.triu_indices(10, k=1)]
     nonzero = edges != 0.0
-    # Karush-Kuhn-Tucker conditions of the L1-penalized pseudolikelihood.
     np.testing.assert_allclose(threshold_gradient, 0.0, atol=1e-5)
     np.testing.assert_allclose(
         edge_gradient[nonzero] - regularization * np.sign(edges[nonzero]),
@@ -462,7 +461,6 @@ def test_fit_ising_defaults_reach_the_penalized_optimum(regularization: float) -
     )
     assert np.all(np.abs(edge_gradient[~nonzero]) <= regularization + 1e-5)
     if regularization > 0.0:
-        # The nine chain edges survive and most absent edges are exact zeros.
         assert np.all(fitted.interactions[np.arange(9), np.arange(1, 10)] != 0.0)
         assert np.count_nonzero(~nonzero) >= 30
 
@@ -566,7 +564,6 @@ def test_compare_networks_uses_only_real_edges_and_aligns_names() -> None:
     )
 
     comparison = compare_networks(first, second)
-    # Aligned edges are (0.5 vs 0.3), (0 vs 0), and (-0.2 vs -0.1).
     assert comparison["mean_edge_difference"] == pytest.approx(0.1)
     assert comparison["max_edge_difference"] == pytest.approx(0.2)
     assert comparison["edge_jaccard"] == 1.0

@@ -61,7 +61,6 @@ def test_hand_computed_statistics(sessions):
     np.testing.assert_allclose(report.exposure_rates, [1, 2 / 3, 1 / 3, 1 / 3, 0])
     assert report.max_exposure == 1.0
     np.testing.assert_array_equal(report.unused_items, [4])
-    # Pairs share 1, 2, and 1 items; the mean test length is 7 / 3.
     assert report.overlap_rate == pytest.approx((4 / 3) / (7 / 3))
     assert report.chi_square == pytest.approx(0.577777777 / (7 / 15))
     assert report.conditional is None

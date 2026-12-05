@@ -1,4 +1,4 @@
-Bayesian Estimation
+Bayesian estimation
 ===================
 
 ``GibbsSampler`` retains posterior draws for item parameters, person abilities,

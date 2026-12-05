@@ -875,8 +875,6 @@ class TestLeastSquaresCurveLinking:
             difficulty=np.array([1.87, 0.05]),
             guessing=np.array([0.02, 0.22]),
         )
-        # Tied new difficulties put the mean/sigma start on near-flat curves,
-        # from which one LM step lands where every slope underflows to zero.
         new.set_parameters(
             discrimination=np.array([1.71, 1.71]),
             difficulty=np.array([7.52, 7.44]),

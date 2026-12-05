@@ -30,7 +30,6 @@ _FIT_STATISTIC_FIELDS = (
     "n_iterations",
 )
 _MODEL_FIELDS = {"name", "n_items", "n_factors", "item_names", "n_categories"}
-# Structure that, with the parameters, rebuilds models beyond the families.
 _STRUCTURE_FIELDS = {
     "MIRT": "loading_pattern",
     "Bifactor": "specific_factors",
@@ -126,7 +125,6 @@ def _model_structure(model: BaseItemModel) -> dict[str, Any]:
             {"name": str(component.model_name), "items": items.tolist()}
             for component, items in model.components
         ]
-    # A 1PL or PCM whose common discrimination was estimated.
     if getattr(model, "estimate_discrimination", False):
         structure["estimate_discrimination"] = True
     restricted = model._free_parameter_restrictions
@@ -179,7 +177,6 @@ def _multidimensional_from_payload(
             value=loadings.shape,
             expected=f"({n_items}, n_factors)",
         )
-    # One factor is the confirmatory slope-intercept 2PL of model syntax.
     exploratory = n_factors > 1 and bool(np.all(loadings == 1.0))
     return MultidimensionalModel(
         n_items,
@@ -429,8 +426,6 @@ def _model_from_payload(
             value=sorted(parameters),
             expected=expected,
         )
-    # Family-fixed arrays (1PL and PCM discriminations) cannot be set; they
-    # must instead agree with the values the family imposes.
     free_masks = model.free_parameter_masks
     free: dict[str, NDArray[np.float64]] = {}
     for parameter, values in parameters.items():
@@ -1064,12 +1059,10 @@ class FitResult:
         parameters = self.model.parameters
         item_errors = None
         if isinstance(self.model, MixedItemModel):
-            # One row per item, NaN where an item's family lacks a parameter.
             parameters = self.model.item_parameter_arrays()
             item_errors = self.model.item_parameter_arrays(self.standard_errors)
         for parameter_name, raw_values in parameters.items():
             values = np.asarray(raw_values, dtype=np.float64)
-            # Mixed-format arrays from item_parameter_arrays are per item.
             per_item = item_errors is not None or _indexed_by_item(
                 self.model, parameter_name, values.shape
             )

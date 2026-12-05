@@ -45,8 +45,6 @@ def row_searchsorted(
 
     indices = np.empty(shape, dtype=np.intp)
     if targets.ndim == 1:
-        # Quantiles share a few thresholds across many respondents. Reducing
-        # comparisons by column avoids a Python call for every respondent.
         compare = np.less if side == "left" else np.less_equal
         for column, target in enumerate(targets):
             if np.isnan(target):
@@ -100,8 +98,6 @@ def shortest_mass_intervals(
 
     targets = cumulative[:, :-1] + level
     end_boundaries = row_searchsorted(cumulative, targets)
-    # Tiny positive levels can round away when added to a nonzero prefix mass.
-    # Every interval must still include its starting coordinate.
     np.maximum(end_boundaries, np.arange(1, coordinates.size + 1), out=end_boundaries)
     valid = (targets <= 1.0) & (end_boundaries <= coordinates.size)
     safe_end_boundaries = np.clip(end_boundaries, 1, coordinates.size)

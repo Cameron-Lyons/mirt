@@ -124,8 +124,6 @@ class TestLatentRegression:
             _direct_marginal_log_likelihood(result, responses, covariate[:, None]),
             abs=0.01,
         )
-        # 2 parameters per item and one regression slope; the intercept and
-        # residual variance are fixed by the unit-variance scale.
         assert result.aic == pytest.approx(-2 * result.log_likelihood + 2 * 21)
         assert 0.005 < result.person_effect_se[0] < 0.02
         predicted = estimator.predict_theta(covariate[:, None])
@@ -241,7 +239,6 @@ class TestLLTM:
         assert nested["log_likelihood_lltm"] <= nested["log_likelihood_rasch"]
         assert constant["df"] == 11
         assert constant["p_value"] < 1e-10
-        # Both models also estimate the common 1PL slope.
         assert nested["aic_lltm"] == pytest.approx(
             -2 * nested["log_likelihood_lltm"] + 2 * 3
         )

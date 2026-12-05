@@ -70,9 +70,6 @@ def _stable_affine_predictor(
     if np.all(np.isfinite(predictor)):
         return _saturate_logit(predictor) if saturate else predictor
 
-    # Distribute the product only for rows where the subtraction itself
-    # overflowed. This recovers finite results when a very small scale offsets
-    # two abilities near the floating-point limits.
     with np.errstate(over="ignore", invalid="ignore"):
         distributed = scale * values - scale * location - offset
     predictor = np.where(np.isfinite(distance), predictor, distributed)
@@ -265,8 +262,6 @@ class GeneralizedGradedUnfolding(PolytomousItemModel):
         """Reconstruct dependent threshold storage after coordinate updates."""
         canonical = super()._canonical_parameter_values(name, values)
         if name == "thresholds":
-            # Column k keeps independent value k below the center c and
-            # mirrors value 2c - k with opposite sign above it.
             centers = np.asarray(self._n_categories, dtype=np.intp)[:, None] - 1
             columns = np.arange(canonical.shape[1])
             independent = columns < centers
@@ -679,8 +674,6 @@ class GeneralizedGradedUnfolding(PolytomousItemModel):
         categories = np.asarray(self._n_categories, dtype=np.intp)
         if items is not None:
             categories = categories[items]
-        # Item ``c = n_categories - 1`` stores its center at column c and
-        # mirrors column 2c - k with opposite sign into column k above it.
         centers = categories[:, None] - 1
         columns = np.arange(values.shape[1])[None, :]
         reflected = (columns > centers) & (columns <= 2 * centers)
@@ -782,8 +775,6 @@ class GeneralizedGradedUnfolding(PolytomousItemModel):
         elif param_name == "location":
             self.set_parameters(location=updated)
         else:
-            # The other rows are already valid, so only the edited row is
-            # checked; M-steps call this once per objective evaluation.
             if not np.all(np.isfinite(updated[item])):
                 raise MirtValidationError(
                     "thresholds must contain only finite values",
@@ -944,7 +935,6 @@ class IdealPointModel(_UnfoldingDichotomousModel):
 
     model_name = "IdealPoint"
     supports_multidimensional = False
-    # Keeps optimizer proposals inside the (0, 1] range the setter enforces.
     _parameter_boxes = {"peak_height": (1e-3, 1.0)}
 
     def _initialize_parameters(self) -> None:

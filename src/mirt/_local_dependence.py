@@ -24,7 +24,6 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
 
 _LD_CHUNK_ELEMENTS = 1_000_000
-# Item pairs with fewer jointly observed responses have no LD statistic.
 MIN_LD_PAIR_RESPONSES = 10
 
 
@@ -111,8 +110,6 @@ def marginal_ld_statistics(
         valid = (block >= 0).astype(np.float64)
         pair_counts += valid.T @ valid
 
-    # One weighted product of the category probabilities at the nodes gives
-    # every pair's integrated table.
     integrated_tables = np.zeros((flat, flat), dtype=np.float64)
     node_weights = np.asarray(weights, dtype=np.float64).reshape(-1)
     for start in range(0, node_weights.size, chunk_size):
@@ -184,7 +181,6 @@ def _goodman_kruskal_gamma(tables: NDArray[np.float64]) -> NDArray[np.float64]:
 
     Tables without concordant or discordant pairs have no gamma (``NaN``).
     """
-    # Counts in cells strictly below and to the right, or to the left.
     at_or_after = np.flip(
         np.cumsum(np.cumsum(np.flip(tables, (-2, -1)), axis=-2), axis=-1), (-2, -1)
     )

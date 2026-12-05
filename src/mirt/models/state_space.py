@@ -85,7 +85,7 @@ class StateSpacePredictiveResult:
     """Causal predictions, diagnostics, and states for one response history.
 
     Predicted state moments condition only on earlier occasions. Filtered
-    moments additionally condition on responses from the corresponding
+    moments also condition on responses from the corresponding
     occasion. Item diagnostics contain ``numpy.nan`` at missing responses.
     """
 
@@ -110,7 +110,7 @@ class StateSpaceBatchPredictiveResult:
     """Causal predictions, diagnostics, and states for multiple histories.
 
     Predicted state moments condition only on earlier occasions. Filtered
-    moments additionally condition on the corresponding responses. Item
+    moments also condition on the corresponding responses. Item
     diagnostics contain ``numpy.nan`` at missing responses.
     """
 
@@ -1447,7 +1447,6 @@ class StateSpaceIRT:
                 marginal += weight * conditional
             if scoring_data is not None:
                 _, correct, incorrect, node_scores = scoring_data
-                # Clipped probabilities keep both logs finite under the 0/1 masks.
                 node_scores[index] = (
                     np.log(weight)
                     + np.einsum("ij,ij->i", correct, np.log(conditional))
@@ -1980,7 +1979,7 @@ class StateSpaceIRT:
 
         All outputs are computed from one vectorized filtering pass and one
         shared quadrature pass. State arrays have shape
-        ``(n_persons, n_timepoints)``; response arrays additionally have an
+        ``(n_persons, n_timepoints)``; response arrays also have an
         item dimension.
 
         Parameters

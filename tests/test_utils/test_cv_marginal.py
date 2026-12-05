@@ -54,7 +54,6 @@ def test_bifactor_scores_equal_full_product_quadrature(family, rule):
     test[::3, 1] = np.nan
     test[0] = -1
     if family in ("binary", "testlet"):
-        # These models accept fractional responses in likelihood evaluation.
         test[1, 0] = 0.25
     grid = build_quadrature(7, 3, rule)
     expected = logsumexp(
@@ -115,7 +114,6 @@ def test_high_dimensional_recipe_free_score_is_reproducible():
     scorer = LogLikelihoodScorer()
     score = scorer(fit, responses, responses)
     assert score == scorer(fit, responses, responses)
-    # Symmetry gives each observed category probability 1/2.
     assert score == pytest.approx(-2 * np.log(2), abs=1e-4)
 
 

@@ -1405,7 +1405,6 @@ class TestGrowthMixtureModel:
             n_classes=3, growth_type=growth_type, slope_var=0.0
         )
 
-        # Residual, intercept and slope variances; a zero variance stays fixed.
         assert model.n_fitted_parameters == expected + 3
         assert fixed.n_fitted_parameters == expected
         assert random_intercept.n_fitted_parameters == expected + 2

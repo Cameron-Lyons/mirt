@@ -253,8 +253,6 @@ def test_person_specific_layouts_are_smoothed_together(
     monkeypatch: pytest.MonkeyPatch,
     native_available: bool,
 ) -> None:
-    # Many distinct short layouts: one vectorized sweep beats a compiled call
-    # per layout.
     responses, skill_assignments = _distinct_layouts(12, 9, seed=3)
     responses[1] = responses[0]
     skill_assignments[1] = skill_assignments[0]
@@ -412,9 +410,6 @@ def test_person_layout_dispatch_weighs_compiled_calls_against_sweep(
     n_trials: int,
     per_layout: bool,
 ) -> None:
-    # Few learners with long sequences get a compiled call per layout, as a
-    # vectorized sweep costs one NumPy step per trial; many short layouts
-    # share one sweep.
     responses, skill_assignments = _distinct_layouts(n_persons, n_trials, seed=5)
     model = _model()
     monkeypatch.setattr(model, "_can_use_native_inference", lambda: True)
@@ -485,8 +480,6 @@ def test_layout_groups_match_exact_row_grouping(
     rng = np.random.default_rng(23)
     layouts = rng.integers(0, 3, size=(6, 40))[rng.integers(0, 6, size=50)]
     if collide:
-        # Every row shares one hash key, so verification must fall back to
-        # exact grouping.
         monkeypatch.setattr(
             dynamic_module,
             "_layout_hash_keys",
@@ -573,8 +566,6 @@ def test_person_layouts_preserve_zero_scaling_chains() -> None:
     gamma, log_likelihoods = model.forward_backward_batch(responses, skills)
 
     _assert_matches_scalar_oracle(model, responses, skills, gamma, log_likelihoods)
-    # A correct answer on an unlearnable, guess-free skill has zero likelihood
-    # and the chain stays at zero for later opportunities of that skill.
     assert_array_equal(gamma[0, [0, 2]], 0.0)
     assert_array_equal(gamma[1, [1, 2]], 0.0)
     assert log_likelihoods[0] < 2 * np.log(1e-300) + 1.0

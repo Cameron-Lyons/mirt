@@ -25,10 +25,6 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.results.fit_result import FitResult
 
-# Constructor settings that define how an estimator fits. What it reports
-# (``verbose`` and ``compute_standard_errors``) and its worker threads
-# (``n_jobs``), which would multiply with the process workers of resampling
-# utilities, are chosen by every refitting caller itself.
 _EM_SETTINGS = (
     "n_quadpts",
     "quadrature",
@@ -252,8 +248,6 @@ def em_estimator_for(
         return recipe.build(**options)
     if isinstance(model, MixedItemModel):
         return _construct(MixedFormatEMEstimator, options)
-    # Dimension reduction integrates bifactor models on two-dimensional grids
-    # instead of the exponential product grid of EMEstimator.
     if _is_builtin_bifactor(model) and set(options) <= set(
         inspect.signature(BifactorEMEstimator).parameters
     ):

@@ -206,14 +206,11 @@ def _three_pl_with_bound_covariance() -> FitResult:
     )
     covariance = np.diag([0.04, 0.05, 0.03, 0.02, 0.03, 0.04, np.nan, 0.004, 0.009])
     covariance[0, 3] = covariance[3, 0] = 0.01
-    # The first guessing coordinate sits on its lower bound.
     covariance[6, :] = covariance[:, 6] = np.nan
     return FitResult(model, -1.0, 1, True, {}, 0.0, 0.0, vcov=covariance)
 
 
 def test_wald_accepts_the_nan_rows_of_a_fit_covariance() -> None:
-    # Regression: wald(model, vcov=result.vcov) rejected the NaN rows that
-    # mark parameters on an optimizer bound.
     result = _three_pl_with_bound_covariance()
     contrast = np.zeros(9)
     contrast[[0, 3, 7]] = [1.0, -1.0, 2.0]
@@ -266,12 +263,9 @@ def test_lagrange_scores_a_fit_result_with_the_marginal_likelihood() -> None:
         _finite_difference_scores,
     )
 
-    # Regression: lagrange(result, ...) raised a bare AttributeError.
     constrained, data = _discrimination_fixed_fit(2.0)
     test = lagrange(constrained, data, param_indices=[0])
 
-    # Reference: free the discrimination and difference the marginal
-    # log-likelihood of the freed model at the constrained estimates.
     freed = constrained.model.copy().set_free_parameter_masks(None)
     quadrature = GaussHermiteQuadrature(21)
     mass = quadrature.weights / quadrature.weights.sum()
@@ -284,7 +278,6 @@ def test_lagrange_scores_a_fit_result_with_the_marginal_likelihood() -> None:
     assert test.statistic == pytest.approx(expected, rel=1e-5)
     assert test.df == 1
     assert test.p_value < 1e-3
-    # Under the null the statistic is small, like the likelihood ratio.
     null, null_data = _discrimination_fixed_fit(1.0)
     full = mirt.fit_mirt(null_data, model="2PL", tol=1e-8)
     ratio, _ = likelihood_ratio(full.log_likelihood, null.log_likelihood, 1)
@@ -299,7 +292,6 @@ def test_lagrange_validates_fit_result_hypotheses() -> None:
         lagrange(constrained, data, np.zeros(data.shape[0]), [0])
     with pytest.raises(MirtValidationError, match="must name fixed parameters"):
         lagrange(constrained, data, param_indices=[1])
-    # The slopes of the classical Rasch model, held at 1 by the family.
     rasch = EMEstimator(max_iter=50).fit(OneParameterLogistic(data.shape[1]), data)
     with pytest.raises(MirtValidationError, match="model family fixes"):
         lagrange(rasch, data, param_indices=[0])
@@ -309,8 +301,6 @@ def test_lagrange_validates_fit_result_hypotheses() -> None:
         lagrange(constrained, data)
     with pytest.raises(ValueError, match="n_quadpts must be a positive integer"):
         lagrange(constrained, data, param_indices=[0], n_quadpts=0)
-    # The likelihood score of the free parameters is not zero at a posterior
-    # mode, so the marginal score test needs a maximum-likelihood fit.
     bayes_modal = FitResult(
         constrained.model, -1.0, 1, True, {}, 0.0, 0.0, log_posterior=-2.0
     )

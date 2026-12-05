@@ -94,8 +94,6 @@ def test_standard_errors_match_high_precision_bound(monkeypatch, kind, budget):
                 if not model.free_parameter_masks[name][index]:
                     assert actual[name][index] == 0.0
                     continue
-                # Move by one representable float in each direction. Unequal
-                # float spacings are handled by the divided-difference formula.
                 plus = {k: v.copy() for k, v in before.items()}
                 minus = {k: v.copy() for k, v in before.items()}
                 plus[name][index] = np.nextafter(values[index], np.inf)
@@ -202,7 +200,6 @@ def test_custom_objectives_and_steps_keep_numerical_fallback(monkeypatch, overri
         )
     elif override == "step":
         estimator.se_step_size = 1e-3
-        # Record objective calls without changing what they compute.
         objective = estimator._compute_elbo_python
 
         def record(*args):
@@ -271,8 +268,6 @@ def test_complete_fit_matches_numerical_uncertainty(backend, factors, monkeypatc
 
             def checked_compute_errors(fitted, responses, prior_mean, prior_cov):
                 parameters = fitted.parameters
-                # SE rebuilds predictors from public parameters at entry. Match
-                # that conversion before checking their exact preservation.
                 estimator._convert_to_slope_intercept(fitted)
                 normalized = fitted.parameters
                 assert normalized.keys() == parameters.keys()
@@ -306,15 +301,12 @@ def test_complete_fit_matches_numerical_uncertainty(backend, factors, monkeypatc
         numerical = numerical_estimator.fit(
             mirt.TwoParameterLogistic(5, n_factors=factors), data
         )
-        # One factor reports the observed information of the marginal
-        # likelihood, so the variational curvature is not computed.
         assert checked_estimators == (
             [] if factors == 1 else [analytic_estimator, numerical_estimator]
         )
         expected_method = "oakes" if factors == 1 else "variational_curvature"
         assert analytic.se_method == numerical.se_method == expected_method
         assert (analytic.vcov is not None) == (factors == 1)
-        # Independent fits can differ in the last bits of float reductions.
         roundoff = 32 * np.finfo(np.float64).eps
         np.testing.assert_allclose(
             [analytic.log_likelihood, analytic.aic, analytic.bic],

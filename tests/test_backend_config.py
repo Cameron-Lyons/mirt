@@ -65,7 +65,6 @@ def fake_gpu(monkeypatch):
 def test_cpu_backend_preferences_disable_gpu_dispatch(
     backend, fake_gpu, restore_backend
 ) -> None:
-    # Regression: set_backend("numpy"/"rust") still ran EM and GVEM on the GPU.
     from mirt.estimation.em import EMEstimator
     from mirt.estimation.gvem import GVEMEstimator
 
@@ -76,7 +75,6 @@ def test_cpu_backend_preferences_disable_gpu_dispatch(
     assert EMEstimator()._should_use_gpu is False
     assert GVEMEstimator()._should_use_gpu is False
     assert mirt.get_backend_info()["effective_backend"] == backend
-    # An explicit per-call request takes precedence over the preference.
     assert EMEstimator(use_gpu=True)._should_use_gpu is True
     assert GVEMEstimator(use_gpu=True)._should_use_gpu is True
 

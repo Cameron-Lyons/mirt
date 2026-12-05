@@ -69,8 +69,6 @@ class _FitSettings:
     reference_group: int
     families: tuple[str, ...]
     quadrature: QuadratureRule = "auto"
-    # Factor correlations of a multidimensional model (see
-    # MultigroupEMEstimator.fit); None follows the loading pattern.
     free_correlations: bool | NDArray[np.bool_] | None = None
 
 
@@ -109,7 +107,6 @@ class _DIFTestRow:
     converged: bool
     round: int
     group_parameters: tuple[dict[str, Any], ...] | None
-    # Latent (mean, variance) of each group in the model that frees the item.
     group_latent: tuple[tuple[float, float], ...] | None = None
 
 
@@ -575,7 +572,6 @@ def _run_rounds(
         if not sequential:
             break
         if adding:
-            # Items that pass join the anchors; failed refits stay under test.
             settled = [
                 item
                 for item in remaining
@@ -726,7 +722,6 @@ def _likelihood_ratio_row(
     else:
         free, constrained = alternative, baseline
         group_parameters = alternative.item_parameters
-    # EM stops slightly short of each maximum; a small negative gain is noise.
     chi2 = max(2.0 * (free.log_likelihood - constrained.log_likelihood), 0.0)
     df = free.n_parameters - constrained.n_parameters
     p_value = float(stats.chi2.sf(chi2, df)) if df > 0 else np.nan

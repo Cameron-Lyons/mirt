@@ -17,7 +17,6 @@ _METHODS = ("importance", "posterior", "stochastic", "sobol", "halton")
 def _assert_fit_values_close(actual, expected):
     actual, expected = np.asarray(actual), np.asarray(expected)
     assert actual.shape == expected.shape
-    # Independent fit buffers can change the last bits of float reductions.
     tolerance = 32 * np.finfo(np.float64).eps
     np.testing.assert_allclose(actual, expected, rtol=tolerance, atol=tolerance)
 
@@ -59,7 +58,6 @@ def test_fit_matches_separate_e_step_and_likelihood_evaluation(method, kind, sto
         "tol": 1e9 if stop == "converged" else 1e-12,
     }
     optimized, separate = _estimator(method, **options), _estimator(method, **options)
-    # Keep the same item optimizer, while invoking the protected reporting hook.
     separate._estimate_marginal_ll = separate._estimate_marginal_ll
     model, responses, mean, covariance = _input(kind)
     originals = [value.copy() for value in (responses, mean, covariance)]
@@ -111,15 +109,8 @@ def test_fit_evaluates_and_normalizes_each_importance_draw_once(method, monkeypa
     result = estimator.fit(model, responses)
     assert result.n_iterations == 3
     importance = method not in ("posterior", "stochastic")
-    # Each E-step evaluates its draws once, or once per Metropolis step, and
-    # MCEM and QMCEM refresh the last draw at max_iter; stochastic EM
-    # averages its iterates instead.
     draws = 3 * (1 if importance else 21) + (method != "stochastic")
-    # MCEM's ascent check evaluates the draws of iterations two and three at
-    # the previous iterate, without normalizing them; their likelihoods at the
-    # current iterate come from the E-step.
     ascent = 2 if method in ("importance", "posterior") else 0
-    # The reported log-likelihood integrates once over the prior grid.
     assert calls["probability"] == draws + ascent + 1
     assert calls["normalization"] == (4 if importance else 0)
 
@@ -134,8 +125,6 @@ def test_fit_releases_previous_draw_and_keeps_final_draw_for_errors(
     probability = model.probability
     draws = []
     final_weights = None
-    # Posterior chains continue in place in the previous draw's buffer, which
-    # a larger MCEM sample replaces.
     chained = method in ("posterior", "stochastic")
 
     def check_previous_draw(*args, **kwargs):
@@ -153,7 +142,6 @@ def test_fit_releases_previous_draw_and_keeps_final_draw_for_errors(
 
     def check_final_draw(model, responses, samples, weights):
         assert draws[-1][0]() is samples
-        # Importance weights are refreshed after the last item update.
         np.testing.assert_array_equal(weights, final_weights)
         return {}
 
@@ -191,8 +179,6 @@ def test_interrupted_fit_releases_previous_draw_and_can_be_retried(method, monke
     model, responses, mean, covariance = _input("2pl")
     probability, m_step = model.probability, estimator._m_step_mc
     previous = []
-    # Posterior chains continue from the previous draw, which the interrupted
-    # E-step still holds.
     chained = method in ("posterior", "stochastic")
 
     def interrupt_next_draw(*args, **kwargs):
@@ -229,9 +215,6 @@ def test_interrupted_fit_releases_previous_draw_and_can_be_retried(method, monke
         _assert_fit_values_close(parameters, expected.model.parameters[name])
 
 
-# A one-iteration fit evaluates its E-step draws (once per Metropolis step
-# for posterior chains) and their likelihood estimate; MCEM and QMCEM refresh
-# the draws at max_iter, and every fit integrates once over the prior grid.
 _HOOK_CASES = (
     [
         (method, hook, expected)
@@ -327,11 +310,8 @@ def test_custom_model_likelihoods_keep_fresh_evaluation(method, binding, monkeyp
         monkeypatch.setattr(model, hook, MethodType(changing_likelihood, model))
     monkeypatch.setattr(estimator, "_m_step_mc", lambda *args: None)
     result = estimator.fit(model, np.array([[0], [1], [-1]]))
-    # The E-step, its likelihood estimate and, except for stochastic EM, the
-    # refresh at max_iter, then the integration over the prior grid.
     expected_calls = {"posterior": 24, "stochastic": 23}.get(method, 4)
     assert calls == expected_calls
-    # The reported likelihood uses the custom likelihood of the last call.
     assert result.log_likelihood == pytest.approx(-3.0 * expected_calls)
 
 
@@ -348,5 +328,4 @@ def test_qmcem_keeps_a_changed_base_sample_callback(monkeypatch):
     monkeypatch.setattr(MCEMEstimator, "_sample_log_likelihoods", counted)
     monkeypatch.setattr(estimator, "_m_step_mc", lambda *args: None)
     estimator.fit(TwoParameterLogistic(1), np.array([[0], [1], [-1]]))
-    # The E-step's estimate, the refresh at max_iter and the prior grid.
     assert calls == 3
