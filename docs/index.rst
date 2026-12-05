@@ -1,8 +1,8 @@
 MIRT: Multidimensional Item Response Theory
 ===========================================
 
-MIRT is a high-performance Python library for Item Response Theory (IRT) analysis,
-powered by a Rust backend for computational efficiency.
+MIRT is a Python library for Item Response Theory (IRT) analysis with a Rust
+backend.
 
 .. toctree::
    :maxdepth: 2
@@ -43,7 +43,7 @@ Install from PyPI:
 
    pip install mirt
 
-Quick Start
+Quick start
 -----------
 
 .. code-block:: python
@@ -63,14 +63,14 @@ Quick Start
 Features
 --------
 
-* **Multiple IRT Models**: 1PL-5PL, graded response, (generalized) partial credit,
+* **IRT models**: 1PL-5PL, graded response, (generalized) partial credit,
   rating scale, nominal, and mixed-format tests (:doc:`guides/mixed_format`)
-* **Estimation Methods**: EM with SQUAREM acceleration, bifactor dimension
+* **Estimation methods**: EM with SQUAREM acceleration, bifactor dimension
   reduction, MHRM, MCMC, Monte Carlo EM, and mixed-effects estimation
-* **Estimation Controls**: Starting values, fixed parameters, item priors, and
+* **Estimation controls**: Starting values, fixed parameters, item priors, and
   R-style model syntax with factor correlations (:doc:`guides/estimation`,
   :doc:`guides/model_syntax`)
-* **Standard Errors**: Observed-information errors and parameter covariance by
+* **Standard errors**: Observed-information errors and parameter covariance by
   default for unidimensional 1PL-4PL, graded, partial credit, rating scale, and
   mixed-format EM fits (:doc:`guides/uncertainty`)
 * **Diagnostics**: Item fit, model fit, multiple-group DIF, SIBTEST
@@ -79,13 +79,13 @@ Features
 * **Reports**: Standalone HTML summaries with optional embedded visualizations
 * **Scoring**: EAP, MAP, ML, WLE, sum-score tables, and plausible values
 * **Results**: Validated inference, confidence intervals, and portable exports
-* **Computerized Adaptive Testing**: CAT and MCAT, shadow tests, and simulation
+* **Computerized adaptive testing**: CAT and MCAT, shadow tests, and simulation
   reports
-* **Rater and Learning Models**: Many-facet Rasch models (:doc:`guides/mfrm`) and
+* **Rater and learning models**: Many-facet Rasch models (:doc:`guides/mfrm`) and
   Bayesian knowledge tracing (:doc:`guides/dynamic`)
-* **Custom Models**: Validated dichotomous, polytomous, multidimensional, and group callbacks
-* **Multilevel Models**: Integrated two- and three-level response-pattern likelihoods
-* **High Performance**: Rust-powered backend for fast computation
+* **Custom models**: Validated dichotomous, polytomous, multidimensional, and group callbacks
+* **Multilevel models**: Integrated two- and three-level response-pattern likelihoods
+* **Rust backend**: Parallel native kernels for likelihoods, E-steps, M-steps, scoring, and CAT simulation
 
 Indices and tables
 ==================

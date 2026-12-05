@@ -294,7 +294,6 @@ class TestExplanatoryEstimation:
 
         result = estimator.fit(model, responses)
 
-        # Direct maximization of the marginal likelihood on EM's quadrature.
         nodes = estimator._quadrature.nodes[:, 0]
         log_mass = estimator._latent_density.log_quadrature_mass(
             estimator._quadrature.nodes, estimator._quadrature.weights

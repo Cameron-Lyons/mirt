@@ -208,7 +208,6 @@ pub(crate) fn splitmix64(value: u64) -> u64 {
 /// indices unrelated, unlike `base + index`, under which seed `s + 1` replays
 /// the streams of seed `s` shifted by one task.
 pub(crate) fn stream_seed(base: u64, keys: &[u64]) -> u64 {
-    // XOR-ing two hashes would be symmetric in `base` and a key.
     keys.iter()
         .fold(splitmix64(base), |state, &key| splitmix64(state ^ key))
 }
@@ -331,7 +330,6 @@ mod tests {
         seeds.sort_unstable();
         seeds.dedup();
         assert_eq!(seeds.len(), 2500);
-        // Replicate b of seed s + 1 is not replicate b + 1 of seed s.
         assert_ne!(stream_seed(11, &[0]), stream_seed(10, &[1]));
         assert_ne!(stream_seed(7, &[1, 0]), stream_seed(7, &[0, 1]));
         assert_eq!(stream_seed(7, &[3, 4]), stream_seed(7, &[3, 4]));

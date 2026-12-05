@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.results.fit_result import FitResult
 
-# Optional per-item parameters carried by draws, in sampling-layout order.
 _OPTIONAL_PARAMETERS = ("guessing", "slipping", "upper", "asymmetry")
 _PARAMETER_LIMITS = {
     "guessing": (0.0, 0.5),
@@ -26,8 +25,6 @@ _PARAMETER_LIMITS = {
     "upper": (0.5, 1.0),
     "asymmetry": (PROB_EPSILON, np.inf),
 }
-# Rounds in which inadmissible draws of stored parameters are redrawn before
-# the remainder is projected onto the admissible set.
 _MAX_REDRAWS = 20
 
 
@@ -299,7 +296,6 @@ def _draw_stored_parameters(
         low, high = _parameter_bounds(model, name)
         columns = slice(offsets[name], offsets[name] + stored[name].size)
         lower[columns], upper[columns] = low, high
-    # Only drawn coordinates are bounded; fixed values may lie outside a box.
     lower[~random] = -np.inf
     upper[~random] = np.inf
     groups = [
@@ -475,7 +471,6 @@ def draw_parameters(
     def joint_mean(names: list[str]) -> NDArray[np.float64]:
         return np.concatenate([core, *(optional[name] for name in names)])
 
-    # ``sampled`` lists the optional parameters that follow the core in draws.
     sampled: list[str] = []
     legacy: dict[str, NDArray[np.float64]] = {}
     if vcov is not None:

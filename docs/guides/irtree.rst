@@ -1,4 +1,4 @@
-IRTree Models
+IRTree models
 =============
 
 Item-response trees decompose an ordinal response into a sequence of binary

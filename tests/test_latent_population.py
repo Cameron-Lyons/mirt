@@ -160,7 +160,6 @@ class TestItemFit:
         fitted = compute_s_x2(result, data)
         explicit = compute_s_x2(result.model, data, prior_cov=result.latent_covariance)
         assert _same(fitted, explicit)
-        # An explicit grid replaces the population for S-X2.
         from mirt.estimation.quadrature import GaussHermiteQuadrature
 
         grid = GaussHermiteQuadrature(41, 2)
@@ -238,7 +237,6 @@ class TestLimitedInformationFit:
         assert latent.estimated == ((0, 0),)
         _, latent = modelfit._resolve_latent_population(result, None, None)
         assert latent.estimated == ((0, 1),)
-        # A population passed explicitly is known, even if it equals the fit's.
         _, latent = modelfit._resolve_latent_population(
             result, None, result.latent_covariance
         )
@@ -270,8 +268,6 @@ class TestLimitedInformationFit:
         )
         assert jacobian.shape == (expected.size, 1)
         assert_allclose(jacobian[:, 0], expected, rtol=1e-5, atol=1e-9)
-        # The correlation moves cross-factor products, not item means (up to
-        # quadrature error, since the correlated nodes differ by factor).
         means, products = np.abs(jacobian[: model.n_items, 0]), jacobian[10:, 0]
         assert means.max() < 1e-3 * np.abs(products).max()
 

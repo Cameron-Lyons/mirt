@@ -249,7 +249,6 @@ def _validate_drift_inputs(
     normalized = _normalize_anchor_indices(
         items_old, items_new, model_old.n_items, model_new.n_items
     )
-    # Population weights are validated only where constants are estimated.
     _validate_theta_grid(theta_range, n_theta)
     return normalized
 

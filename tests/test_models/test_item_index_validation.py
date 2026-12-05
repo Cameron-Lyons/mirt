@@ -122,7 +122,7 @@ def test_probability_rejects_invalid_item_indices(name: str, item_idx: object) -
     model = _MODELS[name]()
 
     with pytest.raises(MirtIndexError, match="item_idx") as caught:
-        model.probability(_points(model), item_idx)  # type: ignore[arg-type]
+        model.probability(_points(model), item_idx)
 
     assert isinstance(caught.value, IndexError)
     assert isinstance(caught.value, ValueError)
@@ -136,7 +136,7 @@ def test_information_rejects_invalid_item_indices(name: str, item_idx: object) -
     model = _MODELS[name]()
 
     with pytest.raises(MirtIndexError, match="item_idx"):
-        model.information(_points(model), item_idx)  # type: ignore[arg-type]
+        model.information(_points(model), item_idx)
 
 
 @pytest.mark.parametrize("item_idx", [-1, 3, True, 0.0])
@@ -145,7 +145,7 @@ def test_item_parameter_access_rejects_invalid_indices(
     name: str, item_idx: object
 ) -> None:
     with pytest.raises(MirtIndexError, match="item_idx"):
-        _MODELS[name]().get_item_parameters(item_idx)  # type: ignore[arg-type]
+        _MODELS[name]().get_item_parameters(item_idx)
 
 
 @pytest.mark.parametrize(
@@ -159,7 +159,7 @@ def test_integer_like_indices_match_python_integers(
     points = _points(model)
 
     assert_array_equal(
-        model.probability(points, item_idx),  # type: ignore[arg-type]
+        model.probability(points, item_idx),
         model.probability(points, 2),
     )
 
@@ -210,7 +210,7 @@ def test_category_probability_rejects_invalid_categories(
     model = _MODELS[name]()
 
     with pytest.raises(MirtIndexError, match="category") as caught:
-        model.category_probability(_points(model), 0, category)  # type: ignore[arg-type]
+        model.category_probability(_points(model), 0, category)
 
     assert isinstance(caught.value, IndexError)
     assert isinstance(caught.value, ValueError)
@@ -223,7 +223,7 @@ def test_mixed_format_category_probability_uses_each_items_categories(
     model = _mixed_model()
 
     with pytest.raises(MirtIndexError, match="category"):
-        model.category_probability(np.zeros(2), 0, category)  # type: ignore[arg-type]
+        model.category_probability(np.zeros(2), 0, category)
     assert_array_equal(
         model.category_probability(np.zeros(2), 1, np.int64(3)),
         model.probability(np.zeros(2), 1)[:, 3],
@@ -238,7 +238,7 @@ def test_graded_cumulative_probability_rejects_padded_thresholds(
     model = GradedResponseModel(2, n_categories=[2, 5])
 
     with pytest.raises(MirtIndexError, match="threshold_idx"):
-        model.cumulative_probability(np.zeros(2), 0, threshold_idx)  # type: ignore[arg-type]
+        model.cumulative_probability(np.zeros(2), 0, threshold_idx)
     assert model.cumulative_probability(np.zeros(2), 1, np.int64(3)).shape == (2,)
 
 
@@ -249,7 +249,7 @@ def test_graded_rating_scale_cumulative_probability_rejects_invalid_thresholds(
     model = GradedRatingScaleModel(2, 4)
 
     with pytest.raises(MirtIndexError, match="threshold_idx"):
-        model.cumulative_probability(np.zeros(2), 0, threshold_idx)  # type: ignore[arg-type]
+        model.cumulative_probability(np.zeros(2), 0, threshold_idx)
     assert model.cumulative_probability(np.zeros(2), 0, 2).shape == (2,)
 
 
@@ -264,7 +264,7 @@ def test_item_information_matrices_reject_boolean_and_negative_indices(
     model = _MODELS[name]()
 
     with pytest.raises(MirtIndexError, match="item_idx"):
-        model.item_information_matrix(_points(model), item_idx)  # type: ignore[attr-defined]
+        model.item_information_matrix(_points(model), item_idx)
 
 
 @pytest.mark.parametrize("name", ["ZI-2PL", "sequential"])
@@ -274,7 +274,7 @@ def test_formerly_value_error_families_stay_catchable_as_value_errors(
     model = _MODELS[name]()
 
     with pytest.raises(MirtValidationError, match="item_idx must be an integer"):
-        model.set_item_parameter(1.5, "discrimination", 1.0)  # type: ignore[arg-type]
+        model.set_item_parameter(1.5, "discrimination", 1.0)
     with pytest.raises(ValueError, match="out of range"):
         model.probability(np.zeros(2), 3)
 
@@ -285,7 +285,7 @@ def test_unfitted_kernel_model_validates_the_index_first(item_idx: object) -> No
 
     for method in (model.probability, model.information):
         with pytest.raises(MirtIndexError, match="item_idx"):
-            method(np.zeros(2), item_idx)  # type: ignore[arg-type]
+            method(np.zeros(2), item_idx)
     with pytest.raises(ValueError, match="calibrated"):
         model.probability(np.zeros(2), 1)
 
@@ -299,17 +299,14 @@ def test_item_families_outside_base_model_raise_mirt_index_error(
     growth = LongitudinalIRTModel(n_items=2, n_timepoints=3)
 
     for call in (
-        lambda: tree.get_item_parameters(item_idx),  # type: ignore[arg-type]
-        lambda: timing.response_time_information(item_idx),  # type: ignore[arg-type]
-        lambda: growth.probability(np.zeros(2), item_idx),  # type: ignore[arg-type]
+        lambda: tree.get_item_parameters(item_idx),
+        lambda: timing.response_time_information(item_idx),
+        lambda: growth.probability(np.zeros(2), item_idx),
     ):
         with pytest.raises(MirtIndexError, match="item_idx"):
             call()
 
 
-# Families whose model-level parameters can have one entry per item by
-# coincidence: three items with three features, testlets, attributes or
-# latent classes.
 _GLOBAL_PARAMETER_MODELS: dict[str, Callable[[], BaseItemModel]] = {
     "LLTM": lambda: LLTM(3, np.eye(3)),
     "RaschLLTM": lambda: RaschLLTM(3, np.eye(3)),

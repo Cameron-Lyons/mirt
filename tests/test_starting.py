@@ -206,7 +206,7 @@ def test_calc_null_rejects_invalid_responses(responses, message):
 
 def test_calc_null_rejects_unknown_model_type():
     with pytest.raises(MirtValidationError, match="model_type"):
-        calc_null(np.array([[0, 1]]), model_type="unknown")  # type: ignore[arg-type]
+        calc_null(np.array([[0, 1]]), model_type="unknown")
 
 
 @pytest.mark.parametrize("n_starts", [0, -1, True, 1.5])
@@ -244,7 +244,6 @@ def test_multi_start_fit_applies_starts_before_fitting(monkeypatch):
 
     def fake_fit(self, model, responses, *, start):
         del self, responses
-        # The supplied values must be the starting point, not reinitialized.
         assert start == "model"
         seen_difficulties.append(model.parameters["difficulty"])
         return SimpleNamespace(log_likelihood=float(len(seen_difficulties)))
@@ -353,7 +352,6 @@ def test_parallel_multi_start_fit_spawns_workers_with_the_parent_backend():
     finally:
         mirt.set_backend(previous)
 
-    # Independently allocated worker fits can round float reductions differently.
     roundoff = 32 * np.finfo(np.float64).eps
     np.testing.assert_allclose(
         parallel.log_likelihood, serial.log_likelihood, rtol=roundoff, atol=roundoff

@@ -24,8 +24,6 @@ from mirt.models.dynamic import (
 )
 
 _LONGITUDINAL_MAX_PROBABILITY_VALUES = 1_000_000
-# Largest person-occasion-by-item grid whose item-step log-likelihood cells
-# are kept so the next theta step can reuse its current-state term.
 _LONGITUDINAL_REUSE_MAX_VALUES = 4_000_000
 
 
@@ -327,8 +325,6 @@ class BKTGibbsSampler:
         )
         n_persons, n_trials = responses.shape
 
-        # Preserve the established seeded chain while replacing later draws
-        # with an equivalent vectorized path.
         learning_states = rng.integers(0, 2, size=(n_persons, n_trials), dtype=np.int32)
         skill_trials = model._skill_trials(skill_assignments)
 
@@ -770,8 +766,6 @@ class LongitudinalGibbsSampler:
             "residual_variance": [],
         }
 
-        # Row log-likelihoods at the current theta and item parameters, kept by
-        # the item step for the next theta step (neither changes in between).
         current_row_log_likelihood: NDArray[np.float64] | None = None
         for iteration in range(self.n_iter):
             theta_trajectories = self._sample_theta(
@@ -825,8 +819,6 @@ class LongitudinalGibbsSampler:
         theta_final = model.compute_theta(growth_factors_final, time_values)
 
         ll_final = self._compute_log_likelihood(responses, theta_final, model)
-        # Item parameters, free growth means and covariances (growth_mean[0]
-        # and growth_cov[0, 0] are fixed) and the residual variance.
         n_params = 2 * n_items + (n_growth - 1) + n_growth * (n_growth + 1) // 2
         n_obs = np.sum(responses >= 0)
         aic = -2 * ll_final + 2 * n_params
@@ -1051,7 +1043,6 @@ class LongitudinalGibbsSampler:
         b_proposed = np.empty_like(b_current)
         log_uniform = np.empty(n_items, dtype=np.float64)
 
-        # Preserve the original per-item draw order while batching likelihood work.
         for j in range(n_items):
             a_proposed[j] = np.clip(
                 a_current[j] + rng.normal(0, proposal_sd_a),
@@ -1158,9 +1149,6 @@ class LongitudinalGibbsSampler:
             post_precision,
             prior_precision @ prior_mean + n_persons * cov_inv @ sample_mean,
         )
-        # Condition the joint normal conditional on growth_mean[0] = 0: the
-        # remaining block keeps precision P_rr and shifts its mean by
-        # P_rr^-1 P_r0 (post_mean[0] - 0).
         slope_precision = post_precision[1:, 1:]
         slope_mean = post_mean[1:] + np.linalg.solve(
             slope_precision,
@@ -1233,7 +1221,6 @@ class LongitudinalGibbsSampler:
         n_slopes = n_growth - 1
 
         prior_mean, prior_precision = self._growth_mean_prior(n_growth)
-        # Prior of the slope means given growth_mean[0] = 0.
         slope_prior_precision = prior_precision[1:, 1:]
         slope_prior_mean = prior_mean[1:] + np.linalg.solve(
             slope_prior_precision, prior_precision[1:, 0] * prior_mean[0]
@@ -1241,7 +1228,6 @@ class LongitudinalGibbsSampler:
         difficulty_mean = priors.difficulty_mean
         difficulty_var = priors.difficulty_var
 
-        # Location: an exact draw of the shift d.
         intercepts = growth_factors[:, 0]
         assert model.growth_mean is not None and model.discrimination is not None
         slope_means = model.growth_mean[1:]
@@ -1260,7 +1246,6 @@ class LongitudinalGibbsSampler:
         model.difficulty = model.difficulty + shift
         model.growth_mean = np.concatenate(([0.0], slope_means - loading * shift))
 
-        # Scale: one random-walk Metropolis step on u = log c.
         log_scale = rng.normal(0.0, 1.7 / np.sqrt(n_persons))
         log_uniform = np.log(rng.random())
         scale = np.exp(log_scale)
@@ -1288,32 +1273,26 @@ class LongitudinalGibbsSampler:
         )
 
         log_accept = (
-            # Standard-normal intercept factors and their Jacobian.
             -0.5 * (scale**2 - 1.0) * (intercepts @ intercepts)
             + n_persons * log_scale
-            # Log-normal discrimination prior; its Jacobian cancels -log a.
             - np.sum((log_discrimination - log_scale) ** 2 - log_discrimination**2)
             / (2.0 * priors.discrimination_var)
-            # Normal difficulty prior and its Jacobian.
             - np.sum(
                 (scale * model.difficulty - difficulty_mean) ** 2
                 - (model.difficulty - difficulty_mean) ** 2
             )
             / (2.0 * difficulty_var)
             + n_items * log_scale
-            # Inverse-gamma residual-variance prior and its Jacobian.
             - 2.0 * priors.residual_var_prior_shape * log_scale
             - priors.residual_var_prior_rate
             / model.residual_variance
             * inverse_square_change
-            # Normal slope-mean prior and its Jacobian.
             - 0.5
             * (
                 scaled_offset @ slope_prior_precision @ scaled_offset
                 - slope_offset @ slope_prior_precision @ slope_offset
             )
             + n_slopes * log_scale
-            # Conditioned inverse-Wishart prior on (gamma, Omega), Jacobian.
             - (priors.growth_cov_prior_df + 1.0) * n_slopes * log_scale
             - 0.5 * inverse_square_change * residual_quadratic
         )

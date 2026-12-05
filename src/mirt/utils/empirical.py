@@ -305,13 +305,9 @@ def _theta_bin_indices(
     percentiles = np.linspace(0.0, 100.0, n_bins + 1)
     largest = max(abs(float(theta.min())), abs(float(theta.max())))
     if largest > np.finfo(np.float64).max / 2:
-        # Power-of-two scaling keeps interpolation differences finite without
-        # changing the precision of the represented input values.
         bin_edges = np.percentile(theta * 0.5, percentiles) * 2.0
     else:
         bin_edges = np.percentile(theta, percentiles)
-    # Interior edges suffice: the first and last bins include the endpoints.
-    # This also avoids nextafter(max_float, inf) and retains right-sided ties.
     bin_indices = np.searchsorted(bin_edges[1:-1], theta, side="right")
     return bin_indices, bin_edges
 
@@ -672,8 +668,6 @@ def _accumulate_bin_residuals(
 ) -> None:
     """Reduce one response block without a dense person-by-bin matrix."""
     n_bins, n_items = counts.shape
-    # Compact sparse bin labels when a full histogram would exceed the block
-    # budget. Each update then allocates only the bins present in this block.
     if counts.size > _EMPIRICAL_MAX_PROBABILITY_VALUES:
         occupied_bins, local_bins = np.unique(bin_indices, return_inverse=True)
         output_size = occupied_bins.size * n_items

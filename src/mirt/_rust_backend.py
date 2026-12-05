@@ -1,4 +1,4 @@
-"""Compatibility shim — prefer mirt.backends.rust."""
+"""Compatibility shim. Prefer mirt.backends.rust."""
 
 from typing import TYPE_CHECKING, Any
 

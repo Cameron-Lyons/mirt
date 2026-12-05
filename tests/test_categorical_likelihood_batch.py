@@ -172,7 +172,6 @@ def test_base_batch_likelihood_matches_item_loop_exactly(
     np.testing.assert_array_equal(actual, expected)
     np.testing.assert_array_equal(actual[0], 0.0)
 
-    # Native sigmoid evaluation can differ from NumPy by a few floating-point ulps.
     dispatched = model.log_likelihood_batch(responses, theta)
     np.testing.assert_allclose(dispatched, expected, rtol=1e-14, atol=1e-14)
     np.testing.assert_array_equal(dispatched[0], 0.0)

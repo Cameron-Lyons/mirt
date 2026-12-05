@@ -37,20 +37,16 @@ if TYPE_CHECKING:
     from mirt.results.fit_result import FitResult
 
 _KEYWORDS = ("COV", "FIXED", "START", "PRIOR", "CONSTRAIN")
-# R mirt.model keywords outside the supported subset.
 _UNSUPPORTED_KEYWORDS = frozenset(
     {"MEAN", "CONSTRAINB", "LBOUND", "UBOUND", "FREE", "NEXPLORE"}
 )
 _PRIOR_DISTRIBUTIONS = ("norm", "lnorm", "beta")
-# Trailing values after the parameter names of each keyword's groups.
 _TRAILING_VALUES = {"FIXED": 0, "CONSTRAIN": 0, "START": 1, "PRIOR": 3}
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*\Z")
 _PARAMETER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 _ITEM_RANGE = re.compile(r"(\d+)\s*(?:[-:]\s*(\d+))?\Z")
 _SLOPE_ALIAS = re.compile(r"a(\d*)\Z")
 _INTERCEPT_ALIAS = re.compile(r"d\d*\Z")
-# Short R names for stored parameters; ``a`` and ``a1``, ``a2``, ... select
-# slope columns.
 _PARAMETER_ALIASES = {"d": "intercepts", "g": "guessing", "u": "upper"}
 _ALIAS_TOKEN = re.compile(r"(a\d*|d|g|u)\Z")
 _CONFIRMATORY_FAMILIES = ("2PL", "GRM", "GPCM")
@@ -707,8 +703,6 @@ def _parameter_entry(
     parameters: list[str] = []
     for position, token in enumerate(head):
         indices = None
-        # Leading tokens are items; a1, d and the like after the first token
-        # are parameters even when an item has the same name.
         if not parameters and (position == 0 or not _ALIAS_TOKEN.match(token)):
             indices = _item_token(token, lookup, line)
         if indices is not None:
@@ -757,7 +751,6 @@ class _ParameterTargets:
             self.slope = "slopes"
         elif "discrimination" in parameters:
             self.slope = "discrimination"
-        # Families such as the 1PL and PCM hold every slope at a fixed value.
         self.fixed_slopes = self.slope is not None and not np.any(
             model.free_parameter_masks[self.slope]
         )
@@ -848,7 +841,6 @@ class _ParameterTargets:
             if target != self.slope:
                 mask[rows] = True
                 continue
-            # Slope coordinates outside the loading pattern stay at zero.
             selected = np.zeros(self.pattern.shape, dtype=np.bool_)
             if column is None:
                 selected[rows] = self.pattern[rows]
@@ -900,7 +892,6 @@ def _confirmatory_model(
             model_type=name,
             n_factors=n_factors,
         )
-    # The factory also checks the response codes against the family.
     model = build_item_model(
         name,
         n_items,
@@ -1274,7 +1265,6 @@ def _fit_spec(
             "give priors either in the model syntax or through priors=, not both",
             parameter="priors",
         )
-    # EMEstimator.fit rejects a PriorSpecification that reaches no parameter.
     density = _factor_density(irt_model, spec, targets, start)
     estimator = EMEstimator(
         n_quadpts=n_quadpts,

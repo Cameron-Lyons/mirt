@@ -87,7 +87,6 @@ def polytomous_item_curvature(
             + (score[:, :-1] - score[:, 1:]) * second,
             axis=0,
         )
-        # Coincident or inverted thresholds cannot admit an ordered local trial.
         gaps = np.diff(thresholds)
         if np.any(gaps <= 0.0):
             invalid = np.zeros(categories - 1, dtype=bool)

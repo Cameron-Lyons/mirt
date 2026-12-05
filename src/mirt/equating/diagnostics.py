@@ -58,7 +58,6 @@ _SUPPORTED_METHODS = frozenset(
         "orthogonal",
     }
 )
-# Covariance names of the link-relevant parameters, in LinkParameters order.
 _DELTA_PARAMETER_NAMES = (
     "discrimination",
     "difficulty",
@@ -67,8 +66,6 @@ _DELTA_PARAMETER_NAMES = (
     "asymmetry",
 )
 _DELTA_STEP = 1e-5
-# Probe domains: positive parameters keep steps below a quarter of their
-# value; probabilities stay in [0, 1], below 1 where 1 is invalid.
 _POSITIVE_PARAMETERS = frozenset({"discrimination", "asymmetry"})
 _PROBABILITY_UPPER_BOUNDS = {
     "guessing": float(np.nextafter(1.0, 0.0)),
@@ -77,7 +74,6 @@ _PROBABILITY_UPPER_BOUNDS = {
 }
 
 RefitCallback = Callable[["BaseItemModel", NDArray[np.float64]], "BaseItemModel"]
-# Anchor curve sources: the core dichotomous kernel or a polytomous family's.
 _AnchorForm = _LinkForm | _PolytomousForm
 
 
@@ -225,9 +221,6 @@ def bootstrap_linking_se(
                 replicate, draw_sample()
             )
     else:
-        # Keep only a small multiple of the worker count in flight. Response
-        # bootstrap indices can be large, so eagerly submitting every replicate
-        # would replace compute savings with an avoidable memory spike.
         max_workers = min(n_jobs, n_bootstrap)
         pending: deque[tuple[int, Future[tuple[float, float]]]] = deque()
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -403,7 +396,6 @@ def delta_method_se(
     combined_covariance = np.zeros((n_total, n_total), dtype=np.float64)
     combined_covariance[:n_old, :n_old] = covariance_old
     combined_covariance[n_old:, n_old:] = covariance_new
-    # Coordinates without covariance cannot move the constants' variance.
     active = np.flatnonzero(np.any(combined_covariance != 0.0, axis=1))
     if active.size == 0:
         return 0.0, 0.0
@@ -606,7 +598,6 @@ def _delta_components(
             (form.slopes, form.locations),
             strict=True,
         ):
-            # Active categories lead each stored row.
             width = parameters[name].size // model.n_items
             indices = np.concatenate(
                 [
@@ -625,8 +616,6 @@ def _delta_components(
             if name in parameters
         ]
 
-    # Shared and model-level parameters are never per-item, even when their
-    # length happens to equal the number of items.
     not_per_item: frozenset[str] = getattr(
         model, "_shared_parameters", frozenset()
     ) | getattr(model, "_global_parameters", frozenset())
@@ -1129,14 +1118,10 @@ def _anchor_covariance(
     positions = _component_positions(components, parameters, stored_names)
     masks = model.free_parameter_masks
     free = np.concatenate([np.ravel(masks[name]) for name in stored_names])
-    # One row per free coordinate, as in FitResult.vcov. Tied coordinates,
-    # such as a common 1PL slope, keep their own rows, so this can exceed
-    # model.n_parameters.
     n_free = int(np.count_nonzero(free))
     if values.shape[0] == stored_size:
         return _validate_covariance(values[np.ix_(positions, positions)], argument)
     if values.shape[0] == n_free:
-        # Free-layout rows of the anchors' coordinates; fixed ones have none.
         kept = free[positions]
         rows = (np.cumsum(free) - 1)[positions][kept]
         block = np.zeros((positions.size, positions.size), dtype=np.float64)

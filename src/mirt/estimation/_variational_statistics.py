@@ -71,8 +71,6 @@ def variational_item_statistics(
                 "ij,ifg->jfg", weights, second_moments, optimize=True
             )
             del second_moments
-            # The raw weights are no longer needed. Reuse them for the loading
-            # score, avoiding operations on intercepts of missing observations.
             np.multiply(weights, intercepts, out=weights, where=valid)
             coefficients -= weights
             score += coefficients.T @ block_mu

@@ -70,9 +70,6 @@ def variational_e_step(
             raise ValueError("n_inner_iter must be positive")
         return block_mu, block_sigma, block_xi
 
-    # Include response-wide buffers, covariance matrices, and possible einsum
-    # intermediates when choosing the block size. Small samples return the block
-    # outputs directly, without allocating and copying a second result set.
     entries_per_person = n_items * (n_factors + 10) + 4 * n_factors**2
     block_size = max(1, _MAX_WORKING_ELEMENTS // max(1, entries_per_person))
     if n_persons <= block_size:

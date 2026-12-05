@@ -76,7 +76,6 @@ def graded() -> np.ndarray:
 
 
 def _marginal(model, responses) -> float:
-    # The default EM grid of one factor.
     quadrature = build_quadrature(default_quadpts(1), 1)
     mass = quadrature.weights / quadrature.weights.sum()
     return float(_marginal_log_likelihoods(model, responses, quadrature, mass).sum())
@@ -89,9 +88,6 @@ def _equal_slope_log_likelihood(responses, vector) -> float:
         discrimination=np.full(N_ITEMS, vector[0]), difficulty=vector[1:]
     )
     return _marginal(model, responses)
-
-
-# Estimation
 
 
 def test_equal_slopes_maximize_the_constrained_marginal_likelihood(
@@ -120,7 +116,6 @@ def test_equal_slopes_match_a_rasch_fit_with_estimated_variance(
     )
     slope = equal_slopes.model.parameters["discrimination"][0]
 
-    # Both models have one slope (or variance) and a location per item.
     assert equal_slopes.n_parameters == rasch.n_parameters == N_ITEMS + 1
     assert np.sqrt(density.cov[0, 0]) == pytest.approx(slope, rel=0.02)
     assert_allclose(
@@ -141,8 +136,6 @@ def _rasch_data(n_items: int = 10, n_persons: int = 1500) -> np.ndarray:
 
 
 def test_fit_mirt_1pl_estimates_the_common_slope_of_r_rasch() -> None:
-    # R mirt 1.48 on these data: mirt(x, 1, "Rasch") has logLik -8138.931,
-    # latent variance 2.3085 and 11 parameters; the 2PL has logLik -8134.621.
     data = _rasch_data()
     rasch = mirt.fit_mirt(data, model="1PL")
     slopes = rasch.model.parameters["discrimination"]
@@ -160,7 +153,6 @@ def test_fit_mirt_1pl_estimates_the_common_slope_of_r_rasch() -> None:
     statistic = 2 * (full.log_likelihood - rasch.log_likelihood)
     assert statistic == pytest.approx(2 * (8138.931 - 8134.621), abs=0.02)
 
-    # The same model as a 2PL with every slope tied.
     tied = mirt.fit_mirt(data, model="2PL", constraints=[("discrimination", None)])
     assert tied.log_likelihood == pytest.approx(rasch.log_likelihood, abs=1e-3)
     assert_allclose(tied.standard_errors["discrimination"], errors, rtol=1e-3)
@@ -190,7 +182,6 @@ def test_1pl_slope_can_still_be_held_at_one_and_round_trips() -> None:
     )
     assert fixed.n_parameters == 10
     assert_allclose(fixed.model.parameters["discrimination"], 1.0)
-    # A latent SD of 1.5 is far from the unit slope.
     assert free.log_likelihood > fixed.log_likelihood + 50
 
     restored = FitResult.from_dict(free.to_dict())
@@ -309,12 +300,9 @@ def test_family_tied_slopes_need_an_estimator_that_ties_them() -> None:
         model.set_free_parameter_masks(
             {"discrimination": np.array([True, False, True, True])}
         )
-    # Held fixed, the slope is the classical Rasch model again.
     model.set_free_parameter_masks({"discrimination": np.zeros(4, dtype=bool)})
     result = BLEstimator(max_iter=50).fit(model, data)
     assert result.n_parameters == 4
-    # The samplers cannot tie slopes, so fit_mirt refuses rather than fit a
-    # different model under the same name.
     for model_name, estimation in (("1PL", "MHRM"), ("PCM", "Gibbs")):
         with pytest.raises(MirtValidationError, match="only estimation='EM'"):
             mirt.fit_mirt(data, model=model_name, estimation=estimation)
@@ -360,8 +348,6 @@ def test_constrained_graded_slopes_reach_a_stationary_point(graded) -> None:
         return (shifted[0] - shifted[1]) / (2 * step)
 
     assert np.unique(model.parameters["discrimination"][:3]).size == 1
-    # The group moves as one coordinate; its derivative is the sum of its
-    # members', which vanishes at the constrained maximum.
     assert abs(derivative("discrimination", [0, 1, 2])) < 2e-3
     assert abs(derivative("discrimination", 4)) < 2e-3
     assert abs(derivative("thresholds", (1, 0))) < 2e-3
@@ -432,7 +418,6 @@ def test_disordered_starting_thresholds_do_not_stall_the_joint_step(
 
             return start, bounds, perturbed, analytic
 
-        # Backend rounding must not make SLSQP accept a collapsed category.
         monkeypatch.setattr(EMEstimator, "_item_objective", rounded)
 
     rng = np.random.default_rng(3)
@@ -445,7 +430,6 @@ def test_disordered_starting_thresholds_do_not_stall_the_joint_step(
     )
     responses = true.simulate(rng.standard_normal((600, 1)), seed=4)
     constraints = [("thresholds", [0, 1], 0)]
-    # Rows out of order at the bounds, where SLSQP cannot start.
     start = thresholds.copy()
     start[:2] = [[6.0, -6.0, -6.0], [6.0, -6.0, -0.2]]
 
@@ -456,7 +440,6 @@ def test_disordered_starting_thresholds_do_not_stall_the_joint_step(
         compute_standard_errors=False,
         use_rust=use_rust,
     ).fit(model, responses, start={"thresholds": start})
-    # The first M-step already orders the tied items.
     estimate = model.parameters["thresholds"]
     assert np.all(np.diff(estimate, axis=1) > 0)
     assert estimate[0, 0] == estimate[1, 0]
@@ -516,8 +499,6 @@ def test_tied_step_recovers_from_a_collapsed_optimizer_endpoint(
         constraint = kwargs["constraints"][0]
         collapsed = kwargs["x0"].copy()
         movable = np.any(constraint.A != 0.0, axis=0)
-        # Return an ordered but collapsed candidate, just as SLSQP can on a
-        # clipped category's flat objective, including a false success flag.
         collapsed[movable] = np.linalg.lstsq(
             constraint.A[:, movable], constraint.lb, rcond=None
         )[0]
@@ -537,8 +518,6 @@ def test_numerical_item_objectives_match_the_analytic_fit(binary) -> None:
     analytic = mirt.fit_mirt(
         binary, "2PL", constraints=[("discrimination", [0, 1, 2])], tol=1e-8
     )
-    # Fixed guessing restricts the masks, which disables the prepared
-    # objectives, so the joint step differences the item likelihoods.
     numerical = mirt.fit_mirt(
         binary,
         "3PL",
@@ -608,7 +587,6 @@ def test_batched_newton_step_updates_only_untied_items(monkeypatch, binary) -> N
     batched = mirt.fit_mirt(binary, "2PL", constraints=constraints, tol=1e-10)
     assert skipped and set(skipped) == {(1, 3, 4, 5)}
 
-    # Itemwise optimization of the untied items reaches the same estimates.
     monkeypatch.setattr(EMEstimator, "_uses_newton_logistic_m_step", lambda *_: False)
     itemwise = mirt.fit_mirt(binary, "2PL", constraints=constraints, tol=1e-10)
     for name, values in itemwise.model.parameters.items():
@@ -637,9 +615,6 @@ def test_squarem_extrapolates_each_group_as_one_coordinate(binary, equal_slopes)
         equal_slopes.log_likelihood, abs=1e-5
     )
     assert np.unique(accelerated.model.parameters["discrimination"]).size == 1
-
-
-# Standard errors
 
 
 def test_observed_information_errors_match_constrained_differences(
@@ -673,7 +648,6 @@ def test_observed_information_errors_match_constrained_differences(
     assert_allclose(errors["discrimination"], np.sqrt(covariance[0, 0]), rtol=1e-4)
     assert_allclose(errors["difficulty"], np.sqrt(np.diag(covariance)[1:]), rtol=1e-4)
 
-    # The covariance repeats the group's row for every tied coordinate.
     vcov = equal_slopes.vcov
     assert vcov.shape == (2 * N_ITEMS, 2 * N_ITEMS)
     assert equal_slopes.vcov_labels[:2] == [
@@ -697,7 +671,6 @@ def test_matrix_errors_reduce_the_tied_information(binary, method) -> None:
     assert result.se_method == method
     assert np.unique(errors).size == 1
     assert np.isfinite(errors[0]) and errors[0] > 0
-    # A shared slope is far better determined than any single item's.
     free = mirt.fit_mirt(binary, "2PL", se_method=method)
     assert errors[0] < free.standard_errors["discrimination"].min()
 
@@ -763,9 +736,6 @@ def test_priors_on_tied_coordinates(binary) -> None:
     assert np.unique(result.standard_errors["discrimination"]).size == 1
 
 
-# Validation
-
-
 def test_structure_validation_accepts_the_documented_forms() -> None:
     groups = validate_equality_constraints(
         [
@@ -773,7 +743,6 @@ def test_structure_validation_accepts_the_documented_forms() -> None:
             ("thresholds", np.arange(3), np.int64(1)),
             ["difficulty", ["Q1", "Q2"]],
             EqualityConstraint("difficulty"),
-            # An empty item list means every item, as in EqualityConstraint.apply.
             EqualityConstraint("difficulty", []),
         ]
     )
@@ -887,7 +856,6 @@ def test_tying_maps_packed_coordinates_to_groups() -> None:
     assert tied.n_redundant == 2
     _, layouts = _flatten_parameters(model)
     tying = tied.tying({name: layout.free_indices for name, layout in layouts.items()})
-    # discrimination 0, 1, 2 then thresholds (0,0), (0,1), (1,0), (1,1), ...
     assert tying.tolist() == [0, 1, 0, 2, 3, 4, 5, 4, 6]
 
 
@@ -903,6 +871,5 @@ def test_linked_items_form_independent_components() -> None:
         model,
     )
     assert tied is not None
-    # Items 0, 4 and 6 are linked through item 4; 2, 3 and 5 through item 2.
     assert tied.components == ((0, 4, 6), (2, 3, 5))
     assert tied.items == (0, 2, 3, 4, 5, 6)

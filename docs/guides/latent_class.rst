@@ -1,4 +1,4 @@
-Latent Class Analysis
+Latent class analysis
 =====================
 
 A latent class model assumes that every respondent belongs to one of ``K``

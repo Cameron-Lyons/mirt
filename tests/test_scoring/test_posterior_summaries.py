@@ -15,8 +15,6 @@ from mirt.exceptions import MirtValidationError
 
 
 def _posterior(n_factors: int = 2) -> AbilityPosteriorResult:
-    # Unsorted points, tied factor coordinates, and zero weights exercise the
-    # discrete CDF boundaries independently of any particular model.
     points = np.array([[2.0, -1.0], [-1.0, 2.0], [0.0, -1.0], [2.0, 3.0]])
     weights = np.array([[0.0, 0.2, 0.3, 0.5], [0.5, 0.5, 0.0, 0.0]])
     return AbilityPosteriorResult(
@@ -185,7 +183,7 @@ def test_multidimensional_interval_temporary_memory_uses_full_grid(monkeypatch):
         points, np.full((256, len(points)), 1.0 / len(points)), np.zeros(256)
     )
     monkeypatch.setattr(posterior_module, "_HDI_TARGET_ELEMENTS", 8192)
-    result.highest_density_intervals()  # Exclude lazy imports from the measurement.
+    result.highest_density_intervals()
     tracemalloc.start()
     try:
         lower, upper = result.highest_density_intervals()
@@ -233,6 +231,4 @@ def test_summary_temporary_memory_is_bounded(operation, monkeypatch):
         _, peak = tracemalloc.get_traced_memory()
     finally:
         tracemalloc.stop()
-    # Generous allowance for outputs and NumPy overhead, still far below one
-    # copy of the full respondent-by-grid matrix.
     assert peak < result.weights.nbytes // 4

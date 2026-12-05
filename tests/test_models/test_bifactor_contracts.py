@@ -107,9 +107,6 @@ def _r_reference_model() -> BifactorModel:
 
 
 def test_standardized_loadings_match_r_summary() -> None:
-    # R mirt 1.48: summary(bfactor(...)) with these slopes fixed; slopes are
-    # divided by D = 1.702 before standardizing (the raw-slope conversion gives
-    # 0.761 instead of 0.624 for the first general loading).
     model = _r_reference_model()
     expected = np.array(
         [
@@ -134,8 +131,6 @@ def test_standardized_loadings_match_r_summary() -> None:
 
 
 def test_reliability_coefficients_use_standardized_loadings() -> None:
-    # McDonald's omegas and ECV from R's standardized loadings and h2 for the
-    # model above. The raw slopes gave omega_h 0.754 and omega_t 0.932.
     model = _r_reference_model()
 
     assert model.omega_hierarchical() == pytest.approx(0.659619, abs=1e-6)
@@ -149,8 +144,6 @@ def test_reliability_coefficients_use_standardized_loadings() -> None:
 
 
 def test_equal_loadings_omegas_use_the_logistic_scaling() -> None:
-    # Ten items, general slopes 1.5 and specific slopes 0.8: the D-free
-    # computation gave omega_h 0.8427 and omega_t 0.9625.
     model = BifactorModel(10, [0] * 5 + [1] * 5).set_parameters(
         general_loadings=np.full(10, 1.5), specific_loadings=np.full(10, 0.8)
     )
@@ -204,7 +197,7 @@ def test_noninteger_specific_factor_labels_are_rejected(
     specific_factors: list[object],
 ) -> None:
     with pytest.raises(ValueError, match="integer labels"):
-        BifactorModel(2, specific_factors=specific_factors)  # type: ignore[arg-type]
+        BifactorModel(2, specific_factors=specific_factors)
 
 
 def test_multidimensional_specific_factor_array_is_rejected() -> None:

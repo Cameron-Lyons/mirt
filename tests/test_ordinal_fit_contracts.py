@@ -88,8 +88,6 @@ def test_unobserved_item_requires_declared_count_and_constant_items_are_rejected
         compute_standard_errors=False,
     )
     assert observed_only.model.n_categories == [2, 3]
-    # Like R, an item answered in one category only cannot be estimated, even
-    # with a declared category count.
     constant = responses.copy()
     constant[:, 0] = 0
     for counts in (None, [2, 4, 3]):
@@ -107,9 +105,6 @@ def test_unobserved_item_requires_declared_count_and_constant_items_are_rejected
 
 @pytest.mark.parametrize("declared", [None, 4])
 def test_sparse_graded_calibration_keeps_real_category_probabilities_valid(declared):
-    # This previously inferred four categories globally. For the binary first
-    # item EM returned thresholds near [-1.8, 6, 2] and negative probabilities
-    # as large as -0.83, hidden by clipping in the likelihood.
     rng = np.random.default_rng(33091)
     generating = GradedResponseModel(8, n_categories=[2, 3, 4, 3, 2, 4, 3, 4])
     probabilities = generating.probability(rng.normal(size=(1200, 1)))
@@ -132,13 +127,10 @@ def test_sparse_graded_calibration_keeps_real_category_probabilities_valid(decla
     for item, count in enumerate(expected_counts):
         thresholds = result.model.thresholds[item, : count - 1]
         assert np.all(np.diff(thresholds) >= 0)
-    # The fit's grid: 21 points per dimension are rectangular by default.
     grid = build_quadrature(21, 1)
     fitted_probability = result.model.probability(grid.nodes)
     assert np.all(fitted_probability >= 0)
     np.testing.assert_allclose(fitted_probability.sum(axis=2), 1, atol=1e-14)
-    # Verify the reported objective against the actual joint probability
-    # distribution; clipping negative category curves cannot fake this check.
     selected = fitted_probability[:, np.arange(8)[None, :], responses]
     pattern_mass = grid.weights @ selected.prod(axis=2)
     assert result.log_likelihood == pytest.approx(np.log(pattern_mass).sum(), abs=1e-6)

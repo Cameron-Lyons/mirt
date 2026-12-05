@@ -58,7 +58,6 @@ def test_cached_likelihood_matches_independent_model(kind):
         result = polytomous.compute_log_likelihoods_gpcm(
             responses, points, a, steps, categories
         )
-    # Evaluate each theta independently through the model, not the cached kernel.
     theta = np.asarray(points).reshape(len(points), -1)
     expected = np.column_stack(
         [model.log_likelihood(responses, q[None, :]) for q in theta]
@@ -246,8 +245,6 @@ def test_compressed_em_matches_expanded_fit(monkeypatch, kind):
     def fit():
         if kind != "PCM":
             return mirt.fit_mirt(responses, **kwargs)
-        # fit_mirt ties the common PCM slope across items, which the native
-        # M-step leaves to the joint step; the unit-slope PCM keeps it.
         estimator = EMEstimator(n_quadpts=11, max_iter=4, tol=1e-12)
         return estimator.fit(PartialCreditModel(5, 4), responses)
 

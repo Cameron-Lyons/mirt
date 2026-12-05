@@ -10,8 +10,6 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from mirt.exceptions import MirtValidationError
-
-# Re-exported: result objects share the utilities' significance-level validator.
 from mirt.utils._validation import validate_alpha as validate_alpha
 
 if TYPE_CHECKING:

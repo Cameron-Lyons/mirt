@@ -413,8 +413,6 @@ class _HeldOutFold:
         self.n_persons = len(responses)
         self.patterns, self.counts = compress_responses(responses)
         self.nodes = grid.nodes
-        # The weights integrate over the fitter's standard normal population.
-        # Tiny tail masses can dominate the integral for rare response patterns.
         with np.errstate(divide="ignore"):
             self.log_weights = np.log(grid.weights)
 

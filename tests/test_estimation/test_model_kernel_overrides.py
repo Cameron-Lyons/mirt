@@ -182,7 +182,6 @@ def test_class_likelihood_changes_disable_joint_kernels_and_compression(
             is None
         )
     assert not supports_pattern_compression(model)
-    # Conditional item objectives do not call a joint likelihood hook.
     assert _prepare_item(model, quadrature.nodes) is not None
 
 

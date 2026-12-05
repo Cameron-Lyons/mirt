@@ -358,7 +358,6 @@ REPORT_EXPORTS = [
     "generate_report",
 ]
 
-# Every public name of :mod:`mirt.models`, mapped to its defining module.
 MODELS_EXPORTS: dict[str, str] = {
     "BaseItemModel": "mirt.models.base",
     "DichotomousItemModel": "mirt.models.base",
@@ -485,10 +484,6 @@ MODELS_EXPORTS: dict[str, str] = {
     "ResponseTimeResult": "mirt.models.response_time",
 }
 
-# The subset of ``MODELS_EXPORTS`` re-exported by :mod:`mirt`: every concrete
-# item model plus the model-construction helpers. ``LLTM`` is deliberately
-# absent: ``mirt.LLTM`` is the mixed-effects estimator from
-# ``mirt.estimation.mixed``, while ``mirt.models.LLTM`` is the explanatory model.
 TOP_LEVEL_MODEL_EXPORTS = (
     "BaseItemModel",
     "OneParameterLogistic",

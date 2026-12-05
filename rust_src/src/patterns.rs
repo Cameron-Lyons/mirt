@@ -18,8 +18,6 @@ fn group_rows<T: Eq + Hash>(responses: &[T], n_persons: usize, n_items: usize) -
     let mut first = Vec::new();
     let mut inverse = Vec::with_capacity(n_persons);
     let mut counts = Vec::new();
-    // Borrow complete rows: equality still compares every value on hash collisions.
-    // Grow with the number of patterns instead of reserving for every respondent.
     let mut patterns: HashMap<&[T], usize> = HashMap::new();
     for person in 0..n_persons {
         let row = &responses[person * n_items..(person + 1) * n_items];

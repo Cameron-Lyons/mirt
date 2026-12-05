@@ -391,13 +391,9 @@ class TestGRDIFUnderImpact:
             pairwise = compute_pairwise_rdif(data, groups, model="2PL")
             pairwise_shares.append(np.mean(pairwise["p_values_s"] < 0.05))
 
-        # Raw group MSRs, not centred at their model expectation P(1 - P),
-        # flagged 70-90% of these items through GRDIF_S and GRDIF_RS.
         for suffix, values in shares.items():
             assert np.mean(values) <= 0.15, suffix
         assert np.mean(pairwise_shares) <= 0.15
-        # Shrunken EAP abilities bias the raw residuals (GRDIF_R), but the
-        # centred squared residuals stay calibrated.
         eap = compute_grdif(data, groups, model="2PL", scoring_method="EAP")
         assert np.mean(eap["p_value_s"] < 0.05) <= 0.2
 
@@ -411,8 +407,6 @@ class TestGRDIFUnderImpact:
         assert np.mean(result["p_value_rs"][1:] < 0.05) <= 0.15
         expected = result["msr_expected"]
         assert expected.shape == result["msr"].shape
-        # The focal group answers further from P = 0.5 on average, so the
-        # raw MSRs differ between groups while their excess does not.
         excess_spread = grdif_effect_size(data, groups, result, effect_type="delta_msr")
         raw_spread = np.ptp(result["msr"], axis=0)
         assert np.median(excess_spread[1:]) < np.median(raw_spread[1:])

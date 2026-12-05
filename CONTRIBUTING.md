@@ -35,10 +35,10 @@ Convenience targets: `make lint`, `make fmt`, `make test`, `make test-slow`, `ma
 
 Wrappers live under `src/mirt/backends/rust/`. Each module declares `FALLBACK_MODE`:
 
-- `numpy` — pure NumPy path when Rust is missing or `mirt.set_backend("numpy")`
-- `optional` — returns `None`; callers keep a Python implementation
-- `required` — raises; use the public Python estimator instead
-- `mixed` — more than one mode in the same module
+- `numpy`: pure NumPy path when Rust is missing or `mirt.set_backend("numpy")`
+- `optional`: returns `None`; callers keep a Python implementation
+- `required`: raises; use the public Python estimator instead
+- `mixed`: more than one mode in the same module
 
 Prefer public APIs and `mirt.should_use_rust()` over private `_rust_backend` symbols.
 
@@ -66,7 +66,7 @@ Or: `make test-rust` / `make fmt`.
 CI installs dependencies from `uv.lock`, packages a source distribution, and
 builds one release wheel from its extracted contents with `Cargo.lock` enforced.
 This checks that the source distribution contains everything needed to build
-and run the package. The same ABI3 wheel is tested on Python 3.11–3.14 and used
+and run the package. The same ABI3 wheel is tested on Python 3.11 to 3.14 and used
 for all performance checks and the slow suite. Native jobs explicitly require
 the extension to load. A separate job runs the full non-slow, non-performance
 suite from source without the extension. Workflow syntax, lint, and type checks
@@ -129,7 +129,7 @@ Run `actionlint` to validate workflow changes locally.
 
 Release builds also enforce `Cargo.lock`. The full non-slow, non-performance
 suite runs against every published wheel architecture: Linux x86_64 and ARM64,
-Windows x64, and macOS Intel and Apple Silicon. Linux x86_64 wheels additionally
+Windows x64, and macOS Intel and Apple Silicon. Linux x86_64 wheels also
 run on every supported Python version. The uploaded source distribution is
 rebuilt and tested separately, and publication requires both wheel and source
 distribution validation to pass. Release test reports are retained for review.
@@ -166,7 +166,7 @@ uv pip install -e ".[docs]"
 make docs
 ```
 
-User guides live under `docs/guides/`; runnable scripts under `examples/`. Timing harness: `make bench`.
+User guides live under `docs/guides/`; runnable scripts under `examples/`. Run benchmarks with `make bench`.
 
 The `multigroup-fit` suite times ten EM updates for three simulated populations
 of `--persons` respondents each. It covers metric constraints with distinct
@@ -695,7 +695,7 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --no-sync python benchmarks/run_
 
 ## Experimental APIs
 
-See README “API Stability”. Experimental surfaces (for example CDM helpers and some MCMC APIs) may change in minor releases. Prefer public wrappers over private `_rust_backend` symbols.
+See README "API stability". Experimental APIs (for example CDM helpers and some MCMC APIs) may change in minor releases. Prefer public wrappers over private `_rust_backend` symbols.
 
 ## Pull requests
 

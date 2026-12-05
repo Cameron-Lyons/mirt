@@ -22,7 +22,6 @@ def test_count_blocks_match_direct_weighted_aggregation(
 ):
     monkeypatch.setattr(context_module, "_MAX_COUNT_ENTRIES", limit)
     rng = np.random.default_rng(42)
-    # Complete responses take their observed counts from the posterior mass.
     responses = rng.integers(0 if complete else -2, 2, (23, 3))
     posterior = rng.uniform(0.1, 1.0, (23, 14))[:, ::2]
     person_weights = rng.uniform(0.1, 2.0, 23) if weighted else None
@@ -148,8 +147,6 @@ def test_zero_weight_and_fixed_items_do_not_optimize(monkeypatch, poly):
             return masks
 
     model = FixedItem(4, n_categories=3) if poly else FixedItem(4)
-    # Fixed parameters, zero survey mass, and missing observations leave their
-    # respective items unchanged, even when other items have information.
     responses = np.array([[1, 1, -1, -1], [1, -1, 1, -1]])
     weights = np.array([1.0, 0.0])
     estimator = WeightedEMEstimator(n_quadpts=5)

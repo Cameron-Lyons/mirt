@@ -112,8 +112,6 @@ def _has_shared_family(
                 continue
             row = parameters[name] if item is None else parameters[name][item]
             mask = masks[name] if item is None else masks[name][item]
-            # A free shared loading can become informative during estimation;
-            # a known zero loading supplies no latent-scale information.
             if scale and not (np.any(mask) or np.any(np.asarray(row) != 0)):
                 continue
             return True

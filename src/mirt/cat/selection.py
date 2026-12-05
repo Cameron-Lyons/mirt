@@ -17,7 +17,6 @@ from mirt.constants import PROB_EPSILON
 if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
 
-# Bound (ability points x items) information blocks for large item pools.
 _MAX_INFORMATION_VALUES = 131_072
 
 
@@ -27,7 +26,6 @@ def _validate_candidate_items(
 ) -> list[int]:
     """Return sorted candidate indices, rejecting invalid model access."""
     if all(type(item_idx) is int for item_idx in available_items):
-        # Plain integers, the engines' case, need only a range check.
         items = sorted(available_items)
         if items and (items[0] < 0 or items[-1] >= model.n_items):
             item = items[0] if items[0] < 0 else items[-1]
@@ -511,7 +509,6 @@ class MaxExpectedInformation(_PosteriorGridSelection):
         response_probabilities = np.stack((1.0 - p_current, p_current), axis=1)
         p_nodes = nodes.reshape(self.n_quadpts, n_items)[:, candidates]
         node_probabilities = np.stack((1.0 - p_nodes, p_nodes), axis=2)
-        # Two hypothetical abilities per candidate: rows 2j and 2j + 1.
         hypothetical_theta = self._posterior_means(
             history_log_mass, node_probabilities
         ).reshape(-1)
@@ -614,7 +611,6 @@ class MaxExpectedInformation(_PosteriorGridSelection):
         theta: NDArray[np.float64],
         item_idx: int,
     ) -> float:
-        # Bypass overrides: a subclass's get_item_criteria may delegate here.
         criteria = MaxExpectedInformation.get_item_criteria(
             self, model, float(theta[0, 0]), {item_idx}
         )
@@ -1095,7 +1091,6 @@ class MinExpectedPosteriorVariance(_PosteriorCriterion):
         current = _category_probabilities(model, np.array([[theta]]), items)[0]
         nodes = self._theta_nodes
         expected = np.zeros(len(items), dtype=np.float64)
-        # Bound the (node x candidate x category) scratch for large pools.
         block = max(1, _MAX_INFORMATION_VALUES // (len(nodes) * current.shape[1]))
         for start in range(0, len(items), block):
             stop = min(start + block, len(items))
@@ -1149,7 +1144,6 @@ def _item_locations(model: BaseItemModel) -> NDArray[np.float64]:
         and isinstance(counts, (list, tuple))
         and len(counts) == n_items
     ):
-        # Items with fewer categories pad their trailing thresholds or steps.
         active &= np.arange(values.shape[1]) < (np.asarray(counts) - 1)[:, None]
     n_active = active.sum(axis=1)
     if np.any(n_active == 0):
@@ -1324,8 +1318,6 @@ class AStratified(ItemSelectionStrategy):
         self.test_length: int | None = None if test_length is None else int(test_length)
         self.within: str = rule
         self._strata: list[set[int]] | None = None
-        # The pool the strata were built for; identity, not id(), so a new
-        # model allocated at a collected model's address is restratified.
         self._strata_model: BaseItemModel | None = None
         self._strata_size: int = 0
 
@@ -1447,7 +1439,6 @@ class AStratified(ItemSelectionStrategy):
         if not available_items:
             raise ValueError("No available items to select from")
 
-        # Subclasses may still override get_item_criteria without test_length.
         options = {} if test_length is None else {"test_length": test_length}
         criteria = self.get_item_criteria(
             model, theta, available_items, administered_items, responses, **options

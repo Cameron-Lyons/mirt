@@ -135,7 +135,7 @@ def test_marginal_reliability_validates_arguments(
     message: str,
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        marginal_rxx(logistic_model, **kwargs)  # type: ignore[arg-type]
+        marginal_rxx(logistic_model, **kwargs)
 
 
 def test_marginal_reliability_rejects_multidimensional_models() -> None:
@@ -218,7 +218,7 @@ def test_empirical_reliability_validates_arguments(
         empirical_rxx(
             logistic_model,
             theta,
-            method=method,  # type: ignore[arg-type]
+            method=method,
             standard_errors=standard_errors,
         )
 
@@ -310,8 +310,6 @@ def test_information_reliability_avoids_overflowing_error_variances(
     monkeypatch.setattr(
         logistic_model, "information", lambda theta: np.full(len(theta), information)
     )
-    # Information-based errors are those of ML estimates, whose variance
-    # already contains them (R's T_as_X = TRUE).
     expected = max(0.0, 1.0 - (1.0 / np.sqrt(information) / scale) ** 2)
 
     with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
@@ -477,7 +475,6 @@ def test_posterior_score_result_uses_r_empirical_rxx_formula(
 def test_ml_score_result_removes_error_variance_and_drops_infinite_rows(
     logistic_model: TwoParameterLogistic,
 ) -> None:
-    # R's empirical_rxx(..., T_as_X = TRUE) after dropping non-finite scores.
     theta = np.array([-1.5, -0.4, 0.2, 0.9, 6.0])
     errors = np.array([0.6, 0.45, 0.4, 0.5, np.inf])
     finite = np.isfinite(errors)
@@ -520,8 +517,6 @@ def test_empirical_reliability_is_unbiased_for_eap_and_ml_scores() -> None:
     eap_truth = np.corrcoef(theta, eap.theta.ravel())[0, 1] ** 2
     ml_truth = np.corrcoef(theta[finite], ml.theta.ravel()[finite])[0, 1] ** 2
 
-    # The former information default gave 0.67 for EAP and 0.78 for ML
-    # scores against true reliabilities of 0.73 and 0.72.
     assert empirical_rxx(model, eap) == pytest.approx(eap_truth, abs=0.02)
     assert empirical_rxx(model, ml) == pytest.approx(ml_truth, abs=0.02)
     assert empirical_rxx(
@@ -555,7 +550,7 @@ def test_empirical_reliability_validates_score_result_options(
     scores = ScoreResult(np.array([-1.0, 1.0]), np.array([0.5, 0.5]), "EAP")
 
     with pytest.raises(MirtValidationError, match=message):
-        empirical_rxx(logistic_model, scores, **kwargs)  # type: ignore[arg-type]
+        empirical_rxx(logistic_model, scores, **kwargs)
 
 
 def test_reliability_helpers_accept_fit_results(
@@ -570,4 +565,4 @@ def test_reliability_helpers_accept_fit_results(
         logistic_model, theta, standard_errors=errors
     )
     with pytest.raises(MirtValidationError, match="item model or a FitResult"):
-        sem(np.ones(3), theta)  # type: ignore[arg-type]
+        sem(np.ones(3), theta)

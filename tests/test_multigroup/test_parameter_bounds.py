@@ -40,7 +40,6 @@ def test_multigroup_bounds_match_single_group_bounds(kind):
     for name in model.parameters:
         expected = _parameter_bounds(model, name)
         if kind == "2PL-2D" and name == "discrimination":
-            # Exploratory binary slopes may be negative in multigroup fits.
             expected = (-5.0, 5.0)
         assert MultigroupEMEstimator._parameter_bound(model, name) == expected
 
@@ -57,8 +56,6 @@ def test_five_parameter_logistic_fits_with_positive_asymmetry():
         responses.append((rng.random(probability.shape) < probability).astype(int))
     model = MultigroupModel(FiveParameterLogistic(n_items=n_items), n_groups=2)
 
-    # The asymmetry box was (-10, 10), so the first M-step tried nonpositive
-    # values and the model rejected them.
     result = MultigroupEMEstimator(n_quadpts=11, max_iter=3).fit(
         model, responses, invariance="configural"
     )

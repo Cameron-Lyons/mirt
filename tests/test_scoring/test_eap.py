@@ -18,7 +18,6 @@ class TestEAPScorerInitialization:
         """Test default initialization."""
         scorer = EAPScorer()
 
-        # The grid size is resolved from the model's factor count when scoring.
         assert scorer.n_quadpts is None
         assert repr(scorer) == "EAPScorer(n_quadpts=None)"
         assert scorer.prior_mean is None

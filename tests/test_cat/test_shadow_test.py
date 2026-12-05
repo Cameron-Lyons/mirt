@@ -48,8 +48,6 @@ def constraints(model) -> dict:
                 ContentArea("C", items=set(range(60, 90)), min_items=4, max_items=4),
             ]
         ),
-        # The most informative items are enemies, bundled, or costly, so an
-        # unconstrained selection would violate every constraint.
         "enemy_pairs": {(ranked[0], ranked[1]), (ranked[2], ranked[3])},
         "item_bundles": [{ranked[4], ranked[5]}, {ranked[6], ranked[7], 88}],
         "item_costs": np.where(
@@ -161,8 +159,6 @@ def test_length_rule_sets_the_shadow_test_length(model, constraints):
 
 
 def test_unbounded_engine_reports_pool_length_shadow_test(model, constraints):
-    # Without max_items the shadow test spans the pool, which the blueprint
-    # maxima cannot allow; the error names the length to fix.
     engine = CATEngine(
         model,
         item_selection=ShadowTestSelection(blueprint=constraints["blueprint"]),
@@ -214,8 +210,6 @@ def test_seeded_sessions_are_reproducible(model, constraints):
 
 
 def test_exposure_exclusions_are_relaxed_when_constraints_require(model):
-    # Area B consists of two items and both are required, but exposure
-    # control never makes item 30 eligible.
     blueprint = ContentBlueprint(
         [
             ContentArea("A", items=set(range(30)), min_items=4, max_items=4),
@@ -278,8 +272,6 @@ def test_bundle_member_ineligible_mid_test_is_still_completed(model):
 
 
 def test_one_shot_constraint_iterators_bind_every_selection(model, constraints):
-    # Generators used to be exhausted by the first shadow test, silently
-    # dropping enemy pairs and bundles from every later selection.
     options = dict(constraints)
     options["enemy_pairs"] = (pair for pair in constraints["enemy_pairs"])
     options["item_bundles"] = (bundle for bundle in constraints["item_bundles"])

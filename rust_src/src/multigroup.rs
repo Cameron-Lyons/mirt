@@ -21,14 +21,12 @@ use crate::utils::{compute_log_weights, normalized_log_gaussian_adjustment};
 
 type GroupPosteriors<'py> = (Vec<Bound<'py, PyArray2<f64>>>, Bound<'py, PyArray1<f64>>);
 
-/// Borrow every per-group array as an ndarray view.
 fn views<'a, T: Element, D: Dimension>(
     arrays: &'a [PyReadonlyArray<'_, T, D>],
 ) -> Vec<ArrayView<'a, T, D>> {
     arrays.iter().map(|array| array.as_array()).collect()
 }
 
-/// Require one entry per group in every per-group argument list.
 fn check_group_counts(n_groups: usize, lengths: &[usize]) -> PyResult<()> {
     if lengths.iter().any(|&length| length != n_groups) {
         return Err(PyValueError::new_err(
@@ -38,7 +36,6 @@ fn check_group_counts(n_groups: usize, lengths: &[usize]) -> PyResult<()> {
     Ok(())
 }
 
-/// Require one parameter per item in each group.
 fn check_item_vectors(
     responses: &[ArrayView2<'_, i32>],
     vectors: &[ArrayView1<'_, f64>],
@@ -55,11 +52,6 @@ fn check_item_vectors(
     Ok(())
 }
 
-/// Posterior weights and summed marginal log-likelihood for every group.
-///
-/// `log_likelihoods(g, points)` returns group `g`'s person-by-grid log-likelihood
-/// table on the quadrature points.
-/// The Gaussian prior of each group is applied as normalized quadrature mass.
 fn grouped_e_step<'py>(
     py: Python<'py>,
     quad_points: PyReadonlyArray1<f64>,
@@ -210,7 +202,6 @@ pub fn multigroup_e_step_3pl<'py>(
     )
 }
 
-/// Validated category counts of every group, one per item.
 fn group_categories(
     responses: &[ArrayView2<'_, i32>],
     n_categories_list: Vec<PyReadonlyArray1<i32>>,

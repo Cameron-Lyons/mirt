@@ -53,8 +53,6 @@ def test_normalization_matches_independent_likelihood_reference(monkeypatch, blo
 
 @pytest.mark.parametrize("offset", [-1e16, -1e100, 1e16, 1e100])
 def test_unrepresentable_normalizing_offset_still_gives_unit_posterior(offset):
-    # At this scale, log(3) cannot be represented accurately when added to the
-    # offset. Subtracting the rounded marginal no longer gives unit row sums.
     joint = np.full((4, 3), offset)
     posterior, marginal = normalize_log_posterior(joint, np.zeros(3))
     np.testing.assert_allclose(posterior, 1.0 / 3.0, atol=0.0)
@@ -148,10 +146,6 @@ def test_estimator_e_steps_preserve_prior_with_large_custom_likelihood_offset(
 def test_rows_far_below_the_largest_prior_mass_are_normalized_exactly(
     monkeypatch, blocked
 ):
-    # The joint is shifted by the largest prior mass. A likelihood that peaks
-    # where the prior mass is e^-900 times smaller would underflow there, and
-    # one at e^-300 would lose its smallest terms, so such rows are
-    # normalized again from their own maxima.
     prior = np.array([0.0, -300.0, -900.0, -906.0, -np.inf])
     likelihood = np.array(
         [
@@ -226,7 +220,6 @@ def test_native_kernel_serves_only_owned_contiguous_buffers(monkeypatch, backend
     owned = np.zeros((3, 4))
     assert normalize_log_posterior(owned, np.zeros(4))[0] is owned
     assert calls == [owned]
-    # Strided, single-precision and read-only buffers take the NumPy path.
     for buffer in (np.zeros((4, 3)).T, np.zeros((3, 4), dtype=np.float32)):
         normalize_log_posterior(buffer, np.zeros(4))
     readonly = np.zeros((3, 4))

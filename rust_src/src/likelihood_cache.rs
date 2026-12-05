@@ -119,11 +119,8 @@ pub(crate) fn normalize_log_posterior_rows(
     marginal
 }
 
-/// Rows of joint mass, scaled by the largest prior mass, below this are
-/// normalized again from their own maximum (`_posterior._MIN_SCALED_TOTAL`).
 const MIN_SCALED_TOTAL: f64 = 1e-100;
 
-/// Maximum of a row with NumPy's semantics: NaN when any entry is NaN.
 fn row_maximum(row: &[f64]) -> f64 {
     let mut maximum = f64::NEG_INFINITY;
     for &value in row {
@@ -135,8 +132,6 @@ fn row_maximum(row: &[f64]) -> f64 {
     maximum
 }
 
-/// Normalize log-joint values in place from their maximum; return the log
-/// total, as `_posterior._normalize_rows` does for one row.
 fn normalize_from_maximum(row: &mut [f64]) -> f64 {
     let offset = row_maximum(row);
     let mut total = 0.0;
@@ -154,19 +149,12 @@ fn normalize_from_maximum(row: &mut [f64]) -> f64 {
     }
 }
 
-/// Prior of [`normalize_posterior_row`]: shifted by its finite peak, or raw
-/// when the peak is not finite.
 enum RowPrior<'a> {
     None,
     Shifted { values: &'a [f64], peak: f64 },
     Raw(&'a [f64]),
 }
 
-/// One row of `mirt.estimation._posterior.normalize_log_posterior`, with the
-/// same operations and therefore the same underflow and non-finite semantics:
-/// the likelihood is centered at its maximum, the prior added after shifting
-/// it by its largest mass, and rows whose mass underflows renormalized from
-/// their own maximum. `scratch` holds a copy of the row of that length.
 fn normalize_posterior_row(row: &mut [f64], prior: &RowPrior<'_>, scratch: &mut [f64]) -> f64 {
     let offset = row_maximum(row);
     let shift = if offset.is_finite() { offset } else { 0.0 };
@@ -305,7 +293,6 @@ mod tests {
     fn mixed_categories_match_naive_gather_with_zeroed_rows() {
         let categories = [2, 3, 5];
         let responses = array![[0, 2, 4], [1, -1, 0], [-1, 1, 3], [1, 0, -1], [-1, -1, -1]];
-        // Leaves category 0 untouched, as the GPCM closure does.
         let value = |q: usize, j: usize, k: usize| {
             if k == 0 {
                 0.0
@@ -349,7 +336,6 @@ mod tests {
             let lo = |j: usize| -(q as f64) - j as f64;
             let hi = |j: usize| q as f64 * 0.5 + j as f64;
             assert_eq!(output[[0, q]], 0.0 + lo(0) + hi(1));
-            // Binary coding maps any positive non-one response to category 0.
             assert_eq!(output[[1, q]], 0.0 + lo(0));
             assert_eq!(output[[2, q]], 0.0 + hi(0) + lo(1));
         }
@@ -362,8 +348,6 @@ mod tests {
             values: &prior,
             peak: 0.0,
         };
-        // Peaks where the prior mass is e^-900 times smaller underflow after
-        // the shift by the largest prior mass, so the row is renormalized.
         let mut scratch = [0.0; 5];
         let mut row = [-2000.0, -2000.0, 0.0, -1.0, 0.0];
         let marginal = normalize_posterior_row(&mut row, &row_prior, &mut scratch);

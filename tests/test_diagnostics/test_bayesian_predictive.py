@@ -350,5 +350,5 @@ def test_predictive_check_requires_positive_integer_replications(
             _mcmc_result(model, chains),
             responses,
             model,
-            n_rep=n_rep,  # type: ignore[arg-type]
+            n_rep=n_rep,
         )

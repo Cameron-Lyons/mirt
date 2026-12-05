@@ -39,10 +39,7 @@ if TYPE_CHECKING:
     from mirt.multigroup.latent import GroupLatentDistribution, MultigroupLatentDensity
     from mirt.multigroup.model import MultigroupModel
 
-# Relative central-difference step in the latent means and covariances.
 _LATENT_STEP = 1e-4
-# Step of the marginal-likelihood differences for models without exact
-# item derivatives, as in single-group EM.
 _ITEM_STEP = 1e-5
 
 
@@ -150,7 +147,6 @@ def _latent_score(
             derivatives[:, column] = solved[:, index[0]]
             continue
         i, j = index
-        # d log phi / d Sigma = (P d d' P - P) / 2 for a symmetric entry pair.
         curvature = solved[:, i] * solved[:, j] - precision[i, j]
         derivatives[:, column] = curvature if i != j else 0.5 * curvature
     centered = derivatives - mass @ derivatives
@@ -268,7 +264,6 @@ def multigroup_covariance(
         coordinates = _latent_coordinates(distribution)
         if not coordinates:
             continue
-        # Latent columns: central differences of the item and latent scores.
         log_likelihood = np.asarray(
             group.log_likelihood_batch(data, nodes), dtype=np.float64
         )

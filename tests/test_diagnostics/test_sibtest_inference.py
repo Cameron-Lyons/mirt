@@ -151,8 +151,6 @@ def test_null_repeated_sampling_controls_false_positive_rate(method):
         )
 
     assert np.all(np.isfinite(p_values))
-    # Wide deterministic tolerance around nominal 5%; old SE formulas reject
-    # almost all null samples, particularly for the crossing method.
     assert 0.005 <= np.mean(np.asarray(p_values) < 0.05) <= 0.12
 
 
@@ -249,7 +247,6 @@ def test_missing_matching_or_suspect_responses_fail_clearly(missing, message):
 
 
 def test_correction_requires_estimable_matching_reliability():
-    # All four anchor patterns appear equally often, so alpha/KR-20 is zero.
     anchors = np.tile([[0, 0], [0, 1], [1, 0], [1, 1]], (20, 1))
     suspect = np.tile([0, 1, 0, 1], 20)
     data = np.tile(np.column_stack((anchors, suspect)), (2, 1))
@@ -340,8 +337,6 @@ def _graded_groups(n_per_group, shifts, dif, n_items=8, n_categories=3):
     return np.vstack(blocks), np.repeat(np.arange(len(shifts)), n_per_group)
 
 
-# R mirt 1.48 SIBTEST (default Jmin = 5) on _graded_groups data: uniform
-# (beta, SE, X2, p) and crossing (beta, X2, df, p).
 _R_TWO_GROUP = {
     "polytomous": (
         [0],
@@ -407,8 +402,6 @@ def test_polytomous_sibtest_matches_r_mirt(case):
 
 
 def test_mirt_convention_reproduces_r_binary_strata():
-    # R drops scores where a group's suspect response is constant; the
-    # default keeps them, so only the "mirt" convention reproduces R here.
     data, groups = _graded_groups(
         300, (0.0, -0.5), (0.0, 0.6), n_items=16, n_categories=2
     )
@@ -433,7 +426,6 @@ def test_missing_rows_are_removed_like_r_na_rm():
     incomplete[5::41, 0] = -1
     complete = ~np.any(np.isnan(incomplete) | (incomplete < 0), axis=1)
     kwargs = {"convention": "mirt", "min_cell_size": 6, "na_rm": True}
-    # R: SIBTEST(dat, group, suspect_set = 1 or 6, na.rm = TRUE).
     references = {
         0: (
             (
@@ -468,8 +460,6 @@ def test_missing_rows_are_removed_like_r_na_rm():
         sibtest_items(incomplete, groups)
 
 
-# R mirt 1.48 GSIBTEST with the default contrasts cbind(1, -diag(2)):
-# uniform (beta_1, beta_2, X2, p) and crossing (beta_1, beta_2, X2).
 _R_THREE_GROUP = {
     0: (
         (
@@ -512,7 +502,6 @@ def test_multigroup_gsibtest_matches_r_mirt():
             [*crossing["beta"], crossing["chi2"]], r_crossing, rtol=1e-10
         )
         assert uniform["df"] == 2
-        # R has no asymptotic multi-group crossing p-value either.
         assert crossing["df"] == 0
         assert np.isnan(crossing["p_value"])
         np.testing.assert_allclose(items["beta"][item], uniform["beta"], rtol=1e-12)
@@ -524,7 +513,6 @@ def test_multigroup_gsibtest_matches_r_mirt():
     )
 
     custom = sibtest(data, groups, [0], contrasts=[[0, 1, -1]], **kwargs)
-    # R: SIBTEST(dat, group, suspect_set = 1, C = matrix(c(0, 1, -1), 1)).
     np.testing.assert_allclose(
         [custom["beta"][0], custom["chi2"], custom["p_value"]],
         [0.277125841112566, 20.8083213743503, 5.07619270906368e-06],
@@ -536,7 +524,6 @@ def test_pairwise_tests_match_r_mirt():
     data, groups = _graded_groups(400, (0.0, 0.3, -0.3), (0.0, 0.0, 0.5))
     kwargs = {"convention": "mirt", "min_cell_size": 6}
     result = sibtest(data, groups, [0], pairwise=True, **kwargs)
-    # R: SIBTEST(dat, group, suspect_set = 1, pairwise = TRUE).
     assert result["pairs"] == [(0, 1), (0, 2), (1, 2)]
     np.testing.assert_allclose(
         result["beta"],
@@ -595,8 +582,6 @@ def test_crossing_permutation_p_value_matches_r_within_monte_carlo_error():
     kwargs = {"convention": "mirt", "min_cell_size": 6, "method": "crossing"}
     asymptotic = sibtest(data, groups, [3], **kwargs)
     permuted = sibtest(data, groups, [3], n_permutations=2000, random_state=0, **kwargs)
-    # R: set.seed(1); SIBTEST(..., suspect_set = 4, randomize = TRUE,
-    # permute = 10000) gives p = 0.8584.
     assert permuted["p_value"] == pytest.approx(0.8584, abs=0.04)
     assert permuted["beta"] == asymptotic["beta"]
     assert permuted["beta_se"] == asymptotic["beta_se"]
@@ -607,6 +592,5 @@ def test_crossing_permutation_p_value_matches_r_within_monte_carlo_error():
 
     data, groups = _graded_groups(400, (0.0, 0.3, -0.3), (0.0, 0.0, 0.5))
     permuted = sibtest(data, groups, [2], n_permutations=2000, random_state=0, **kwargs)
-    # R with permute = 20000 gives 0.344 to 0.354 over seeds.
     assert permuted["p_value"] == pytest.approx(0.35, abs=0.04)
     assert permuted["chi2"] == pytest.approx(_R_THREE_GROUP[2][1][2], rel=1e-10)

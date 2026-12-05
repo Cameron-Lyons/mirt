@@ -105,7 +105,6 @@ def prepare_polytomous_objective(
 
         return nominal_objective
 
-    # A PCM slope is fixed unless the family estimates its common value.
     fixed_slope = (
         type(model) is PartialCreditModel and not model.estimate_discrimination
     )
@@ -153,8 +152,6 @@ def prepare_polytomous_objective(
 
         return graded_objective
 
-    # A fixed slope is the stored common value: one for the Rasch PCM, and
-    # the current estimate while a common-slope step holds it.
     fixed_a = np.array([model._parameters["discrimination"][item_idx]], dtype=float)
 
     def partial_credit_objective(
@@ -238,7 +235,6 @@ def polytomous_items_objective(
     points = theta[:, 0]
     n_categories = counts.shape[2]
     totals = counts.sum(axis=2)
-    # Category k counts the steps j < k.
     below = np.tri(n_categories, n_categories - 1, k=-1)
 
     def clipped(
@@ -314,8 +310,6 @@ def polytomous_items_objective(
         gradient = np.empty(x.shape)
         gradient[:, 0] = np.sum(common * centered, axis=(1, 2))
         gradient[:, 1:] = -a[:, 0] * common.sum(axis=1)
-        # Derivatives of the cumulative curves P*_0 = 1, ..., P*_K = 0, whose
-        # differences are the category probabilities.
         steps = np.arange(n_categories - 1)
         star = np.zeros((*probabilities.shape[:2], n_categories + 1, x.shape[1]))
         star[:, :, 1:-1, 0] = density * centered
@@ -369,7 +363,6 @@ def polytomous_items_objective(
         logits[..., 1:] = theta @ slopes.transpose(0, 2, 1) + x[:, None, n_slopes:]
         jacobian = None
         if derivatives:
-            # Category k > 0 has logit theta @ slopes[k] + intercepts[k].
             jacobian = np.zeros((*logits.shape, x.shape[1]))
             for category in range(1, n_categories):
                 start = (category - 1) * n_factors

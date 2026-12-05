@@ -300,7 +300,6 @@ def align_response_columns(
     try:
         return responses[[labels[index] for index in selected]]
     except (KeyError, TypeError, ValueError, IndexError):
-        # Frame-like objects without list selection are read as arrays.
         return _response_array(responses)[:, selected]
 
 

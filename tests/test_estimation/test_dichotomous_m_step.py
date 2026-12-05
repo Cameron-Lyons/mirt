@@ -92,9 +92,6 @@ def test_dichotomous_gradient_matches_public_likelihood(kind, epsilon, bounded, 
     )
     assert objective is not None
     actual, gradient = objective(params)
-    # Nothing saturates at the default clip, where the value is unchanged.
-    # The wide clip compares exact tails with a reference that loses
-    # precision as probabilities approach one.
     expected = _kernel_objective(model, estimator, points, observed, correct, params)
     np.testing.assert_allclose(
         actual, expected, rtol=1e-12 if epsilon < 1e-6 else 1e-10
@@ -164,8 +161,6 @@ def _saturated_tails(model):
 
 @pytest.mark.parametrize("kind", ["1PL", "2PL", "2PL-multi"])
 def test_saturated_logistic_tails_keep_the_exact_likelihood(kind):
-    # Regression: clipped probabilities left these tails flat, so the
-    # itemwise optimizer stopped on items whose expected responses saturate.
     model = _model(kind)
     _, points, observed, correct, _, loss, gradient = _saturated_tails(model)
     slopes = model.parameters["discrimination"].reshape(-1)
@@ -185,8 +180,6 @@ def test_saturated_logistic_tails_keep_the_exact_likelihood(kind):
 
 @pytest.mark.parametrize("kind", ["3PL", "4PL"])
 def test_guessing_tails_clip_only_near_free_asymptotes(kind):
-    # The exact derivative in a free asymptote is 1/p beyond the clip, which
-    # L-BFGS-B cannot step against, so only the 3PL's fixed one stays exact.
     model = _model(kind).set_parameters(guessing=np.array([0.0]))
     if kind == "4PL":
         model.set_parameters(upper=np.array([1.0]))
@@ -198,8 +191,6 @@ def test_guessing_tails_clip_only_near_free_asymptotes(kind):
         np.testing.assert_allclose(loss, clipped, rtol=1e-14)
         np.testing.assert_array_equal(gradient, 0.0)
         return
-    # Only the node at 30 approaches the upper asymptote with a representable
-    # failure probability; the one at 1000 underflows and keeps the clip.
     logit = 1.2 * (30.0 - 0.25)
     failure = expit(-logit)
     exact = -(
@@ -234,9 +225,6 @@ def test_saturated_probabilities_and_zero_counts_do_not_produce_nan(kind, observ
 
 
 def test_itemwise_3pl_m_step_leaves_saturated_easy_starts():
-    # Regression: a 3PL item started where every incorrect response
-    # saturates had a flat clipped objective, and stopped there. Its upper
-    # asymptote is fixed, so that tail keeps the exact likelihood.
     rng = np.random.default_rng(5)
     responses = rng.integers(0, 2, (356, 3))
     responses[:, 0] = 1
@@ -262,8 +250,6 @@ def test_batched_3pl_objective_matches_the_itemwise_one():
     rng = np.random.default_rng(12)
     observed = rng.uniform(1.0, 10.0, (3, 41))
     correct = observed * rng.random((3, 41))
-    # Items saturating toward the fixed upper asymptote, toward the free
-    # guessing one, and neither.
     x = np.array([[4.0, -9.0, 0.2], [3.0, 8.0, 0.0], [1.0, 0.0, 0.1]])
     batched = guessing_items_objective(theta, correct, observed, 1e-10)
     loss, gradient, information = batched(np.arange(3), x, True)
@@ -287,7 +273,6 @@ def test_four_parameter_positive_tail_retains_representable_gradient():
     _, gradient = estimator._neg_expected_loglik_with_grad_dichotomous(
         model, 0, np.array([[40.0]]), np.array([1.0]), np.array([0.0]), params
     )
-    # The upper asymptote is interior, so clipping does not erase this tail.
     tail = np.exp(-40.0) / (1 + np.exp(-40.0))
     score = 1 / (1 - 0.9)
     common = score * 0.7 * tail * (1 - tail)
@@ -315,7 +300,6 @@ def test_multidimensional_item_objective_recovers_finite_cancelled_logits(bounde
     assert objective is not None
     with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
         loss, gradient = objective(params)
-    # The exact centered dot product is 5 * (-0.3) + 5 * (-0.3).
     probability = 1 / (1 + np.exp(3.0))
     np.testing.assert_allclose(loss, -np.log1p(-probability), rtol=1e-14)
     np.testing.assert_allclose(
@@ -404,8 +388,6 @@ def _assert_same_fit(result, reference):
 def test_generic_3pl_m_steps_reach_the_native_optimum(
     responses_3pl, native_3pl, options
 ):
-    # Loosely solved 3PL items jittered between M-steps, which stopped EM
-    # hundreds of iterations later at estimates up to 0.7 away.
     result = EMEstimator(compute_standard_errors=False, **options).fit(
         ThreeParameterLogistic(12), responses_3pl
     )
@@ -451,7 +433,6 @@ def test_analytic_dichotomous_items_use_the_precise_tolerance(monkeypatch):
     restricted.set_free_parameter_masks({"guessing": np.array([False])})
     for model in (ThreeParameterLogistic(1), restricted):
         assert _item_tolerances(monkeypatch, model, estimator) == [1e-10]
-    # Numerical objectives keep the configured tolerance.
     assert _item_tolerances(monkeypatch, Custom(1), estimator) == [1e-6]
 
 
@@ -478,8 +459,6 @@ def test_fixed_coordinates_keep_the_analytic_item_objective():
         assert analytic and start.size == 2
         trial = start + 0.05
         value, gradient = objective(trial)
-        # The unrestricted objective at the same point, with the fixed
-        # coordinate at its value.
         mask = np.array([True, free["difficulty"][item], free["guessing"][item]])
         point = np.array([values[name][item] for name in values])
         point[mask] = trial

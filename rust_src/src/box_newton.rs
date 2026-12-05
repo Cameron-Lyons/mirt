@@ -14,15 +14,10 @@ pub(crate) struct BoxNewtonControls<const N: usize> {
     pub upper: [f64; N],
 }
 
-/// Largest distance from a bound at which [`projected_newton`] treats a
-/// coordinate as on that bound.
 const ACTIVE_BOUND_WIDTH: f64 = 1e-3;
 
-/// Step halvings tried before an iteration gives up.
 const MAX_HALVINGS: usize = 12;
 
-/// Solve `information[F, F] step[F] = score[F]` for the free coordinates `F` by
-/// Gaussian elimination with partial pivoting; fixed coordinates get a zero step.
 fn solve_free_coordinates<const N: usize>(
     information: &[[f64; N]; N],
     score: &[f64; N],
@@ -163,7 +158,6 @@ mod tests {
         let information = [[4.0, 1.0, 0.5], [1.0, 3.0, 0.2], [0.5, 0.2, 2.0]];
         let score = [1.0, -2.0, 0.5];
         let step = solve_free_coordinates(&information, &score, &[true, false, true]).unwrap();
-        // [[4, 0.5], [0.5, 2]] [s0, s2] = [1, 0.5]
         let det = 4.0 * 2.0 - 0.5 * 0.5;
         assert!((step[0] - (2.0 * 1.0 - 0.5 * 0.5) / det).abs() < 1e-14);
         assert_eq!(step[1], 0.0);
@@ -173,9 +167,6 @@ mod tests {
 
     #[test]
     fn concave_quadratic_ends_at_its_box_optimum() {
-        // Maximize -(x - 3)^2 - (y + 1)^2 - x y on [0, 2] x [-5, 5]: the
-        // unconstrained optimum x = 14/3 lies outside, so the box optimum has
-        // x = 2 and y solving -2 (y + 1) - 2 = 0.
         let controls = BoxNewtonControls {
             max_iter: 50,
             tol: 1e-14,

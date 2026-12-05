@@ -577,7 +577,6 @@ def gvem_m_step_gpu(
         slope_rhs = torch.einsum("ij,if->jf", slope_coefficients, mu_t)
         new_slopes = torch.linalg.solve(slope_system, slope_rhs.unsqueeze(2)).squeeze(2)
     else:
-        # The intercepts must be updated with the slopes the model holds.
         new_slopes = current_a
 
     linear_terms = mu_t @ new_slopes.T

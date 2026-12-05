@@ -26,7 +26,6 @@ from mirt.models.polytomous import (
 from mirt.utils.extraction import estfun
 
 
-# Two exploratory factors leave one slope coordinate to the rotation.
 @pytest.mark.parametrize(
     ("model", "expected_n_parameters"),
     [

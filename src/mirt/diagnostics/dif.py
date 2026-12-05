@@ -35,11 +35,8 @@ _SLOPE_PARAMETERS = frozenset({"discrimination", "slopes"})
 _LOCATION_PARAMETERS = ("difficulty", "thresholds", "steps")
 _POLYTOMOUS_DIF_MODELS = frozenset({"GRM", "GPCM"})
 _ETS_ALPHA = 0.05
-# ETS cut-offs (Zwick, 2012): |MH D-DIF| for binary items, |SMD| / SD for
-# polytomous items. MH D-DIF is -2.35 times the MH log odds ratio.
 _ETS_CUTS = {"delta": (1.0, 1.5), "smd": (0.17, 0.25)}
 _MH_DELTA_SCALE = 2.35
-# Reference-scale abilities for the model-implied ETS effects.
 _ETS_THETA = np.linspace(-6.0, 6.0, 121)
 _GRDIF_MODELS = frozenset({"1PL", "2PL", "3PL", "GRM", "GPCM"})
 _GRDIF_SCORING_METHODS = frozenset({"EAP", "MAP", "ML", "WLE"})
@@ -252,8 +249,6 @@ def compute_dif(
             n_items, bool(linked.reference.converged and linked.focal.converged)
         )
         result["linking_constants"] = (linked.A, linked.B)
-        # The focal abilities, N(0, 1) in their own calibration, follow
-        # N(B, A^2) on the reference scale.
         ets_effect = _ets_effects(
             _expected_response_matrix(
                 linked.reference.model, _ETS_THETA[:, None], n_items
@@ -315,7 +310,6 @@ def _dif_likelihood_ratio(
         n_quadpts=n_quadpts,
         max_iter=max_iter,
         tol=tol,
-        # A label string is unambiguous when labels are integers too.
         reference_group=str(labels[reference_index]),
         n_jobs=n_jobs,
     )
@@ -328,7 +322,6 @@ def _dif_likelihood_ratio(
     effect_size = np.full(n_items, np.nan)
     ets_effect = np.full(n_items, np.nan)
     focal_index = 1 - reference_index
-    # Untested anchors report whether every fit of the analysis converged.
     converged = np.full(n_items, all(row.converged for row in table.rows))
     for row in table.rows:
         statistic[row.item] = row.chi2
@@ -575,7 +568,7 @@ def _parameter_scores(
     values = {}
     for name, value in parameters.items():
         if model == "1PL" and name in _SLOPE_PARAMETERS:
-            continue  # fixed at one
+            continue
         array = np.asarray(value, dtype=np.float64)
         if n_active is not None and name in _LOCATION_PARAMETERS:
             array = np.ravel(array)[:n_active]
@@ -664,7 +657,6 @@ def flag_dif_items(
         ets_effects = np.asarray(dif_results["ets_effect"], dtype=np.float64)
         ets_scale = dif_results.get("ets_scale", "delta")
     else:
-        # Under the 1PL a location difference is the MH log odds ratio.
         ets_effects = -_MH_DELTA_SCALE * effect_sizes
         ets_scale = "delta"
     if dif_results.get("method") == "raju":
@@ -942,8 +934,6 @@ def _group_residual_moments(
         var_msr[group_index, sufficient] = np.maximum(
             squared_scale[sufficient] / group_counts[sufficient], PROB_EPSILON
         )
-        # The sample correlation times the chosen scales; for "mean" scaling
-        # this is the sample covariance of the two group means.
         raw_deviations = np.where(group_valid, group_residuals - mrr[group_index], 0.0)
         excess_deviations = np.where(group_valid, group_excess - msr[group_index], 0.0)
         cross = np.sum(raw_deviations * excess_deviations, axis=0)
@@ -1364,7 +1354,6 @@ def _compute_grdif_statistics(
     grdif_r = univariate(mrr, var_mrr)
     grdif_s = univariate(msr, var_msr)
 
-    # Inverse of each group's 2 x 2 covariance [[a, b], [b, d]].
     determinant = np.maximum(
         var_mrr * var_msr - covariance**2, PROB_EPSILON * var_mrr * var_msr
     )

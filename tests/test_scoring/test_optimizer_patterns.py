@@ -138,7 +138,7 @@ def test_optimizer_scorers_validate_response_contracts(
     model._is_fitted = True
 
     with pytest.raises(ValueError, match=message):
-        scorer.score(model, responses)  # type: ignore[arg-type]
+        scorer.score(model, responses)
 
 
 def test_optimizer_scorers_validate_polytomous_categories() -> None:
@@ -174,7 +174,7 @@ def test_optimizer_scorers_support_empty_batches(scorer: OptimizerScorer) -> Non
 )
 def test_wle_validates_configuration(kwargs: dict[str, object], message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        WLEScorer(**kwargs)  # type: ignore[arg-type]
+        WLEScorer(**kwargs)
 
 
 @pytest.mark.parametrize("factory", [MLScorer, MAPScorer])
@@ -255,8 +255,8 @@ def test_fscores_exposes_parallel_optimizer_scoring(
         ]
     )
 
-    serial = fscores(model, responses, method=method, n_jobs=1)  # type: ignore[arg-type]
-    parallel = fscores(model, responses, method=method, n_jobs=2)  # type: ignore[arg-type]
+    serial = fscores(model, responses, method=method, n_jobs=1)
+    parallel = fscores(model, responses, method=method, n_jobs=2)
 
     np.testing.assert_allclose(parallel.theta, serial.theta)
     np.testing.assert_allclose(parallel.standard_error, serial.standard_error)

@@ -39,9 +39,6 @@ def test_canonical_boundary_uses_valid_one_sided_moment_derivative():
     )
     responses = (rng.random((200, 7)) < probabilities).astype(int)
     original = model.parameters
-    # At c_0=0, dp_0/dc_0=1-logistic(a_0*(theta-b_0)); every other
-    # item's derivative is zero. Pair-product derivatives follow the product
-    # rule, which is exact here because each feature contains item 0 at most once.
     dp = np.zeros_like(probabilities)
     dp[:, 0] = 1 - probabilities[:, 0]
     expected = np.r_[
@@ -98,8 +95,6 @@ def test_cached_gdina_fixed_attribute_moment_derivatives_and_isolation(
     theta = np.repeat(
         np.array([[0, 0], [1, 0], [0, 1], [1, 1]]), [20, 30, 10, 40], axis=0
     )
-    # Conditional saturated probabilities are a lookup indexed by the required
-    # binary attributes, with the first required attribute as the low bit.
     groups = np.column_stack(
         (
             theta[:, 0],

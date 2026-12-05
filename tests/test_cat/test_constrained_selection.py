@@ -91,7 +91,6 @@ def test_top_one_randomesque_reproduces_strategy_choices(kind):
 
 @pytest.mark.parametrize("kind", ["CAT", "MCAT"])
 def test_randomesque_ties_rank_by_item_index(kind):
-    # Identical items tie on every criterion.
     if kind == "CAT":
         model = TwoParameterLogistic(n_items=12)
         engine_class = CATEngine
@@ -129,7 +128,6 @@ def test_progressive_control_supports_ordinal_cat(strategy):
 
     assert information[first] >= information.max() - control.window_size
     assert result.n_items_administered == 5
-    # The constructor's session and the simulation's session.
     assert control.n_examinees == 2
 
 
@@ -169,7 +167,6 @@ def test_randomesque_over_random_selection_is_a_seeded_pool_draw(kind):
         engine.run_simulation(theta).items_administered[0] for _ in range(20)
     }
 
-    # Constant criteria used to confine every draw to the lowest indices.
     assert not first_items <= {0, 1, 2}
     assert len(first_items) > 5
 

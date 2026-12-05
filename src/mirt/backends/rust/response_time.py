@@ -381,9 +381,6 @@ def rt_accept_person_proposals(
         proposed_centered,
         optimize=True,
     )
-    # The shared normalizing constant, including ``log_determinant``, cancels
-    # from the Metropolis-Hastings ratio. Keep the argument in the interface so
-    # the compiled and NumPy signatures remain identical.
     del log_determinant
 
     log_acceptance = (proposed_likelihood + proposed_prior) - (

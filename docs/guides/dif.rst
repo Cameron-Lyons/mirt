@@ -1,4 +1,4 @@
-Differential Item Functioning
+Differential item functioning
 =============================
 
 DIF detects whether items function differently across groups after matching
@@ -24,13 +24,13 @@ screens that need no refits.
 Methods
 -------
 
-* ``likelihood_ratio`` — nested multiple-group likelihood-ratio test. Each
+* ``likelihood_ratio``: nested multiple-group likelihood-ratio test. Each
   studied item is compared constrained versus free across groups, while the
   focal latent mean and variance are estimated. ``df`` is the number of
   parameters the free model adds. This is the most accurate test, and the
-  slowest: it needs one baseline fit plus one refit per tested item. Refits
+  slowest. It needs one baseline fit plus one refit per tested item. Refits
   are warm-started, and ``n_jobs`` runs them in worker processes.
-* ``wald`` — Wald test of item-parameter differences. The groups are
+* ``wald``: Wald test of item-parameter differences. The groups are
   calibrated separately and the focal calibration is linked onto the
   reference scale by Stocking-Lord. Focal estimates and standard errors are
   rescaled with the linking constants. The statistic uses each parameter's
@@ -40,9 +40,9 @@ Methods
   Separate 3PL calibrations estimate guessing poorly, so ``wald`` and
   ``raju`` are unreliable for 3PL; ``likelihood_ratio`` holds guessing equal
   across groups.
-* ``lord`` — Lord's chi-square, an alias of ``wald``.
-* ``raju`` — Raju's signed and unsigned areas between the linked response
-  curves over theta in [-4, 4]. Areas are descriptive: ``p_value`` is
+* ``lord``: Lord's chi-square, an alias of ``wald``.
+* ``raju``: Raju's signed and unsigned areas between the linked response
+  curves over theta in [-4, 4]. Areas are descriptive. ``p_value`` is
   ``NaN`` and the ETS class uses the effect alone.
 
 ``effect_size`` is the focal-minus-reference item location (difficulty, or
@@ -56,13 +56,13 @@ defined on a log-odds or score scale rather than the theta scale of
 behind each class, computed from the two groups' fitted response curves
 matched on ability and weighted by their ability distributions:
 
-* binary items — the MH D-DIF, ``-2.35`` times the log of the
+* binary items: the MH D-DIF, ``-2.35`` times the log of the
   Mantel-Haenszel common odds ratio. Class A is ``|D| < 1``, B ``1 <= |D|
   < 1.5`` and C ``|D| >= 1.5``. A 2PL location shift ``db`` gives
   ``D = -2.35 * a * db``, so a steep item with a small shift can be class C
   and a flat item with a large shift class B; under the 1PL ``D`` is
   ``-2.35 * effect_size``.
-* GRM and GPCM items — the standardized mean difference (focal minus
+* GRM and GPCM items: the standardized mean difference (focal minus
   reference expected item score, averaged over the focal ability
   distribution) divided by the total-group item-score standard deviation.
   Class A is ``|SMD/SD| <= 0.17``, B up to 0.25 and C above.
@@ -87,13 +87,13 @@ two or more groups and returns one row per studied item with ``chi2``,
 ``df``, raw and adjusted p-values, ``delta_aic``, ``delta_bic`` and
 ``flagged``. Its ``scheme`` follows ``mirt::DIF``:
 
-* ``"drop"`` — start from a fully constrained model and free one studied
+* ``"drop"``: start from a fully constrained model and free one studied
   item at a time.
-* ``"add"`` — start from a model that constrains only ``anchors`` and
+* ``"add"``: start from a model that constrains only ``anchors`` and
   constrain one studied item at a time.
-* ``"drop_sequential"`` — repeat the drop step with previously flagged items
+* ``"drop_sequential"``: repeat the drop step with previously flagged items
   left free until no new item is flagged.
-* ``"add_sequential"`` — repeat the add step, adding items without DIF to the
+* ``"add_sequential"``: repeat the add step, adding items without DIF to the
   anchors, until no new invariant item is found.
 
 ``parameters`` selects the tested families (``"discrimination"`` and
@@ -219,7 +219,7 @@ item-score sums, as in the Poly-SIBTEST of `Chang, Mazzeo and Roussos (1996)
 ``suspect_items`` test their summed score as a bundle. Its uniform effect
 ``beta`` is a pooled-population weighted average of reference-minus-focal
 suspect scores. ``beta_se`` uses the within-group sampling variances in each
-stratum. ``correction=True`` applies the Shealy–Stout true-score regression
+stratum. ``correction=True`` applies the Shealy-Stout true-score regression
 correction using each group's coefficient-alpha matching-subtest reliability
 (KR-20 for binary items) and neighboring conditional suspect-score means.
 
@@ -305,18 +305,18 @@ and standard-error formulation is described by `Shealy and Stout (1993)
 Related utilities
 -----------------
 
-* :func:`mirt.sibtest` — SIBTEST
-* :func:`mirt.diagnostics.compute_grdif` — multi-group GRDIF with robust
+* :func:`mirt.sibtest`: SIBTEST
+* :func:`mirt.diagnostics.compute_grdif`: multi-group GRDIF with robust
   scaling and itemwise multiplicity control; a fast residual screen that does
   not refit models per item. Squared residuals are compared net of their
   model expectation given each person's ability, so group impact is not
   flagged. Abilities are ML estimates by default, as in ``irtQ``; EAP and
   MAP shrink them toward the pooled mean, which makes GRDIF_R liberal when
   the groups differ in ability.
-* :func:`mirt.diagnostics.grdif_effect_size` — spread of the GRDIF residual
+* :func:`mirt.diagnostics.grdif_effect_size`: spread of the GRDIF residual
   moments across groups, from the calibration and final abilities of
   :func:`mirt.diagnostics.compute_grdif` (no refit)
-* :func:`mirt.compute_dtf` / :func:`mirt.compute_drf` — test/response functioning
-* :doc:`multigroup` — multiple-group models and invariance testing
+* :func:`mirt.compute_dtf` / :func:`mirt.compute_drf`: test/response functioning
+* :doc:`multigroup`: multiple-group models and invariance testing
 
 See ``examples/dif_analysis.py``.

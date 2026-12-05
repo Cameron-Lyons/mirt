@@ -612,7 +612,6 @@ class TestAStratifiedSchedule:
         assert sum(len(stratum) for stratum in strategy._strata) == 20
 
     def test_strata_follow_model_identity_not_object_ids(self, monkeypatch):
-        # A collected model's id() can be reused by a new pool of equal size.
         import mirt.cat.selection as selection
 
         monkeypatch.setattr(selection, "id", lambda value: 0, raising=False)
@@ -803,7 +802,6 @@ class TestItemLocations:
         locations = np.linspace(-2.5, 2.5, 30)
         model = _located_pool(model_class, locations)
 
-        # GPCM, PCM, GGUM and ideal-point items used to sit at 0, giving item 0.
         for theta in (-2.0, 2.0):
             expected = int(np.argmin(np.abs(locations - theta)))
             assert UrryRule().select_item(model, theta, set(range(30))) == expected
@@ -942,7 +940,6 @@ class TestPolytomousInformationKernel:
             ]
 
         kernel_paths = run(model)
-        # An instance-level hook keeps the item-by-item reference evaluation.
         with patch.object(model, "information", wraps=model.information):
             itemwise_paths = run(model)
         assert kernel_paths == itemwise_paths
@@ -1056,7 +1053,6 @@ class TestPosteriorWeightedCriteria:
 
         criteria = shrinking.get_item_criteria(model, 0.3, available, items, [1] * 4)
 
-        # After four items, delta / sqrt(4) = 1.
         expected = KullbackLeibler(delta=1.0).get_item_criteria(model, 0.3, available)
         assert criteria == pytest.approx(expected, rel=1e-12)
         first = shrinking.get_item_criteria(model, 0.3, available)

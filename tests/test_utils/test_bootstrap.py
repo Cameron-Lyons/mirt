@@ -89,7 +89,6 @@ def test_jackknife_worker_returns_fixed_size_theta_summaries(monkeypatch):
         return SimpleNamespace(model=fitted_model)
 
     def fake_scores(fitted, original_responses, method):
-        # Replicates are scored through their fit, which carries its population.
         difficulty = fitted.model._parameters["difficulty"][0]
         scores = (np.arange(len(original_responses)) + 1) * difficulty
         return SimpleNamespace(theta=scores.astype(float))
@@ -112,8 +111,6 @@ def test_jackknife_worker_returns_fixed_size_theta_summaries(monkeypatch):
         assert summary["theta"].count == n_omitted
         np.testing.assert_allclose(summary["theta"].acceleration(), 0.0, atol=1e-14)
         serialized_size = len(pickle.dumps(summary))
-        # Five arrays per statistic plus bounded dataclass/pickle metadata;
-        # retaining n_omitted theta vectors would exceed this by orders of magnitude.
         assert serialized_size < 5 * n_persons * 8 + 2048
         result_sizes.append(serialized_size)
     assert abs(result_sizes[1] - result_sizes[0]) < 64
@@ -474,8 +471,6 @@ class TestBootstrapSE:
         )
 
         assert serial.keys() == parallel.keys()
-        # Independently optimized replicates need numerical agreement, not
-        # bitwise equality; this remains far below the EM tolerance of 1e-3.
         for name in serial:
             assert parallel[name].shape == serial[name].shape == (model.n_items,)
             np.testing.assert_allclose(
@@ -768,8 +763,6 @@ class TestBootstrapCI:
         )
 
         assert serial.keys() == parallel.keys()
-        # BCa endpoints also combine independently optimized jackknife fits;
-        # allow rounding below the item optimizer's objective tolerance of 1e-6.
         for name in serial:
             assert len(parallel[name]) == len(serial[name]) == 2
             for actual, expected in zip(parallel[name], serial[name], strict=True):
@@ -823,8 +816,6 @@ class TestParametricBootstrap:
         )
 
         assert serial.keys() == parallel.keys()
-        # Four-parameter refits use iterative optimization with objective
-        # tolerance 1e-6; their aggregated SEs must agree more tightly than that.
         for name in serial:
             assert parallel[name].shape == serial[name].shape == (model.n_items,)
             np.testing.assert_allclose(
@@ -870,8 +861,6 @@ class TestParametricBootstrap:
         return simulated
 
     def test_fit_result_replicates_have_its_sample_size(self, monkeypatch):
-        # Regression: replicates of a FitResult always simulated 500 persons,
-        # so bootstrap SEs described a different sample size than the fit's.
         from mirt.results import FitResult
 
         model = TwoParameterLogistic(n_items=4)
@@ -914,9 +903,6 @@ class TestParametricBootstrap:
             )
 
     def test_standard_errors_follow_the_fitted_design(self):
-        # Regression: at N=3000 the default 500-person replicates gave SEs
-        # 2.6 times the fit's; with half the responses missing, complete
-        # replicates gave SEs 43% too small.
         import mirt
 
         data = mirt.simdata(model="2PL", n_persons=1500, n_items=6, seed=4)
@@ -1004,7 +990,6 @@ class TestParametricBootstrap:
         starts = []
 
         def fake_fit(self, fitted_model, responses):
-            # EM reinitializes the free coordinates of an unfitted model.
             assert not fitted_model.is_fitted
             _initialize_free_parameters(fitted_model)
             starts.append(fitted_model.parameters)
@@ -1183,9 +1168,6 @@ class TestProcessWorkers:
     def test_seeded_results_match_across_worker_counts_without_native_code(
         self, fitted_grm
     ):
-        # The default backend is covered by the parallel tests above; workers
-        # that ignored an explicit NumPy request would refit natively. Every
-        # bootstrap entry point shares this worker pool.
         import mirt
 
         model, responses = fitted_grm

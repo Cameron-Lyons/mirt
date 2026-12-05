@@ -140,7 +140,6 @@ def test_nominal_masks_and_canonical_values_match_item_loops(n_factors: int) -> 
 def test_nested_masks_and_canonical_values_match_item_loops(
     model_class: type[TwoPLNestedLogit],
 ) -> None:
-    # Keys at zero use reference one; keys at the last category are covered.
     model = model_class(7, COUNTS, correct_response=[0, 1, 4, 0, 2, 0, 2])
     masks = model.free_parameter_masks
 

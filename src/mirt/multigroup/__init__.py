@@ -309,7 +309,6 @@ class _PreparedMultigroup(NamedTuple):
     model: MultigroupModel
     responses: list[NDArray[np.int_]]
     reference_group: int
-    # Factor correlations freed by a spec's COV terms; None without spec.
     correlations: NDArray[np.bool_] | bool | None
 
 
@@ -366,7 +365,6 @@ def _prepare_multigroup(
     if item_names is None:
         item_names = response_column_names(data)
     data = validate_responses(data)
-    # Like fit_mirt, a per-item sequence of one family fits that family.
     model = single_item_family(model, data.shape[1], operation="multigroup models")
     n_factors = validate_n_factors(n_factors)
     groups = np.asarray(groups)
@@ -422,7 +420,6 @@ def _prepare_multigroup(
                 f"also the label of group {group_labels.index(label)}; {advice}"
             )
 
-    # Categories come from the pooled data so every group shares one structure.
     base_model, correlations = _base_item_model(
         model,
         data,

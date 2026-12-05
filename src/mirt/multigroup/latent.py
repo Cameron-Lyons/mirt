@@ -460,8 +460,6 @@ class MultigroupLatentDensity:
             if np.all(free):
                 covariance = moment
             else:
-                # The Gaussian mean is unrestricted, so centering at its
-                # estimate leaves a zero-mean problem in the covariance.
                 covariance = _constrained_gaussian_covariance(moment, dist.cov, free)
                 covariance = (covariance + covariance.T) * 0.5
             if dist.estimate_cov:
@@ -534,6 +532,5 @@ class MultigroupLatentDensity:
             n_factors=self.n_factors,
             reference_group=self.reference_group,
         )
-        # Each copied distribution carries its own correlation mask.
         new_density.distributions = [d.copy() for d in self.distributions]
         return new_density

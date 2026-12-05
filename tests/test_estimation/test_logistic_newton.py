@@ -70,7 +70,6 @@ def _itemwise_reference(model, responses, posterior, quadrature):
 def test_newton_m_step_matches_tight_itemwise_optimizer(kind, compress):
     model = _model(kind, 6)
     responses = _responses(6, model.n_factors, seed=11)
-    # Repeated patterns exercise frequency-weighted posteriors.
     responses = np.vstack([responses, responses[:150]])
     estimator = EMEstimator(use_gpu=False)
     n_quadpts = 7 if model.n_factors > 1 else 15
@@ -96,7 +95,6 @@ def test_boundary_and_unobserved_items_keep_itemwise_semantics(monkeypatch):
     responses[rng.random(responses.shape) < 0.1] = -1
     responses[:, 1] = np.where(responses[:, 1] >= 0, 1, -1)
     responses[:, 3] = -1
-    # Informative starting values make the reversed item's update leave the box.
     model = TwoParameterLogistic(7).set_parameters(
         discrimination=np.where(slopes > 0, 1.5 * slopes, 0.2),
         difficulty=np.full(7, 0.2),
@@ -119,8 +117,6 @@ def test_boundary_and_unobserved_items_keep_itemwise_semantics(monkeypatch):
     assert estimator._uses_newton_logistic_m_step(model)
     estimator._m_step(model, responses, posterior)
 
-    # The all-correct item's maximum lies at infinity and the reversed item
-    # needs a slope below the lower bound. The unobserved item never moves.
     assert sorted(fallback) == [1, 2]
     assert model.parameters["discrimination"][2] == pytest.approx(0.1)
     for name, values in before.items():
@@ -139,10 +135,6 @@ def test_boundary_and_unobserved_items_keep_itemwise_semantics(monkeypatch):
     ],
 )
 def test_itemwise_m_step_leaves_saturated_starts(kind, start):
-    # Regression: the clipped item objective was flat where every expected
-    # response of an item saturated, so the itemwise optimizer (also the
-    # fallback of unconverged Newton steps) stopped at such a start. For an
-    # item with 6 of 356 correct responses that left 138 against about 29.5.
     model = MultidimensionalModel(4, 2) if kind == "mirt" else _model(kind, 4)
     responses = _responses(4, model.n_factors, seed=5, n_persons=356)
     responses[:, 0] = 0
@@ -171,7 +163,6 @@ def test_newton_m_step_is_reserved_for_builtin_logistic_items():
     model = TwoParameterLogistic(3)
     assert estimator._uses_newton_logistic_m_step(model)
 
-    # Fixed coordinates stay in the batched step.
     restricted = TwoParameterLogistic(3).set_free_parameter_masks(
         {"discrimination": np.array([True, False, True])}
     )
@@ -270,10 +261,6 @@ def test_newton_em_fits_reach_the_itemwise_fixed_point(kind):
     options = dict(n_quadpts=7, tol=1e-9, max_iter=2000, use_gpu=False)
     newton = _model(kind, 5)
     itemwise = _model(kind, 5)
-    # Both fits start from the model's values, which give the two factors
-    # equal slopes. Default starts would stagger them, and this five-item
-    # two-factor model then creeps toward slopes at their bounds without
-    # meeting tol=1e-9 within max_iter.
     newton_fit = EMEstimator(compute_standard_errors=False, **options).fit(
         newton, responses, start="model"
     )
@@ -300,9 +287,9 @@ def test_newton_solver_holds_fixed_coefficients(n_factors):
     )
     start = rng.normal(0.0, 0.5, (4, n_factors + 1))
     free = np.ones((4, n_factors + 1), dtype=bool)
-    free[0, 0] = False  # a fixed slope
-    free[1, -1] = False  # a fixed intercept
-    free[2] = False  # nothing free
+    free[0, 0] = False
+    free[1, -1] = False
+    free[2] = False
     slopes, intercepts, converged = newton_logistic_items(
         points, correct, observed, start[:, :-1], start[:, -1], free=free
     )
@@ -348,22 +335,17 @@ def _masked_model(kind):
     slopes = model.parameters["discrimination"]
     masks = {"discrimination": np.ones(slopes.shape, dtype=bool)}
     if kind == "2PL-2":
-        # R mirt's exploratory identification and one more fixed slope.
         masks["discrimination"][0, 1] = masks["discrimination"][3, 0] = False
         slopes[0, 1] = 0.0
         model.set_parameters(discrimination=slopes)
         return model.set_free_parameter_masks(masks), []
     masks["discrimination"][1] = False
-    # A fixed difficulty with a free slope ties the intercept to the slope.
     masks["difficulty"] = np.arange(6) != 4
     return model.set_free_parameter_masks(masks), [4]
 
 
 @pytest.mark.parametrize("kind", ["2PL-1", "2PL-2", "mirt"])
 def test_fixed_coordinates_stay_in_the_newton_m_step(kind, monkeypatch):
-    # Regression: one fixed coordinate, or a confirmatory loading pattern,
-    # sent every item to the itemwise optimizer, 3-6 times slower per
-    # iteration.
     model, expected_fallback = _masked_model(kind)
     responses = _responses(6, model.n_factors, seed=11)
     estimator = EMEstimator(use_gpu=False)
@@ -396,8 +378,6 @@ def test_fixed_coordinates_stay_in_the_newton_m_step(kind, monkeypatch):
 def test_newton_solver_maximizes_the_log_posterior(
     n_factors, difficulty, estimate_slopes
 ):
-    # The difficulty prior acts on b = -d / sum(a), so its derivatives in the
-    # slope-intercept coordinates come from the chain rule.
     from mirt.estimation.priors import LogNormalPrior, NormalPrior
 
     rng = np.random.default_rng(23)
@@ -414,7 +394,7 @@ def test_newton_solver_maximizes_the_log_posterior(
     start = np.column_stack((np.full((4, n_factors), 0.8), np.zeros(4)))
     free = np.ones((4, n_factors + 1), dtype=bool)
     if estimate_slopes and n_factors == 2:
-        free[0, 1] = False  # a fixed slope still enters sum(a)
+        free[0, 1] = False
     slopes, intercepts, converged = newton_logistic_items(
         points,
         correct,
@@ -461,9 +441,6 @@ def test_newton_solver_maximizes_the_log_posterior(
 
 
 def test_newton_solver_steps_through_indefinite_posterior_curvature(monkeypatch):
-    # A steep start where the log-normal prior is convex makes the
-    # log-posterior's Hessian indefinite; scaled gradient steps reach the
-    # region where Newton steps converge.
     import mirt.estimation._logistic_newton as logistic_newton
     from mirt.estimation.priors import LogNormalPrior
 
@@ -524,6 +501,5 @@ def test_newton_solver_leaves_items_without_prior_density():
         np.zeros(2),
         slope_prior=UniformPrior(2.0, 4.0),
     )
-    # The first item starts outside the prior's support.
     np.testing.assert_array_equal(converged, [False, True])
     assert intercepts[0] == 0.0

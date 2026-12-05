@@ -1,4 +1,4 @@
-Network Models
+Network models
 ==============
 
 The network module estimates conditional relationships between observed

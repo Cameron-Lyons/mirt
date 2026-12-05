@@ -784,7 +784,6 @@ def _concurrent_vertical_scale(
     theta_grid, weights = _validate_curve_grid((-4.0, 4.0), 61, None)
     linking_results = []
     for index, (anchors_lower, anchors_upper) in enumerate(pairs):
-        # Recover the upper -> lower map implied by the joint common metric.
         A = final_A[index + 1] / final_A[index]
         B = (final_B[index + 1] - final_B[index]) / final_A[index]
         anchor_diagnostics, fit_statistics = _link_diagnostics(

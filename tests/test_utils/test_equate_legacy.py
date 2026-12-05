@@ -33,7 +33,6 @@ def test_exact_anchors_recover_legacy_constants(method):
     with pytest.warns(DeprecationWarning, match="mirt.equating.link"):
         result = equate(old, new, list(range(10)), list(range(10)), method=method)
 
-    # Legacy convention: theta_new = A * theta_old + B.
     assert pytest.approx(1.0 / 1.3, abs=1e-7) == result.A
     assert pytest.approx(-0.4 / 1.3, abs=1e-7) == result.B
     assert result.rmse == pytest.approx(0.0, abs=1e-6)

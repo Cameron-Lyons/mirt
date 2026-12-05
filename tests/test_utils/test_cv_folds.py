@@ -20,7 +20,7 @@ from mirt.utils.cv import (
 def test_fold_models_share_item_categories_and_names(model_type):
     pd = pytest.importorskip("pandas")
     responses = np.random.default_rng(20).integers(0, 2, (36, 4))
-    responses[:3, 0] = 2  # The first training fold never observes category 2.
+    responses[:3, 0] = 2
     responses[5, 1] = -1
     names = ["rare", "reading", "science", "math"]
     frame = pd.DataFrame(responses, columns=names, dtype="Int64")

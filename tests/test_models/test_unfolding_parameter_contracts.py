@@ -46,7 +46,6 @@ def _random_ggum(counts):
         location=rng.uniform(-0.8, 0.8, len(counts)),
     )
     for item, count in enumerate(counts):
-        # Deliberately irregular: first-half values need not be equally spaced.
         model.set_independent_thresholds(item, rng.uniform(-2.3, -0.15, count - 1))
     return model
 
@@ -65,7 +64,6 @@ def test_ggum_counts_only_independent_subjective_thresholds(counts):
 
 
 def test_ggum_raw_equation_and_item_group_paths_ignore_derived_storage_noise():
-    # Four items of every width exercise the vectorized all-items path.
     counts = [3, 5, 4] * 4
     model = _random_ggum(counts)
     theta = np.linspace(-2.6, 3.1, 19)
@@ -91,7 +89,6 @@ def test_ggum_raw_equation_and_item_group_paths_ignore_derived_storage_noise():
         assert_allclose(model.probability(theta, item), expected[:, item, :categories])
     canonical = model._canonical_parameter_values("thresholds", model.thresholds)
     assert_array_equal(canonical, original_storage)
-    # User-facing full matrices retain strict validation of the canonical form.
     with pytest.raises(MirtValidationError, match="center threshold"):
         model.set_parameters(thresholds=model.thresholds)
 
@@ -122,8 +119,6 @@ def test_ggum_coordinate_derivatives_match_independent_symmetric_equation():
                 actual_upper = worker.probability(theta, item)
                 worker._parameters[name][item] -= 2 * step
             else:
-                # The stored reflected partner is intentionally left unchanged,
-                # as in numerical moment/Hessian coordinate perturbations.
                 worker._parameters["thresholds"][item, coordinate - 2] += step
                 actual_upper = worker.probability(theta, item)
                 worker._parameters["thresholds"][item, coordinate - 2] -= 2 * step
@@ -139,7 +134,7 @@ def test_ggum_coordinate_derivatives_match_independent_symmetric_equation():
 def test_ggum_constraints_cannot_be_freed_by_explicit_masks(column):
     model = GeneralizedGradedUnfolding(3, [3, 5, 4])
     mask = model.free_parameter_masks["thresholds"]
-    mask[0, column] = True  # Center, reflection, or padding respectively.
+    mask[0, column] = True
     with pytest.raises(MirtValidationError, match="model-family fixed"):
         model.set_free_parameter_masks({"thresholds": mask})
     assert model.n_parameters == 15
@@ -177,7 +172,6 @@ def test_ggum_optimizer_updates_reconstruct_dependent_thresholds(adapter):
     if adapter == "EM":
         estimator = EMEstimator(compute_standard_errors=False)
         parameters, _ = estimator._get_item_params_and_bounds(model, 1)
-        # a, location, and thresholds 0, 2, 3 are the five independent slots.
         assert len(parameters) == 5
         parameters[3] += 0.21
         estimator._set_item_params(model, 1, parameters)
@@ -207,7 +201,7 @@ def test_ggum_optimizer_updates_reconstruct_dependent_thresholds(adapter):
         expected = np.r_[independent, 0.0, -independent[::-1]]
         assert_array_equal(model.thresholds_for_item(item), expected)
         assert_array_equal(model.thresholds[item, 2 * categories - 1 :], 0)
-    model.set_parameters(thresholds=model.thresholds)  # Stored form is valid.
+    model.set_parameters(thresholds=model.thresholds)
 
 
 def test_ggum_fit_reports_independent_aic_count_and_exact_pattern_likelihood():
@@ -252,7 +246,6 @@ def test_ggum_threshold_validation_names_the_first_invalid_item(
     counts = [3, 5, 2, 4]
     model = _random_ggum(counts)
     corrupted = model.thresholds.copy()
-    # Items 2 and 3 are narrower than item 1, so both rows have padding.
     for item in (3, 2):
         thresholds = model.thresholds.copy()
         thresholds[item, column(counts[item] - 1)] += offset
@@ -263,7 +256,6 @@ def test_ggum_threshold_validation_names_the_first_invalid_item(
             model.set_item_parameter(item, "thresholds", thresholds[item])
     with pytest.raises(MirtValidationError, match=f"item 2 {message}"):
         model.set_parameters(thresholds=corrupted)
-    # Values within the 1e-12 tolerance are accepted.
     thresholds = model.thresholds.copy()
     thresholds[0, 2] += 5e-13
     model.set_parameters(thresholds=thresholds)
@@ -284,11 +276,10 @@ def test_ggum_item_threshold_updates_validate_only_the_edited_row():
     ) as checked:
         model.set_item_parameter(2, "thresholds", updated)
 
-    # A per-item M-step update must not rescan every item's row.
     assert checked.call_count == 1
     assert checked.call_args.args[1].shape == (1, model.thresholds.shape[1])
     assert_array_equal(model.thresholds[2], updated)
-    model.set_parameters(thresholds=model.thresholds)  # Stored form is valid.
+    model.set_parameters(thresholds=model.thresholds)
 
 
 def test_hcm_gauge_spans_exact_two_dimensional_curve_family():
@@ -309,7 +300,6 @@ def test_hcm_gauge_spans_exact_two_dimensional_curve_family():
     assert_allclose(model.probability(theta, 0), p)
     assert model.n_parameters == 2
     assert_array_equal(model.free_parameter_masks["asymmetry"], [False])
-    # A gauge shift changes the stored representation while preserving curves.
     shift = 0.73
     model.set_parameters(
         location=np.array([location - shift / a]), asymmetry=np.array([gamma + shift])

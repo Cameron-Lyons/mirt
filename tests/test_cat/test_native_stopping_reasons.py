@@ -97,8 +97,6 @@ def test_native_stopping_reconstruction_preserves_previous_session_state(
     assert previous_trigger is engine._stopping.rules[1]
     assert previous_result["stopping_reason"] == "SE threshold reached (SE <= 100.0)"
 
-    # Both conditions will hold in the next batch, whose authored first rule
-    # must report the maximum without replacing the previous session's trigger.
     engine._stopping.rules[0].max_items = 1
     results = engine.run_batch_simulation([0.0], n_replications=4, use_rust=True)
 

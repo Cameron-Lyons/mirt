@@ -62,7 +62,6 @@ def enumerated_statistic(responses, joint, marginal, categories):
     statistics = []
     contrasts = []
     for item, count in enumerate(categories):
-        # Kang-Chen: pool score 1..z into z and F-z..F-1 into F-z.
         groups = {}
         for score in range(1, maximum):
             group = min(max(score, count - 1), maximum - count + 1)
@@ -129,8 +128,6 @@ def test_s_x2_matches_exhaustive_latent_mixture_patterns(
 
 
 def test_known_binary_contingency_table_and_item_parameter_degrees():
-    # All eight response patterns with fixed counts define an independently
-    # calculable two-row table (scores 1 and 2) for each of the three items.
     probabilities = np.array([[[0.8, 0.2], [0.6, 0.4], [0.3, 0.7]]])
     patterns, joint, marginal = enumerated_joint(probabilities, [2] * 3, [1.0])
     responses = np.repeat(patterns, [2, 17, 8, 13, 7, 11, 5, 3], axis=0)
@@ -156,8 +153,6 @@ def test_known_binary_contingency_table_and_item_parameter_degrees():
 
 
 def test_binary_sparse_score_rows_sum_expected_counts_before_testing():
-    # Uniform items imply P(X_j=1 | S=s)=s/4. Both two-person tail
-    # groups must merge with the 100-person score-2 group at min_expected=1.
     patterns = np.array([[1, 0, 0, 0], [1, 1, 0, 0], [0, 1, 1, 1]])
     responses = np.repeat(patterns, [2, 100, 2], axis=0)
     model = GridProbabilityModel(np.full((1, 4, 2), 0.5), [2] * 4)
@@ -172,8 +167,6 @@ def test_binary_sparse_score_rows_sum_expected_counts_before_testing():
 
 
 def test_adjacent_ordinal_category_pooling_and_degrees():
-    # One nondeterministic total-score group; merge the first two ordinal
-    # categories, with expected [0.25, 5.75, 4] -> [6,4] and O -> [3,7].
     observed = np.array(
         [[0, 0, 0], [0, 0, 0], [0, 3, 7], [0, 0, 0], [0, 0, 0]], dtype=float
     )
@@ -207,7 +200,6 @@ def test_standard_normal_quadrature_matches_independent_pattern_integrals():
         discrimination=np.array([0.7, 1.1, 1.6, 0.9, 1.3]),
         difficulty=np.array([-1.5, -0.3, 0.8, 1.6, 0.1]),
     )
-    # Independent high-order Gaussian integration plus pattern enumeration.
     nodes, masses = np.polynomial.hermite.hermgauss(121)
     positive = model.probability((np.sqrt(2) * nodes)[:, None])
     probabilities = np.stack([1 - positive, positive], axis=2)
@@ -279,7 +271,6 @@ def test_missing_rows_are_explicitly_removed_only_for_s_x2():
     removed = compute_s_x2(model, responses, na_rm=True)
     for key in expected:
         assert_allclose(removed[key], expected[key])
-    # Mean squares use the documented negative missing-value convention.
     responses = responses.copy()
     responses[0, 0] = -1
     responses.setflags(write=False)
@@ -413,7 +404,6 @@ def test_unestimable_tables_do_not_invent_degrees_of_freedom():
     assert_allclose(deterministic["S_X2"], 0)
     assert_allclose(deterministic["df"], 0)
     assert np.all(np.isnan(deterministic["p_value"]))
-    # Pooling cannot rescue a single one-person row at a five-person threshold.
     sparse = compute_s_x2(model, np.array([[0, 1, 0]]), min_expected=5, **controls)
     assert_allclose(sparse["df"], 1)
     assert np.all(np.isnan(sparse["p_value"]))
@@ -426,7 +416,6 @@ def test_impossible_model_total_scores_and_category_cells():
     controls = {"quadrature_points": [0], "quadrature_weights": [1], "min_expected": 0}
     with pytest.raises(ValueError, match="zero probability"):
         compute_s_x2(model, np.ones((10, 3)), **controls)
-    # The total score is possible, while these item categories are impossible.
     result = compute_s_x2(model, np.tile([1, 0, 0], (10, 1)), **controls)
     assert np.isinf(result["S_X2"][[0, 2]]).all()
     assert_allclose(result["df"], 0)
@@ -479,7 +468,6 @@ def test_item_parameter_masks_count_fixed_and_heterogeneous_parameters():
         ),
         [2, 3, 4, 2],
     )
-    # Shared thresholds must be explicit even when their length equals n_items.
     model = RatingScaleModel(4, 5)
     with pytest.raises(ValueError, match="shared parameters"):
         itemfit_module._sx2_parameter_counts(model, None)
@@ -496,8 +484,6 @@ def test_shared_parameter_counts_require_explicit_allocation_despite_shape_coinc
     from mirt.models.mixture import MixtureIRT
     from mirt.models.testlet import TestletModel
 
-    # These global arrays deliberately have n_items entries, so shape alone
-    # cannot distinguish an item coefficient from a shared design coefficient.
     features = np.array([[1.0, 2.0], [3.0, 1.0]])
     factories = {
         "LLTM": lambda: LLTM(2, features),
@@ -556,7 +542,6 @@ def test_s_x2_bounds_response_counting_and_evaluates_only_quadrature_nodes(monke
     )
     assert sum(counted_rows) == len(responses) * (model.n_items + 1)
     assert sum(model.batch_sizes) == 41
-    # Probability batches hold at most 2 * 15 node-item-category values.
     assert max(model.batch_sizes) * model.n_items * 2 <= 2 * 15
     assert_allclose(result["S_X2"], 0, atol=1e-20)
     assert_allclose(result["df"], 3)
@@ -583,8 +568,6 @@ def test_repeated_actual_2pl_fits_have_calibrated_s_x2_false_positive_rate():
         assert fitted.converged
         p_values.extend(compute_s_x2(fitted.model, responses)["p_value"])
     assert np.all(np.isfinite(p_values))
-    # 288 item tests, with within-test dependence: bounds tolerate Monte Carlo
-    # variation but reject both a powerless statistic and inflated type-I error.
     assert 0.015 <= np.mean(np.asarray(p_values) < 0.05) <= 0.10
     assert 0.40 <= np.mean(p_values) <= 0.60
 
@@ -650,8 +633,6 @@ def test_mixture_class_dependence_requires_joint_score_integration():
     )
     theta = np.zeros((1, 1))
     np.testing.assert_allclose(model.probability(theta), 0.5)
-    # Classes belong to the whole response pattern: .5*.8^3 + .5*.2^3=.26,
-    # whereas multiplying class-marginal item curves would incorrectly give .125.
     np.testing.assert_allclose(
         np.exp(model.log_likelihood(np.ones((1, 3), dtype=int), theta)), 0.26
     )
@@ -710,7 +691,6 @@ def test_prefix_suffix_tables_match_full_recursion_reference(
     weights = rng.uniform(0.1, 1.0, n_nodes)
     weights /= weights.sum()
     model = GridProbabilityModel(probabilities, categories)
-    # Bound both probability batches and the recursion's node blocks.
     monkeypatch.setattr(
         itemfit_module, "_ITEMFIT_TARGET_CHUNK_ELEMENTS", chunk_elements
     )
@@ -758,7 +738,6 @@ def test_antidiagonal_sums_match_direct_reduction():
 
 def _reference_pooled_statistic(observed, expected, n_parameters, minimum):
     """Row-by-row pooling with array deletion, as before vectorization."""
-    # Expected counts that equal min_expected up to rounding are not sparse.
     minimum *= 1.0 - 1e-10
     n_categories, n_scores = observed.shape[1], observed.shape[0]
     observed, expected = observed[1:-1].copy(), expected[1:-1].copy()
@@ -838,7 +817,6 @@ def test_vectorized_pooling_matches_rowwise_reference(n_categories, minimum):
         expected = rng.gamma(0.7, 3.0, size=(n_scores, n_categories))
         expected[rng.random(expected.shape) < 0.05] = 0.0
         observed = rng.poisson(expected + 0.1).astype(float)
-        # As in S-X2, expected rows redistribute each score group's persons.
         totals = expected.sum(axis=1, keepdims=True)
         expected *= np.divide(
             observed.sum(axis=1, keepdims=True),
@@ -854,9 +832,6 @@ def test_vectorized_pooling_matches_rowwise_reference(n_categories, minimum):
 
 
 def test_one_person_score_row_at_threshold_keeps_p_value():
-    # Score row 2 holds one person; pooling all its categories leaves one cell
-    # whose expected count is 1 up to rounding. It used to be judged sparse
-    # only when the rounding fell below 1, which suppressed the p-value.
     observed = np.zeros((7, 3))
     expected = np.zeros((7, 3))
     observed[2] = [0, 1, 0]
@@ -878,9 +853,6 @@ def test_one_person_score_row_at_threshold_keeps_p_value():
 
 
 def test_binary_row_pooling_breaks_population_ties_toward_lower_scores():
-    # Rows 0 and 2 both hold three persons, but rounding leaves the expected
-    # total of row 0 one unit in the last place above row 2. The sparse middle
-    # row must still join its lower-score neighbor, as documented.
     observed = np.array([[2, 1], [0, 1], [1, 2]], dtype=float)
     expected = np.array([[1.5, 1.5000000000000004], [0.4, 0.6], [1.5, 1.5]])
     assert expected[0].sum() > expected[2].sum()
@@ -894,9 +866,6 @@ def test_binary_row_pooling_breaks_population_ties_toward_lower_scores():
 
 
 def test_ordinal_s_x2_p_values_survive_single_person_score_rows():
-    # Long five-category forms leave one-person score rows whose pooled
-    # expected count is exactly one person up to rounding. Every p-value used
-    # to be NaN because that rounding could fall below min_expected=1.
     from mirt.models import GradedResponseModel
 
     rng = np.random.default_rng(2)

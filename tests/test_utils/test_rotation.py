@@ -47,7 +47,6 @@ SIMPLE_PATTERN = np.array(
 TRUE_FACTOR_CORRELATION = np.array([[1.0, 0.55], [0.55, 1.0]])
 CORRELATED_UNROTATED = SIMPLE_PATTERN @ np.linalg.cholesky(TRUE_FACTOR_CORRELATION)
 
-# A three-factor simple structure mixed by a random orthogonal matrix.
 THREE_FACTOR_UNROTATED = np.array(
     [
         [-0.422327454696697, 0.033005391476899, 0.315778555562783],
@@ -64,12 +63,9 @@ THREE_FACTOR_UNROTATED = np.array(
         [0.379792409496607, 0.343266504368837, 0.379928160743180],
     ]
 )
-# Unspecified (NaN) entries of a partially specified simple-structure target.
 THREE_FACTOR_TARGET = np.full((12, 3), np.nan)
 for _factor in range(3):
     THREE_FACTOR_TARGET[4 * _factor : 4 * _factor + 4, np.arange(3) != _factor] = 0.0
-# GPArotation 2026.8.2 criterion values of R mirt's Rotate(A, method) with
-# eps = 1e-12, which calls GPArotation with normalize = FALSE.
 R_ROTATE_CRITERIA = {
     "oblimin": 0.068228394743,
     "varimax": -0.373970749715,
@@ -82,7 +78,6 @@ R_ROTATE_CRITERIA = {
     "targetQ": 0.295592470228,
     "pstQ": 0.295592470228,
 }
-# Slopes of a two-factor exploratory model, rotated away from simple structure.
 _ANGLE = np.deg2rad(35.0)
 EXPLORATORY_SLOPES = np.column_stack(
     (
@@ -90,8 +85,6 @@ EXPLORATORY_SLOPES = np.column_stack(
         [0.2, 0.4, 0.1, 0.5, 1.3, 1.6, 1.0, 0.9, 0.7, 1.2],
     )
 ) @ np.array([[np.cos(_ANGLE), -np.sin(_ANGLE)], [np.sin(_ANGLE), np.cos(_ANGLE)]])
-# R mirt 1.48 summary(mod, rotate = "oblimin", eps = 1e-12)$rotF and $fcor
-# for 2PL and four-category GPCM items with these slopes.
 R_SUMMARY_OBLIMIN = {
     "2PL": (
         [
@@ -135,7 +128,7 @@ def _fit_result(model: BaseItemModel, **kwargs: object) -> FitResult:
         standard_errors={},
         aic=0.0,
         bic=0.0,
-        **kwargs,  # type: ignore[arg-type]
+        **kwargs,
     )
 
 
@@ -549,8 +542,6 @@ def _exploratory_model(family: str) -> BaseItemModel:
 
 
 def test_equamax_reaches_the_gradient_projection_optimum_with_three_factors() -> None:
-    # GPArotation's cfT(kappa = 3 / (2 * 12)) criterion values; the SVD
-    # iteration used to stop at 2.662 with Kaiser normalization.
     for normalize, expected in ((True, 4.67265156052208), (False, 1.10088541584650)):
         rotated, rotation, correlation = rotate_loadings(
             THREE_FACTOR_UNROTATED,
@@ -605,7 +596,6 @@ def test_rotations_reach_r_mirt_criterion_values(method: str) -> None:
         R_ROTATE_CRITERIA[method], abs=1e-9
     )
     assert_allclose(rotated, THREE_FACTOR_UNROTATED @ rotation, atol=1e-12)
-    # R mirt reflects each column so that its largest loading is positive.
     largest = rotated[np.argmax(np.abs(rotated), axis=0), np.arange(3)]
     assert np.all(largest > 0.0)
     if correlation is None:
@@ -617,8 +607,6 @@ def test_rotations_reach_r_mirt_criterion_values(method: str) -> None:
 
 
 def test_promax_forms_its_target_from_denormalized_varimax_loadings() -> None:
-    # stats::promax(A, m = 4) with a converged Kaiser-normalized varimax,
-    # its third column reflected as R mirt's Rotate() does.
     expected = np.array(
         [
             [1.0, -0.128297719001, 0.225614856670],
@@ -746,7 +734,6 @@ def test_new_rotation_options_are_validated(kwargs: dict, message: str) -> None:
 def test_get_rotated_loadings_matches_r_mirt_summary(family: str) -> None:
     model = _exploratory_model(family)
     if family == "NRM":
-        # Keep R's rank-one nominal slopes ak * a.
         model.set_parameters(
             slopes=np.array([0.0, 0.7, 2.2, 3.0])[None, :, None]
             * EXPLORATORY_SLOPES[:, None, :]
@@ -762,7 +749,6 @@ def test_get_rotated_loadings_matches_r_mirt_summary(family: str) -> None:
     assert_allclose(loadings, expected, atol=1e-8)
     assert correlation[0, 1] == pytest.approx(expected_correlation, abs=1e-8)
     assert_allclose(slope_correlation, correlation)
-    # Standardizing scales rows, so the slopes rotate by the same matrix.
     unrotated, _ = get_rotated_loadings(model, method="none")
     _, rotation, _ = rotate_loadings(
         get_rotated_loadings(model, method="none", standardized=True)[0],
@@ -804,8 +790,6 @@ def test_applied_rotations_keep_the_model_equivalent(family: str, method: str) -
     else:
         assert_allclose(result.latent_covariance, inverse @ inverse.T, atol=1e-12)
         assert_allclose(np.diag(result.latent_covariance), 1.0, atol=1e-12)
-    # The rotated factors are inv(T) @ theta, which leaves every response
-    # probability, and hence the marginal likelihood, unchanged.
     assert_allclose(
         model.log_likelihood_batch(responses, theta @ inverse.T),
         original.log_likelihood_batch(responses, theta),
@@ -843,7 +827,6 @@ def test_rotation_helpers_accept_an_exploratory_fit_mirt_result() -> None:
     assert _marginal_log_likelihood(result, responses) == pytest.approx(
         log_likelihood, abs=1e-3
     )
-    # Rotated parameters have no standard errors, as in R mirt.
     assert np.all(np.isnan(result.standard_errors["discrimination"]))
     assert np.all(np.isnan(result.standard_errors["difficulty"]))
     assert result.vcov is not None and np.all(np.isnan(result.vcov))
@@ -898,7 +881,6 @@ def test_rotation_keeps_slope_sum_intercepts_or_refuses() -> None:
     )
     intercepts = model.discrimination.sum(axis=1) * model.difficulty
     angle = np.pi / 4
-    # Rotates the first item's slopes to (cos 45, -sin 45), which sum to zero.
     rotation = np.array(
         [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]]
     )

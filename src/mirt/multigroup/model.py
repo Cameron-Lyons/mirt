@@ -68,7 +68,6 @@ class MultigroupModel:
     ) -> None:
         from mirt.models.mixed_format import require_single_family
 
-        # Group models share parameters through per-item arrays.
         require_single_family(base_model, "MultigroupModel")
         if (
             isinstance(n_groups, (bool, np.bool_))
@@ -111,7 +110,6 @@ class MultigroupModel:
         self._base_model_class = base_model.__class__
         self._is_polytomous = base_model.is_polytomous
         self._fixed_item_parameters: dict[str, dict[int, NDArray[np.float64]]] = {}
-        # Items without responses in each group, set by the estimator.
         self._unobserved_items: list[frozenset[int]] = [
             frozenset() for _ in range(self.n_groups)
         ]
@@ -259,8 +257,6 @@ class MultigroupModel:
         if not link.is_shared:
             link.shared_items = set()
         elif link.shared_items is None:
-            # The entire parameter is already shared; this call only restores
-            # explicitly freed items in the requested subset.
             link.free_items -= validated
             return
 
@@ -301,8 +297,6 @@ class MultigroupModel:
                     )
                 candidate.setdefault(name, {})[validated] = row
 
-        # Public setters may validate ordering, identification, or model-specific
-        # constraints. Check all group contexts before changing the originals.
         validated_parameters = []
         for group_model in self._group_models:
             trial = copy.deepcopy(group_model)

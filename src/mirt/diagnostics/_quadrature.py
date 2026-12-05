@@ -14,7 +14,6 @@ import numpy as np
 
 from mirt.exceptions import MirtValidationError
 
-# Default grids are shrunk until they have at most this many nodes.
 DEFAULT_MAX_GRID_NODES = 100_000
 
 

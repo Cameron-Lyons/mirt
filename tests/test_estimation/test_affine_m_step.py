@@ -96,9 +96,6 @@ def test_affine_gradient_matches_public_likelihood(kind, item, epsilon):
     )
     assert objective is not None
     actual, gradient = objective(params)
-    # Saturated nodes keep the exact likelihood, so only the default clip,
-    # where nothing saturates, reproduces the clipped value. The wide clip
-    # compares exact tails with a reference that loses precision near one.
     expected = _public_objective(model, item, theta, observed, correct, 0.0, params)
     np.testing.assert_allclose(
         actual, expected, rtol=1e-14 if epsilon < 1e-6 else 1e-10
@@ -126,7 +123,6 @@ def test_affine_gradient_matches_public_likelihood(kind, item, epsilon):
 
 @pytest.mark.parametrize("kind", ["mirt", "bifactor", "confirmatory"])
 def test_fixed_coordinates_keep_the_affine_objective(kind):
-    # A masked loading used to send the item to numerical differentiation.
     model = _model(kind)
     masks = model.free_parameter_masks
     loadings = "slopes" if "slopes" in masks else "general_loadings"
@@ -163,8 +159,6 @@ def test_fixed_coordinates_keep_the_affine_objective(kind):
 
 @pytest.mark.parametrize("kind", ["mirt", "bifactor", "confirmatory"])
 def test_affine_saturated_tails_keep_the_exact_likelihood(kind):
-    # Regression: clipped probabilities left these tails flat, so the
-    # itemwise optimizer stopped on items whose expected responses saturate.
     model = _model(kind)
     item = 0
     params, bounds = EMEstimator()._get_item_params_and_bounds(model, item)
@@ -178,7 +172,6 @@ def test_affine_saturated_tails_keep_the_exact_likelihood(kind):
     assert objective is not None
     with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
         loss, gradient = objective(params)
-    # In every kind, item 0 loads 0.7 on the first factor.
     logits = 0.7 * theta[:, 0] - 0.2
     expected = np.sum(
         correct * np.logaddexp(0.0, -logits)

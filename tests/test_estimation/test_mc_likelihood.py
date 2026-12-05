@@ -481,9 +481,6 @@ def _prior_grid_log_likelihood(model, responses, mean, variance):
     ids=["importance", "posterior", "sobol", "stochastic"],
 )
 def test_reported_log_likelihood_is_the_marginal_at_the_estimates(factory):
-    # Posterior-draw fits used to report a harmonic-mean estimate thousands
-    # below the marginal log-likelihood, and importance-sampling fits a noisy
-    # estimate, so their information criteria were not comparable with EM's.
     responses = mirt.simdata("2PL", n_persons=200, n_items=6, seed=4)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
@@ -507,7 +504,6 @@ def test_prior_grid_integrates_the_gaussian_prior(n_factors):
     grid = likelihood_module.prior_grid(
         mean, np.linalg.cholesky(covariance), np.random.default_rng(4)
     )
-    # EM's default grid up to six factors; scrambled Sobol points beyond.
     n_nodes = {1: 61, 2: 31**2, 3: 15**3, 7: 4096}[n_factors]
     assert grid.nodes.shape == (n_nodes, n_factors) == (grid.n_total_points, n_factors)
     assert not grid.nodes.flags.writeable and not grid.weights.flags.writeable

@@ -89,8 +89,6 @@ def test_posterior_reuses_normalized_patterns_and_preserves_row_order(
     try:
         model, patterns = _model(kind)
         indices = np.random.default_rng(491).integers(0, len(patterns), size=4097)
-        # A strided input with multiple missing codes exercises normalization
-        # before compression; the four canonical patterns occur thousands of times.
         storage = np.zeros((len(indices), model.n_items * 2), dtype=np.int_)
         responses = storage[:, ::2]
         responses[:] = patterns[indices]

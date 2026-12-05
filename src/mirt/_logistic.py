@@ -18,8 +18,6 @@ def _logistic_probability(
 ) -> NDArray[np.float64]:
     """Reuse an owned logit buffer for probabilities without dropping either tail."""
     if guessing is None and logits.min(initial=0.0) >= -700.0:
-        # The usual logistic expression is safe here and needs no masks or
-        # extra response buffer. Retain the tail-based path below -700.
         with np.errstate(under="ignore"):
             np.negative(logits, out=logits)
             np.exp(logits, out=logits)
@@ -34,8 +32,6 @@ def _logistic_probability(
         logits /= 1.0 + logits
         if guessing is None:
             return np.where(positive, 1.0 - logits, logits)
-        # Interpolate from the nearer asymptote. This preserves exact
-        # endpoints and cannot round a saturated response above its upper.
         logits *= 1.0 - guessing if upper is None else upper - guessing
         high = (1.0 if upper is None else upper) - logits
         logits += guessing
@@ -81,8 +77,6 @@ def _affine_logits(
     """
     specific_columns = None if specific_indices is None else 1 + specific_indices
     single_item = slopes.ndim == 1
-    # Adaptive selection repeatedly requests a single small dot product. Avoid
-    # array masks and reductions when its absolute sum has a safe bound.
     if len(theta) == 1 and (single_item or len(slopes) == 1):
         single_slopes = slopes.tolist() if single_item else slopes[0].tolist()
         if specific_columns is None:
@@ -115,8 +109,6 @@ def _affine_logits(
             logits += specific * slopes[..., 1]
         logits += intercepts
         n_coefficients = slopes.shape[-1]
-        # For a small selected-item query, a second short dot product supplies
-        # the bound with fewer reductions than separate global input scales.
         direct_bound = len(theta) == 1 or (single_item and len(theta) <= 1024)
         if not direct_bound:
             theta_scale = (
@@ -153,8 +145,6 @@ def _affine_logits(
         recover = ~np.isfinite(logits) | (
             (bound > 1000.0) & (np.abs(logits) <= 2500.0 + error)
         )
-    # Beyond +/-2500, both logistic tails are saturated even after rescaling
-    # by the largest finite slopes. Resolve only cells that could cross back.
     positions = np.flatnonzero(recover)
     block_size = max(1, _AFFINE_CHUNK_ELEMENTS // n_coefficients)
     for start in range(0, positions.size, block_size):
@@ -316,8 +306,6 @@ def _item_information(
     logits: NDArray[np.float64], slope: NDArray[np.float64]
 ) -> NDArray[np.float64]:
     """Preserve signed cross-factor information without squaring large slopes."""
-    # Adaptive item selection repeatedly requests one small matrix. Scalar
-    # arithmetic avoids array masks when neither tails nor slopes need recovery.
     if (
         logits.size == 1
         and abs(float(logits[0])) < 700.0
@@ -420,6 +408,5 @@ def _test_information(
                         values[rows, pair] = sum_sign * np.exp(log_sum)
             result[start:stop, left_factors, right_factors] = values
             result[start:stop, right_factors, left_factors] = values
-        # Structural zero pairs still propagate undefined respondent logits.
         result[start:stop][np.any(np.isnan(z), axis=1)] = np.nan
     return result

@@ -141,7 +141,6 @@ def _assert_same(actual: Any, expected: Any, *, float_atol: float = 0.0) -> None
 
 
 def _assert_same_fit(actual: Any, expected: Any) -> None:
-    # Refitting equivalent inputs allocates independent optimizer buffers.
     roundoff = 32 * np.finfo(np.float64).eps
     np.testing.assert_allclose(
         actual.log_likelihood, expected.log_likelihood, rtol=roundoff, atol=roundoff
@@ -175,7 +174,6 @@ def test_missing_coded_responses_maps_nan_and_nulls_to_missing_code() -> None:
         _missing_coded_responses(_with_nan(coded), missing_code=-9),
         np.where(coded < 0, -9, coded),
     )
-    # Integer input is returned as is, and other values are left to callers.
     assert _missing_coded_responses(coded) is coded
     assert np.isinf(_missing_coded_responses([[np.inf, 0.0]])[0, 0])
     assert _missing_coded_responses([["1", "0"]]).dtype.kind == "U"
@@ -381,8 +379,6 @@ def test_model_fit_and_local_dependence_treat_nan_and_nulls_as_missing(
     function = _MODEL_FIT_AND_LD_CALLS[call]
     expected = function(result, coded, theta)
 
-    # LD reductions depend on layout; G2 cancels count-scaled log terms.
-    # Other calls, pair indices, and missingness still require exact agreement.
     float_atol = (
         32 * len(coded) * np.finfo(float).eps
         if call in {"ld_chi2", "ld_statistics"}

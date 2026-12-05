@@ -441,7 +441,6 @@ def test_adjacent_category_information_stays_nonnegative_in_the_tails():
 
     information = model.information(theta, 0)
 
-    # E[k^2] - E[k]^2 gave -7.1e-15 at theta = 20 and 24 negative values here.
     assert np.all(information >= 0.0)
     probabilities = model.probability(theta, 0)
     categories = np.arange(5)

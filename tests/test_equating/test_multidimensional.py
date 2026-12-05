@@ -660,7 +660,6 @@ class TestTargetRotation:
         assert target[1, 0] == pytest.approx(0.0, abs=1e-12)
 
     def test_oblique_rotation_recovers_unit_variance_oblique_rotation(self):
-        # Unit-length columns of T_q define correlated unit-variance factors.
         angles = np.array([0.3, 1.2])
         factor_axes = np.vstack([np.cos(angles), np.sin(angles)])
         transform = np.linalg.inv(factor_axes).T

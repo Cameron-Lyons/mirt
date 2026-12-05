@@ -320,4 +320,4 @@ def test_solver_options_must_be_mapping(theta, profiles) -> None:
     model = ProfileInformationModel(profiles)
 
     with pytest.raises(TypeError, match="mapping"):
-        assemble_form(model, 2, theta, solver_options=[])  # type: ignore[arg-type]
+        assemble_form(model, 2, theta, solver_options=[])

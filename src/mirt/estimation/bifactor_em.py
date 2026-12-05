@@ -30,8 +30,9 @@ Cai, L., Yang, J. S., & Hansen, M. (2011). Generalized full-information item
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
 
 import numpy as np
@@ -65,12 +66,9 @@ if TYPE_CHECKING:
     from mirt.models.testlet import TestletModel
     from mirt.results.fit_result import FitResult
 
-# Stored parameters of a bifactor item, in model and design-column order.
 _PARAMETERS = ("general_loadings", "specific_loadings", "intercepts")
-# Person-by-node scratch entries for one block of response rows.
 _MAX_BLOCK_ENTRIES = 1 << 22
 _DEFAULT_BIFACTOR_QUADPTS = 21
-# Bounded fallback M-step for items with fixed coordinates or Newton failures.
 _ITEM_MAXITER = 200
 _ITEM_FTOL = 1e-12
 
@@ -213,8 +211,6 @@ def _posterior_blocks(
     """Yield exact reduced posteriors for consecutive blocks of response rows."""
     n_points = grid.n_points
     n_rows = context.responses.shape[0]
-    # One product per specific factor gives log P(y_s | g, k) + log w_k from
-    # the stacked (correct, observed, 1) response columns.
     difference = curves.log_correct - curves.log_incorrect
     log_weights = np.tile(grid.log_weights, n_points)
     tables = [
@@ -527,15 +523,14 @@ default="auto"
         converged = False
         iteration = -1
         for iteration in range(self.max_iter):
-            current, statistics = problem.expected_counts(model, grid, context)
+            current, apply_m_step = problem.e_step(model, grid, context)
             self._convergence_history.append(current)
             self._log_iteration(iteration, current)
             if self._check_convergence(previous, current):
                 converged = True
                 break
             previous = current
-            # Each problem consumes the statistics tuple returned by its own E-step.
-            problem.m_step(model, grid, *statistics)  # ty: ignore[missing-argument, too-many-positional-arguments]
+            apply_m_step()
         else:
             current = _block_log_likelihood(
                 problem.posterior_blocks(model, grid, context), context
@@ -590,7 +585,6 @@ def _problem_for(model: object) -> _Problem:
     return _BifactorProblem()
 
 
-# Reduced-grid problem of each supported model family.
 _Problem: TypeAlias = "_BifactorProblem | _TestletProblem | _GradedBifactorProblem"
 
 
@@ -637,6 +631,12 @@ class _BifactorProblem(_DichotomousCounts):
 
     def coefficients(self, model: Any) -> NDArray[np.float64]:
         return _coefficients(model)
+
+    def e_step(
+        self, model: Any, grid: _Grid, context: EMFitContext
+    ) -> tuple[float, Callable[[], None]]:
+        current, (correct, observed) = self.expected_counts(model, grid, context)
+        return current, partial(self.m_step, model, grid, correct, observed)
 
     @staticmethod
     def m_step(
@@ -789,7 +789,6 @@ def _louis_terms(
     n_points = grid.n_points
     design = grid.design
     shape = (n_points, n_points)
-    # Derivatives of the clipped log-probabilities vanish where clipping binds.
     residual_correct = np.where(curves.active, 1.0 - curves.probability, 0.0)
     residual_incorrect = np.where(curves.active, -curves.probability, 0.0)
     specific = grid.nodes[None, None, :]
@@ -801,8 +800,6 @@ def _louis_terms(
     ]
     observed_counts = np.zeros((n_items, design.shape[0]))
     largest = max(items.size for items in grid.groups)
-    # Per row: the conditionals, two item residual arrays of one factor, and
-    # the conditional score means with their weighted copy (2 * Q * 3J).
     block_size = grid.block_size(
         len(grid.groups) + 2 * largest + -(-6 * n_items // n_points)
     )
@@ -814,7 +811,6 @@ def _louis_terms(
         for factor, items in enumerate(grid.groups):
             correct = block.correct[:, items]
             incorrect = block.observed[:, items] - correct
-            # residual[i, q, j]: score factor of item j at node q, (y - P).
             residual = correct[:, None, :] * residual_correct[None, :, items]
             residual += incorrect[:, None, :] * residual_incorrect[None, :, items]
             conditional = block.conditionals[factor]
@@ -931,15 +927,12 @@ def _errors_from_terms(
     return _se_from_covariance(covariance, layouts, model), covariance
 
 
-# Stored parameters of a built-in testlet model, in model order.
 _TESTLET_PARAMETERS = (
     "discrimination",
     "testlet_loadings",
     "difficulty",
     "testlet_variances",
 )
-# Testlet hooks whose replacement on an instance would change its curves or
-# free coordinates, which the reduced grids compute from the parameters.
 _TESTLET_HOOKS = (
     "probability",
     "_prepare_theta",
@@ -1014,7 +1007,6 @@ def _scale_newton(
             break
         trial = float(np.clip(current - gradient / curvature, low, high))
         trial_value, trial_gradient, trial_curvature = evaluate(trial)
-        # Halve steps that overshoot; the objective is concave.
         while trial_value < best and abs(trial - current) > 1e-12:
             trial = 0.5 * (trial + current)
             trial_value, trial_gradient, trial_curvature = evaluate(trial)
@@ -1073,6 +1065,12 @@ class _TestletProblem(_DichotomousCounts):
         deviations[in_testlet] = sigma[self.positions[in_testlet]]
         return deviations
 
+    def e_step(
+        self, model: TestletModel, grid: _Grid, context: EMFitContext
+    ) -> tuple[float, Callable[[], None]]:
+        current, (correct, observed) = self.expected_counts(model, grid, context)
+        return current, partial(self.m_step, model, grid, correct, observed)
+
     def m_step(
         self,
         model: TestletModel,
@@ -1120,8 +1118,6 @@ class _TestletProblem(_DichotomousCounts):
         loadings[loading_free] = updated[loading_free, 1] / deviations[loading_free]
         variance_bounds = np.sqrt(_parameter_bounds(model, "testlet_variances"))
         for position, items in enumerate(self.members):
-            # A testlet's variance is free only with its loadings fixed, and
-            # constrained loadings are shared only with its variance fixed.
             if masks["testlet_variances"][position]:
                 multipliers = loadings[items]
                 start = float(np.sqrt(variances[position]))
@@ -1182,7 +1178,6 @@ class _TestletProblem(_DichotomousCounts):
                     items = self.members[position] if shared_loadings else flat
                     column[3 * np.atleast_1d(items) + 1] = sigma[position]
                 elif sigma[flat] > 0.0:
-                    # a_s = d * sqrt(v), so d a_s / d v = d / (2 sigma).
                     items = self.members[flat]
                     column[3 * items + 1] = loadings[items] / (2.0 * sigma[flat])
                 columns.append(column)
@@ -1222,8 +1217,6 @@ class _TestletProblem(_DichotomousCounts):
             observed=method in ("oakes", "sandwich"),
         )
         if method == "complete_data":
-            # Each coordinate moves at most one coefficient of an item, and
-            # the complete-data information is block-diagonal in the items.
             curvature = (jacobian**2).T @ terms.complete
             errors = np.full(curvature.size, np.nan)
             positive = curvature > 0.0
@@ -1247,8 +1240,6 @@ class _TestletProblem(_DichotomousCounts):
         return _se_from_covariance(covariance, layouts, model), covariance
 
 
-# Newton settings of the graded M-step and its smallest intercept gap,
-# with slack for the roundoff of projected and SLSQP solutions.
 _GRADED_MAXITER = 50
 _GRADED_TOL = 1e-10
 _GRADED_HALVINGS = 30
@@ -1341,8 +1332,6 @@ class _GradedCurves:
     def evaluate(
         cls, grid: _Grid, model: GradedBifactorModel, layout: _CategoryLayout
     ) -> _GradedCurves:
-        # Every specific column holds the specific nodes, so each item is
-        # evaluated on its own factor's (general, specific) grid.
         theta = np.empty((grid.design.shape[0], model.n_factors))
         theta[:, 0] = grid.design[:, 0]
         theta[:, 1:] = grid.design[:, 1:2]
@@ -1379,7 +1368,6 @@ def _graded_posterior_blocks(
     """Yield exact reduced posteriors of graded responses by blocks of rows."""
     n_points = grid.n_points
     log_weights = np.tile(grid.log_weights, n_points)
-    # One product per specific factor gives log P(y_s | g, k) + log w_k.
     tables = [
         np.vstack((curves.log_probability[columns], log_weights))
         for columns in layout.columns
@@ -1683,8 +1671,6 @@ def _newton_graded_items(
             pending[rows[accept]] = False
             scale[rows[~accept]] *= 0.5
 
-        # A tiny full step marks a stationary point even when roundoff
-        # prevents any further decrease in the objective.
         converged[items[small]] = True
         active[items[small | pending]] = False
     return coefficients, converged
@@ -1836,6 +1822,12 @@ class _GradedBifactorProblem:
                 ).T @ block.joint(factor)
         return log_likelihood, (counts,)
 
+    def e_step(
+        self, model: GradedBifactorModel, grid: _Grid, context: EMFitContext
+    ) -> tuple[float, Callable[[], None]]:
+        current, (counts,) = self.expected_counts(model, grid, context)
+        return current, partial(self.m_step, model, grid, counts)
+
     def _item_problems(
         self, model: GradedBifactorModel
     ) -> Iterator[
@@ -1961,7 +1953,6 @@ class _GradedBifactorProblem:
         size = layout.n_coordinates
         curves = _GradedCurves.evaluate(grid, model, layout)
         params = model._parameters
-        # Category score tables with a zero row for a missing response.
         tables: list[NDArray[np.float64]] = [np.empty(0)] * model.n_items
         coefficients: dict[int, NDArray[np.float64]] = {}
         for n_thresholds, items in layout.thresholds:
@@ -1980,7 +1971,6 @@ class _GradedBifactorProblem:
                 tables[item] = np.concatenate(
                     (scores[position], np.zeros((1, n_nodes, n_thresholds + 2)))
                 )
-        # Positions of each item's coordinates within its factor's block.
         local = [
             [
                 (int(item), slice(start, start + int(layout.sizes[item]) + 1))
@@ -1998,8 +1988,6 @@ class _GradedBifactorProblem:
         within = [np.zeros((coords.size, coords.size)) for coords in layout.coordinates]
         counts = np.zeros((layout.n_columns, n_nodes))
         largest = max(coords.size for coords in layout.coordinates)
-        # Per row: the conditionals, a factor's scores and their weighted
-        # copy, and the conditional score means with their weighted copy.
         block_size = grid.block_size(
             len(layout.groups) + 2 * largest + 1 + -(-2 * size // n_points)
         )
@@ -2174,7 +2162,6 @@ def reduced_testlet_estimator(
     )
 
 
-# R mirt's itemtype names and this package's family names of bfactor items.
 _BFACTOR_MODELS = {"2PL": "2PL", "graded": "graded", "GRM": "graded"}
 
 

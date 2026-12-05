@@ -280,7 +280,6 @@ class MCATEngine:
             base_rule = stopping_rule
 
         rules: list[MCATStoppingRule] = [base_rule]
-        # A rule named "max_items" already enforces max_items.
         if max_items is not None and rule_name != "max_items":
             rules.append(MaxItemsMCATStop(max_items))
         min_items = validate_test_length(

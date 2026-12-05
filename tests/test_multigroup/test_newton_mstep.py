@@ -26,11 +26,9 @@ SPECS = {
     "configural": InvarianceSpec("configural"),
     "metric": InvarianceSpec("metric"),
     "strict": InvarianceSpec("strict"),
-    # Items 1 and 3 are group-specific, the others shared.
     "partial": InvarianceSpec(
         "strict", free_discrimination=[1, 3], free_intercepts=[1, 3]
     ),
-    # Items 1 and 3 share slopes only, the others every parameter.
     "partial-metric": InvarianceSpec("strict", free_intercepts=[1, 3]),
 }
 MODELS = {
@@ -108,7 +106,6 @@ def test_newton_m_step_matches_the_itemwise_optimizer(kind, invariance, n_groups
 
 
 def test_partly_shared_and_fixed_items_take_the_itemwise_path():
-    # Shared difficulties with group-specific slopes are not a Newton class.
     spec = InvarianceSpec("scalar", free_discrimination=[1, 3])
     model, responses, posterior, quadrature = _m_step_inputs(
         MODELS["2PL"], spec, seed=2
@@ -124,8 +121,6 @@ def test_partly_shared_and_fixed_items_take_the_itemwise_path():
     masks = [model.effective_free_parameter_masks(g) for g in range(2)]
     assert estimator._newton_m_step(model, counts, masks, quadrature.nodes) == [1, 3]
 
-    # Metric invariance shares slopes but not difficulties: one Newton
-    # problem per item with a shared slope and one intercept per group.
     metric = MultigroupModel(TwoParameterLogistic(5), 2)
     InvarianceSpec("metric").apply_to_model(metric)
     masks = [metric.effective_free_parameter_masks(g) for g in range(2)]

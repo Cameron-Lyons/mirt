@@ -28,7 +28,6 @@ if TYPE_CHECKING:
 
 ModelType = Literal["1PL", "Rasch", "2PL", "3PL", "4PL", "GRM", "GPCM", "PCM", "NRM"]
 AbilityMethod = Literal["EAP", "MAP", "ML", "WLE", "EAPsum"]
-# Largest person-by-node likelihood matrix held while scoring a test fold.
 _MAX_SCORE_ELEMENTS = 4_000_000
 
 
@@ -73,9 +72,6 @@ def _score_strata(
     cutoffs = np.linspace(0, 100, n_bins + 1)[1:-1]
     edges = np.unique(np.percentile(sum_scores, cutoffs))
     strata = np.searchsorted(edges, sum_scores, side="right")
-    # Ties can put interior quantiles at either extreme. Keep the minimum
-    # below a coincident cutoff and the maximum above one so that two common
-    # scores still form two strata.
     if edges.size and edges[0] == sum_scores.min():
         strata[sum_scores == edges[0]] = 0
     _, compact_strata = np.unique(strata, return_inverse=True)
@@ -681,8 +677,6 @@ def _held_out_grid(
     if recipe is None:
         from mirt.estimation._mc_likelihood import prior_grid
 
-        # FitResult has already validated these moments, including the
-        # tolerance for symmetry of an estimated covariance.
         center = np.zeros(n_factors) if mean is None else mean
         factor = np.eye(n_factors) if cov is None else np.linalg.cholesky(cov)
         grid = prior_grid(
@@ -758,7 +752,6 @@ def _held_out_log_likelihood(
     if responses.dtype.kind in "biuf" and supports_pattern_compression(model):
         scoring_responses, frequencies = compress_responses(responses)
 
-    # Persons are scored in blocks that bound the likelihood matrix.
     block_size = max(1, _MAX_SCORE_ELEMENTS // nodes.shape[0])
     total = 0.0
     for start in range(0, scoring_responses.shape[0], block_size):
@@ -1145,7 +1138,6 @@ def _validated_splits(
             test_values.dtype, np.integer
         ):
             raise ValueError(f"fold {fold_idx} indices must be integers")
-        # A custom splitter may refill the same index buffers for its next fold.
         train_idx = train_values.astype(np.intp, copy=True)
         test_idx = test_values.astype(np.intp, copy=True)
         if (
@@ -1339,8 +1331,6 @@ def cross_validate(
     scores: dict[str, list[float]] = {name: [] for name in scorer_names}
     fold_results: list[FitResult] = []
 
-    # Built-in splits are complementary by construction. Consume them on demand,
-    # especially leave-one-out, where storing every training index is quadratic.
     builtin_split = _BUILTIN_SPLITS.get(type(splitter))
     if (
         builtin_split is not None

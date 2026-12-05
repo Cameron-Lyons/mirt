@@ -76,9 +76,6 @@ def test_native_estimation_kernels_release_the_gil(kernel: str) -> None:
         ),
     }
 
-    # Each call runs for hundreds of milliseconds. With the GIL released the
-    # spinner keeps a large share of its idle rate even while sharing cores with
-    # the native workers; holding it leaves about 1% of that rate.
     assert _spinner_rate_ratio(calls[kernel]) > 0.1
 
 

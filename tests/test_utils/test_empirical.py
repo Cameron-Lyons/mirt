@@ -345,7 +345,6 @@ def test_polytomous_dif_metrics_use_expected_category_scores() -> None:
     weights = stats.norm.pdf(theta[:, 0])
     weights /= weights.sum()
 
-    # Without focal abilities only the standard-normal statistics exist.
     assert_allclose(effect.sidn, np.sum(weights * difference))
     assert_allclose(effect.uidn, np.sum(weights * np.abs(difference)))
     assert effect.signed_es == effect.sidn
@@ -382,10 +381,6 @@ def _r_effect_size_models(polytomous: bool):
     return reference, focal
 
 
-# R mirt 1.48: empirical_ES(multipleGroup(...), Theta.focal = R_THETA_FOCAL)
-# for two-group models with these fixed parameters (d = -a * b). Columns are
-# SIDS, UIDS, SIDN, UIDN, ESSD, theta of max D, max D, mean.ES.foc and
-# mean.ES.ref.
 R_EMPIRICAL_ES = {
     False: [
         [-0.03362759646, 0.03362759646, -0.03318497139, 0.03318497139,
@@ -443,8 +438,6 @@ def test_empirical_es_integrates_over_the_focal_abilities() -> None:
         - reference.probability(theta_focal[:, None], 0)
     ).ravel()
     assert effect.sids == pytest.approx(np.mean(difference))
-    # A low-ability focal group meets little of this hard item's DIF; a
-    # standard-normal focal density reports about 3.6 times as much.
     assert effect.sids == pytest.approx(-0.0254, abs=1e-3)
     assert effect.sidn == pytest.approx(-0.0254, abs=1e-3)
     assert empirical_ES(reference, focal, 0).sidn == pytest.approx(-0.0920, abs=1e-3)
@@ -575,8 +568,6 @@ def test_item_gam_missing_neighbors_preserve_tail_uncertainty(
 ) -> None:
     monkeypatch.setattr(empirical_module, "KERNEL_BLOCK_ELEMENTS", budget)
     responses = np.array([[1.0, np.nan], [np.nan, 0.0], [np.nan, 1.0]])
-    # At zero, the observed responses for the second item have kernel weights
-    # near exp(-400): their means are representable, but squared weights vanish.
     with np.errstate(over="raise", divide="raise", invalid="raise"):
         results = itemGAM(
             _binary_model(2),

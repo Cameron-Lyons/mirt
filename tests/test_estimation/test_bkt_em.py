@@ -257,8 +257,6 @@ def test_em_solution_is_a_stationary_point_of_the_log_likelihood(
         responses, layouts, allow_forgetting=forgetting, tol=1e-10, max_iter=5000
     )
 
-    # Independently of the Baum-Welch algebra, an interior maximum of the
-    # observed-data log-likelihood has a zero gradient in every parameter.
     names = _PARAMETERS if forgetting else tuple(_PARAMETERS[i] for i in (0, 1, 3, 4))
     start = BKTModel(n_skills=2, allow_forgetting=forgetting, use_rust=False)
     fitted = result.model
@@ -325,8 +323,6 @@ def test_person_specific_interleavings_match_shared_layout(forgetting: bool) -> 
     shared = fit_bkt_em(responses, skills, allow_forgetting=forgetting)
     person = fit_bkt_em(interleaved, layouts, allow_forgetting=forgetting)
 
-    # Each learner's per-skill chains are unchanged, so EM follows the same
-    # path whichever kernel smooths each layout.
     assert person.n_iterations == shared.n_iterations
     assert_allclose(
         person.log_likelihood_history, shared.log_likelihood_history, rtol=1e-12
@@ -348,7 +344,6 @@ def test_identical_person_rows_use_the_shared_layout() -> None:
     assert repeated.n_iterations == shared.n_iterations
     assert repeated.converged == shared.converged
     assert repeated.log_likelihood_history.shape == shared.log_likelihood_history.shape
-    # Independent EM reductions can round differently even with the same layout.
     roundoff = 32 * np.finfo(np.float64).eps
     assert_allclose(
         repeated.log_likelihood_history,
@@ -448,8 +443,6 @@ def test_agrees_with_gibbs_posterior_means() -> None:
     maximum_likelihood = fit_bkt_em(responses, skills)
     posterior = BKTGibbsSampler(n_iter=600, burnin=150, seed=3).fit(responses, skills)
 
-    # With flat priors and 600 learners the posterior means sit within
-    # Monte Carlo error (well under 0.005 here) of the maximum.
     for name in truth:
         assert_allclose(
             getattr(maximum_likelihood.model, name),
@@ -476,7 +469,6 @@ def test_bounds_clip_and_fix_slip_and_guess() -> None:
     assert_allclose(result.model.p_guess, 0.2)
     assert result.converged
     assert np.all(np.diff(result.log_likelihood_history) > -1e-9)
-    # The fixed guess probabilities are not estimated; the clipped slips are.
     assert result.n_parameters == 9
     assert result.aic == pytest.approx(-2.0 * result.log_likelihood + 18.0)
     assert result.bic == pytest.approx(
@@ -622,7 +614,6 @@ def test_random_starts_are_seeded_and_respect_bounds(
     assert np.argmax(first.start_log_likelihoods) == np.argmax(
         second.start_log_likelihoods
     )
-    # Seeded inputs stay exact; only independent EM reductions allow roundoff.
     roundoff = 32 * np.finfo(np.float64).eps
     assert_allclose(
         first.start_log_likelihoods,
@@ -649,7 +640,6 @@ def test_missing_responses_and_unpracticed_skills() -> None:
     assert result.model.skill_names == ["a", "b", "c"]
     assert result.n_observations == int(np.count_nonzero(responses >= 0))
     assert result.n_parameters == 12
-    # The unpracticed skill receives no expected data and keeps its start.
     assert result.model.p_init[2] == pytest.approx(0.3)
     assert result.model.p_learn[2] == pytest.approx(0.1)
     assert_array_equal(result.learning_curves[:, 2], 0.0)

@@ -125,8 +125,6 @@ class GVEMEstimator(BaseEstimator):
         Psychometrika, 89, 172-204.
     """
 
-    # The closed-form M-step moves every coordinate and gives every item its
-    # own slope, so it neither holds fixed values nor ties a common slope.
     _holds_fixed_parameters = False
 
     def __init__(

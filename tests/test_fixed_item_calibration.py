@@ -72,7 +72,6 @@ def test_estimated_population_beats_the_standard_normal_wrapper(shifted_2pl):
         anchors,
         compute_standard_errors=False,
     )
-    # fixed_calib holds the population at N(0, 1), not this sample's N(0.5, 1.44).
     standard_normal = fixed_calib(responses, anchors, ANCHORS)
 
     mml_error = np.abs(
@@ -127,7 +126,6 @@ def test_anchor_values_may_be_given_by_mapping_or_stored_in_the_template(shifted
         for name, values in from_model.model.parameters.items():
             actual = result.model.parameters[name]
             np.testing.assert_array_equal(actual[ANCHORS], values[ANCHORS])
-            # Equivalent inputs can accumulate rounding across optimizer updates.
             np.testing.assert_allclose(
                 actual[NEW_ITEMS],
                 values[NEW_ITEMS],
@@ -135,7 +133,6 @@ def test_anchor_values_may_be_given_by_mapping_or_stored_in_the_template(shifted
                 atol=optimizer_roundoff,
             )
     assert template.parameters["difficulty"][25] == 0.0
-    # The template itself is copied, not restricted in place.
     assert template.free_parameter_masks["difficulty"].all()
 
 
@@ -210,8 +207,6 @@ def test_shared_parameters_belong_to_the_anchors():
 
 
 def test_shared_parameters_stay_whole_when_as_many_as_the_items():
-    # Three shared thresholds for three items used to be read as one per item,
-    # so the anchors' thresholds were rejected or left free.
     responses = simdata("GRM", n_persons=300, n_items=3, n_categories=4, seed=7)
     anchors = {"difficulty": np.array([-0.5]), "thresholds": np.array([0, 0.8, 1.9])}
 

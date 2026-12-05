@@ -46,9 +46,6 @@ def small_data():
     return _simulate_cfa(seed=1, n_persons=500)[0]
 
 
-# Parsing
-
-
 def test_parses_factor_lines_with_ranges_and_lists() -> None:
     spec = mirt_model("F1 = 1-3, 5\nF2 = 4, 6:8")
 
@@ -93,8 +90,6 @@ def test_resolves_item_names_and_name_ranges() -> None:
 
 
 def test_numbers_are_item_positions_even_for_numeric_item_names() -> None:
-    # Regression: a single number matched an item name before its position,
-    # so "1, 3" and "1-3" picked different items for names such as "3", "1".
     names = ["3", "1", "2"]
 
     assert mirt_model("F = 1, 3", names).loadings == ((0, 2),)
@@ -154,7 +149,7 @@ def test_syntax_round_trips_and_repr_is_readable() -> None:
     assert "START = (1, 7, a1, a2, 1.25)" in spec.to_syntax()
     assert len({spec, mirt_model(spec.to_syntax(), item_names=names)}) == 1
     with pytest.raises(AttributeError):
-        spec.factors = ("G",)  # type: ignore[misc]
+        spec.factors = ("G",)
 
 
 @pytest.mark.parametrize(
@@ -205,7 +200,7 @@ def test_rejects_unsupported_keywords_and_empty_models() -> None:
     with pytest.raises(MirtValidationError, match="defines no factors"):
         mirt_model("# nothing here\n")
     with pytest.raises(MirtValidationError, match="syntax must be a string"):
-        mirt_model(["F1 = 1-5"])  # type: ignore[arg-type]
+        mirt_model(["F1 = 1-5"])
 
 
 def test_model_spec_validates_direct_construction() -> None:
@@ -229,9 +224,6 @@ def test_model_spec_validates_direct_construction() -> None:
         ModelSpec(factors=("F",), loadings=((0, 1),), item_names=("Q1",))
 
 
-# Fitting
-
-
 def test_confirmatory_fit_recovers_factor_correlation(cfa_data, cfa_fit) -> None:
     _, loadings, intercepts = cfa_data
     result = cfa_fit
@@ -245,7 +237,6 @@ def test_confirmatory_fit_recovers_factor_correlation(cfa_data, cfa_fit) -> None
     assert np.all(slopes[loadings == 0] == 0.0)
     assert_allclose(slopes, loadings, atol=0.3)
     assert_allclose(result.model.parameters["intercepts"], intercepts, atol=0.3)
-    # Ten slopes, ten intercepts and one correlation.
     assert result.n_parameters == 21
     assert "Latent covariance" in result.summary()
 
@@ -332,7 +323,6 @@ def test_spec_combines_with_fit_keywords(small_data) -> None:
     assert parameters["intercepts"][9] == -0.5
     masks = result.model.free_parameter_masks
     assert not masks["slopes"][0, 0] and not masks["intercepts"][9]
-    # Variance of F1 stays one: its scale is pinned by the fixed slope.
     assert_allclose(np.diag(result.latent_covariance), 1.0)
     assert result.n_parameters == 18 + 1
 
@@ -436,7 +426,6 @@ def test_syntax_string_uses_item_names(small_data) -> None:
 
 
 def test_item_names_must_match_the_data(small_data) -> None:
-    # Regression: names shorter than the data raised IndexError.
     short = mirt_model("F1 = 1-5\nF2 = 6-9", item_names=[f"Q{i}" for i in range(9)])
 
     with pytest.raises(MirtValidationError, match="9 item names, but the data"):
@@ -446,8 +435,6 @@ def test_item_names_must_match_the_data(small_data) -> None:
 
 
 def test_prior_specification_must_apply_to_the_fitted_model(small_data) -> None:
-    # Regression: the slope-intercept model fitted for a multidimensional 2PL
-    # has no discrimination or difficulty, so these priors were ignored.
     priors = PriorSpecification(discrimination=LogNormalPrior(0.0, 0.5))
 
     with pytest.raises(MirtValidationError, match="sets no prior on the param"):
@@ -578,7 +565,7 @@ def test_fit_rejects_unsupported_settings(small_data) -> None:
     with pytest.raises(MirtModelError, match="supports 2PL, GRM, GPCM"):
         fit_mirt(small_data, "3PL", spec=TWO_FACTORS)
     with pytest.raises(MirtValidationError, match="ModelSpec"):
-        fit_mirt(small_data, "2PL", spec=3)  # type: ignore[arg-type]
+        fit_mirt(small_data, "2PL", spec=3)
     with pytest.raises(MirtValidationError, match="must be zero"):
         fit_mirt(
             small_data,
@@ -589,7 +576,6 @@ def test_fit_rejects_unsupported_settings(small_data) -> None:
 
 
 def test_per_item_family_sequences_follow_fit_mirt(small_data) -> None:
-    # Regression: the raw sequence reached the model factory as "Unknown model".
     options = {"spec": TWO_FACTORS, "n_quadpts": 7, "max_iter": 5}
     named = fit_mirt(small_data, "2PL", **options)
     listed = fit_mirt(small_data, ["2PL"] * 10, **options)
@@ -642,9 +628,6 @@ def _one_factor_data() -> np.ndarray:
 def test_one_factor_intercepts_keep_their_r_meaning(
     syntax, r_slopes, r_intercepts, r_log_likelihood, n_parameters
 ) -> None:
-    # Regression: a one-factor "2PL" spec was a difficulty-form 2PL, so the
-    # guide's own d examples raised "unknown parameter 'd' for the 2PL model".
-    # References: R mirt 1.48, mirt(data, mirt.model(syntax), "2PL").
     result = fit_mirt(_one_factor_data(), "2PL", spec=syntax)
 
     assert isinstance(result.model, mirt.MultidimensionalModel)
@@ -658,7 +641,6 @@ def test_one_factor_intercepts_keep_their_r_meaning(
     assert_allclose(
         restored.model.parameters["intercepts"], result.model.parameters["intercepts"]
     )
-    # Without d the one-factor spec keeps the difficulty-form 2PL.
     plain = fit_mirt(
         _one_factor_data(), "2PL", spec="F1 = 1-6\nFIXED = (1, a1)", max_iter=5
     )
@@ -697,9 +679,6 @@ def test_one_factor_intercepts_keep_their_r_meaning(
 def test_names_the_family_fixes_or_lacks_raise_labelled_errors(
     family, syntax, message
 ) -> None:
-    # Regression: "START = (1, a1, 1.5)" raised a raw ValueError without the
-    # line, a slope PRIOR on the 1PL was silently ignored, and d1 for the GRM
-    # was an unexplained "unknown parameter".
     rng = np.random.default_rng(4)
     data = rng.integers(0, 2 if family in ("1PL", "3PL") else 3, size=(200, 6))
 
@@ -734,7 +713,6 @@ def _guide_code_blocks() -> list[str]:
 
 
 def test_guide_examples_run(capsys) -> None:
-    # The guide's code blocks build on each other, as in a doctest session.
     import warnings
 
     blocks = _guide_code_blocks()
@@ -746,13 +724,11 @@ def test_guide_examples_run(capsys) -> None:
 
     assert len(blocks) >= 5
     one_factor = namespace["one_factor"]
-    assert_allclose(one_factor.model.parameters["intercepts"][1:3], 0.0)  # type: ignore[attr-defined]
+    assert_allclose(one_factor.model.parameters["intercepts"][1:3], 0.0)
     capsys.readouterr()
 
 
 def test_guide_table_statements_parse_and_fit(small_data) -> None:
-    # Every statement in the guide's syntax table is valid for a "2PL" model,
-    # with one factor and with two.
     import re
     from pathlib import Path
 
@@ -785,9 +761,6 @@ def test_guide_table_statements_parse_and_fit(small_data) -> None:
             )
             for values in result.model.parameters.values():
                 assert np.all(np.isfinite(values))
-
-
-# Results
 
 
 def test_fit_result_validates_and_serializes_latent_covariance() -> None:

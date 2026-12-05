@@ -610,7 +610,6 @@ class TestStandardizedPersonFit:
             result["z_outfit"][0], _wilson_hilferty(outfit, outfit_variance)
         )
         assert_allclose(result["z_infit"][0], _wilson_hilferty(infit, infit_variance))
-        # A single observed response: q_out^2 = C / W^2 - 1.
         single = fourth[0] / variances[0] ** 2 - 1
         assert_allclose(
             result["z_outfit"][1],

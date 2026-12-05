@@ -23,22 +23,11 @@ if TYPE_CHECKING:
 
 _TARGET_WORKING_BYTES = 32 * 1024 * 1024
 _PATTERN_SAMPLE_SIZE = 1_024
-# Require a projected fourfold reduction so sorting also pays off for the
-# fastest native likelihood implementations.
 _MAX_SAMPLE_UNIQUE_FRACTION = 0.25
-# EAP integrates over a full tensor-product grid, so its size grows as
-# n_quadpts ** n_factors. These per-dimension defaults keep three or more
-# factors tractable; one and two factors keep the historical 49 points.
 _DEFAULT_QUADPTS_BY_FACTORS = {1: 49, 2: 49, 3: 21, 4: 9, 5: 7}
 _DEFAULT_QUADPTS_HIGH_DIMENSIONAL = 5
-# Larger grids still run, with a warning; 21 points in five dimensions is the
-# largest grid the package requests internally.
 _LARGE_GRID_NODES = 21**5
-# Bifactor EAP integrates two-dimensional (general by specific) grids, so it
-# keeps the two-factor default whatever the number of specific factors.
 _DEFAULT_BIFACTOR_QUADPTS = _DEFAULT_QUADPTS_BY_FACTORS[2]
-# Automatic product grids coarser than this per dimension visibly bias the
-# posterior summaries of bifactor models (by up to 0.4 at five points).
 _MIN_ACCURATE_BIFACTOR_QUADPTS = 11
 
 
@@ -217,9 +206,6 @@ class EAPScorer:
         if self.batch_size is not None:
             return min(self.batch_size, n_patterns)
 
-        # Generic likelihood evaluation uses boolean and float response matrices,
-        # while posterior normalization holds several theta-grid matrices. This
-        # conservative estimate keeps their combined working set near 32 MiB.
         bytes_per_pattern = 17 * n_items + 32 * n_quad
         automatic_size = max(1, _TARGET_WORKING_BYTES // bytes_per_pattern)
         return min(automatic_size, n_patterns)
@@ -387,8 +373,6 @@ class EAPScorer:
             )
             grouping = None
             if n_patterns < n_persons:
-                # Group respondent indices once. Expansion is also batched so a
-                # common pattern cannot allocate another full posterior matrix.
                 grouped_rows = np.argsort(inverse, kind="stable")
                 offsets = np.concatenate(
                     ([0], np.cumsum(np.bincount(inverse, minlength=n_patterns)))

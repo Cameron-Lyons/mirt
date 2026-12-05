@@ -50,7 +50,6 @@ def try_polytomous_m_step(
         not in (GradedResponseModel, GeneralizedPartialCredit, PartialCreditModel)
     ):
         return False
-    # Nonstandard controls retain the generic optimizer's behavior.
     if (
         isinstance(max_iter, (bool, np.bool_))
         or not isinstance(max_iter, (int, np.integer))
@@ -66,8 +65,6 @@ def try_polytomous_m_step(
     params, masks = model.parameters, model.free_parameter_masks
     packed = np.column_stack((params["discrimination"], params[name]))
     free = np.column_stack((masks["discrimination"], masks[name]))
-    # The native optimizer keeps the generic optimizer's boxes, and free
-    # starting values must lie inside them.
     location_box = _parameter_bounds(model, name)
     slope_box = _parameter_bounds(model, "discrimination")
     lower = np.full(packed.shape[1], location_box[0])

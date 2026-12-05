@@ -394,7 +394,6 @@ class TestProgressiveRestrictedMethod:
 
         rates = control.get_exposure_rates()
         assert control.n_examinees == 150
-        # The old 0.5-information window let the best items reach 1.0.
         assert max(rates.values()) < 0.3 + 1.0 / 150 + 1e-12
         assert sum(rates.values()) == pytest.approx(10.0)
 
@@ -464,10 +463,8 @@ class TestSympsonHetterCalibration:
         assert control.exposure_parameters[0] == pytest.approx(0.25)
         assert control.n_examinees == 0
 
-        # Two of ten sessions under the new parameters: below the target.
         control.record_sessions(np.array([[0, 1]] * 2 + [[2, 3]] * 8))
         control.calibrate(4)
-        # Cumulative counts (12 of 20) used to shrink it to 0.104 instead.
         assert control.exposure_parameters[0] == pytest.approx(0.275)
 
     def test_cumulative_calibration_remains_available(self):
@@ -495,7 +492,6 @@ class TestSympsonHetterCalibration:
         engine = CATEngine(model, exposure_control=control, max_items=4, seed=2)
         engine.run_batch_simulation([0.0, 0.5, 1.0])
         if open_new_engine:
-            # The new engine's open session predates the reset.
             engine = CATEngine(model, exposure_control=control, max_items=4, seed=3)
         control.calibrate(model.n_items)
         engine.run_batch_simulation([-0.5, 0.5])

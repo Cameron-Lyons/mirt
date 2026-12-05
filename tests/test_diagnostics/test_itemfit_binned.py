@@ -70,8 +70,6 @@ class TestGroupedStatistics:
 
         low = 1.0 / (1.0 + np.e)
         high = 1.0 - low
-        # Item 0: 1 of 4 positive at theta=-1 and 3 of 4 at theta=1.
-        # Item 1: 1 of 4 positive at theta=-1 and 3 of 4 at theta=1.
         expected_x2 = 2 * (4 * (0.25 - low) ** 2 / (low * high))
         expected_g2 = 2 * (
             2.0 * (1 * np.log(1 / (4 * low)) + 3 * np.log(3 / (4 * high)))
@@ -195,7 +193,6 @@ class TestPlausibleValueQ1:
         assert_allclose(first["PV_Q1"], second["PV_Q1"])
         assert np.all(first["PV_Q1_df"] == 10 - 2)
 
-        # Plausible values come from the EAP posterior, not supplied abilities.
         supplied = compute_itemfit(
             model,
             responses,
@@ -205,7 +202,6 @@ class TestPlausibleValueQ1:
             seed=11,
         )
         assert_allclose(supplied["PV_Q1"], first["PV_Q1"])
-        # Identical supplied abilities form one group: 1 contrast - 2 < 0.
         assert np.all(supplied["X2_df"] == 0)
 
     def test_true_model_rejects_less_often_than_naive_x2(self) -> None:
@@ -230,7 +226,6 @@ class TestPlausibleValueQ1:
             seed=0,
         )
 
-        # X2 groups on shrunken EAP scores and is liberal for short tests.
         assert np.mean(result["PV_Q1_p"] < 0.05) <= 0.1
         assert np.mean(result["X2_p"] < 0.05) > np.mean(result["PV_Q1_p"] < 0.05)
 

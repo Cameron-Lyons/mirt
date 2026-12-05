@@ -164,7 +164,7 @@ def _prepare_bkt_fit(
 ) -> tuple[NDArray[np.int_], NDArray[np.int_], BKTModel]:
     """Validate BKT fitting data and construct the matching model.
 
-    ``person_layouts`` additionally accepts a skill matrix matching
+    ``person_layouts`` also accepts a skill matrix matching
     ``responses``; otherwise the layout must be shared by every learner.
     """
     responses = np.asarray(responses)
@@ -315,9 +315,6 @@ def _em_update(
     }
 
     if transitions is None:
-        # Learning is the only way into the absorbing learned state, so a
-        # chain's expected learning transitions telescope to its final minus
-        # its initial mastery.
         learned_transitions = per_skill(learned * layout.last) - initial
     else:
         later = ~layout.first

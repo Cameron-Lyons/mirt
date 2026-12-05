@@ -18,8 +18,6 @@ if TYPE_CHECKING:
     from mirt.estimation.quadrature import QuadratureRule
 
 _MAX_MC_LIKELIHOOD_ELEMENTS = 131_072
-# Scrambled Sobol points (2**12) integrating the prior where EM has no
-# default grid, beyond six factors.
 _PRIOR_QMC_EXPONENT = 12
 
 
@@ -175,8 +173,6 @@ def sampled_log_likelihoods(
                 yield rows, columns, points
                 del points
 
-    # Validate every draw before invoking probability callbacks, as the model
-    # path does, without allocating a full converted sample tensor or mask.
     for _, _, points in blocks():
         if not np.all(np.isfinite(points)):
             raise ValueError("theta_samples must contain only finite values")
@@ -213,14 +209,11 @@ def _binary_log_likelihoods(
     if probabilities.dtype == np.float64 and not np.any(
         observed & (responses != 0) & (responses != 1)
     ):
-        # Ordinary binary responses need only their selected outcome. The
-        # owned curve buffer becomes the item log likelihood before reduction.
         selected = probabilities.reshape(*shape, model.n_items)
         np.subtract(1.0, selected, out=selected, where=(responses == 0)[:, None, :])
         np.log(selected, out=selected)
         np.copyto(selected, 0.0, where=~observed[:, None, :])
         return selected.sum(axis=2)
-    # Preserve the public curve's dtype and general response-value behavior.
     if responses.dtype.kind == "u":
         responses = responses.astype(
             np.result_type(responses.dtype, probabilities.dtype), copy=False

@@ -142,7 +142,6 @@ def test_consumers_default_to_the_latent_mean(calibration, monkeypatch):
         mirt.simdata(replace(fit, latent_mean=None), n_persons=2000, seed=3).mean()
         + 0.1
     )
-    # The same item model under a different population fits differently.
     comparison = vuong_test(fit, replace(fit, latent_mean=None), data)
     assert comparison["mean_log_likelihood_difference"] > 0.0
 

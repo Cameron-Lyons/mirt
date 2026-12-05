@@ -28,8 +28,6 @@ def test_ggum_standard_error_expansion_matches_full_linear_covariance():
     rng = np.random.default_rng(77791)
     factor = rng.normal(size=(15, 15))
     independent_covariance = factor @ factor.T
-    # Build the linear full-storage map independently: threshold mirrors have
-    # coefficient -1 on the reversed first half; center and padding are zero.
     expansion = np.zeros((sum(values.size for values in parameters.values()), 15))
     offset = 0
     for name, values in parameters.items():

@@ -84,7 +84,6 @@ def _dichotomous_case(guessing: bool) -> tuple[Callable[[], Any], list[np.ndarra
     rng = np.random.default_rng(11)
     binary = np.full(N_ITEMS, 2)
     responses = [_responses(40, binary, 1), _responses(25, binary, 2)]
-    # A steep item makes |z| exceed 23 on the outer nodes.
     disc = [np.r_[9.0, rng.uniform(0.6, 1.8, N_ITEMS - 1)] for _ in MEANS]
     diff = [np.r_[3.0, rng.normal(0.0, 1.0, N_ITEMS - 1)] for _ in MEANS]
     if not guessing:
@@ -207,8 +206,6 @@ def test_multigroup_e_step_matches_single_group_likelihoods(model: str) -> None:
 
 
 def test_steep_dichotomous_items_use_exact_log_probabilities() -> None:
-    # The former kernel clipped each probability at 1e-10 before the logarithm,
-    # so this pattern, unlikely at every node, scored at least 2 * log(1e-10).
     responses = np.array([[0, 1]], dtype=np.int32)
     disc, diff = np.array([9.0, 9.0]), np.array([-3.0, 3.0])
     result = multigroup.multigroup_e_step_2pl(

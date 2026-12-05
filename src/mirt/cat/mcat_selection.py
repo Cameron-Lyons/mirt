@@ -365,7 +365,6 @@ def _select_best_item_by_criterion(
     criteria = strategy.get_item_criteria(model, theta, covariance, available_items)
     if not all(np.isfinite(value) for value in criteria.values()):
         raise ValueError("Item selection criteria must be finite")
-    # Stable ties make item selection reproducible regardless of set ordering.
     return max(sorted(criteria), key=criteria.__getitem__)
 
 

@@ -45,7 +45,6 @@ def test_gdina_counts_declared_reduced_designs_not_metadata_or_padding():
         q_matrix,
         reduced_models=["saturated", "saturated", "DINA", "ACDM", "LLM", "RRUM"],
     )
-    # 2**1 + 2**2 + 2 + (3+1) + (3+1) + (3+1) independently from the design.
     assert model.n_parameters == 20
     masks = model.free_parameter_masks
     assert_array_equal(masks["delta"].sum(axis=1), [2, 4, 2, 4, 4, 4])
@@ -183,7 +182,6 @@ def test_custom_equal_bounds_are_fixed_coefficients():
 )
 def test_standalone_testlet_loading_is_fixed(family):
     model = family(3, [0, 0, -1])
-    # The testlet variance is fixed while its loadings are free.
     assert model.n_parameters == 3 + 2 + 3
     assert_array_equal(
         model.free_parameter_masks["testlet_loadings"], [True, True, False]
@@ -225,7 +223,6 @@ def test_rating_scale_canonical_origin_matches_raw_formula(family, extra):
     assert_array_equal(model.difficulty, difficulty + thresholds[0])
     assert model.n_parameters == 3 + (4 - 2) + extra
 
-    # A different raw origin represents exactly the same curves.
     model.set_parameters(difficulty=difficulty + 3, thresholds=thresholds - 3, **kwargs)
     assert_allclose(model.probability(theta), reference, atol=2e-15)
     mask = model.free_parameter_masks["thresholds"]
@@ -317,7 +314,6 @@ def test_nominal_public_setters_preserve_raw_probabilities_and_reference_zero(
     assert_allclose(model.probability(theta), reference, atol=2e-15)
     model.set_parameters(slopes=slopes + 1, intercepts=intercepts - 2)
     assert_allclose(model.probability(theta), reference, atol=2e-15)
-    # Exploratory factors leave n_factors * (n_factors - 1) / 2 slopes to rotation.
     assert model.n_parameters == ((2 - 1) + (4 - 1)) * (n_factors + 1) - (
         n_factors * (n_factors - 1) // 2
     )
@@ -333,8 +329,6 @@ def test_nominal_public_setters_preserve_raw_probabilities_and_reference_zero(
 
 
 def test_common_slope_and_global_feature_moment_derivatives_match_analytic_oracle():
-    # The global feature array length equals n_items, with a full-rank design
-    # whose columns each influence multiple items.
     features = np.array([[1.0, 2.0, 0.0], [0.0, 1.0, 1.0], [1.0, 0.0, 2.0]])
     effects = np.array([0.4, -0.3, 0.2])
     slope = 1.3
@@ -374,7 +368,6 @@ def test_common_slope_and_global_feature_moment_derivatives_match_analytic_oracl
 
 def test_declared_equal_testlet_loadings_count_one_coefficient_per_testlet():
     model = BifactorTestletModel(5, [3, 3, 8, 8, -1], constrain_testlet_loadings=True)
-    # One common loading per testlet; the variances it scales are fixed.
     assert model.n_parameters == 5 + 5 + 2
     assert_array_equal(
         model.free_parameter_masks["testlet_loadings"],
@@ -460,9 +453,6 @@ def test_common_discrimination_uncertainty_follows_linear_copy_map(
     errors = np.array([independent_error, 0.0, 0.0])
     original = errors.copy()
     actual = model._expand_parameter_standard_errors("discrimination", errors)
-    # The common coefficient map a -> (a,a,a) has Jacobian (1,1,1).
-    # Thus every copy has the independent coefficient's variance, including
-    # unknown, unbounded, and explicitly known coefficient uncertainty.
     assert_array_equal(actual, np.full(3, independent_error))
     assert_array_equal(errors, original)
     assert not np.shares_memory(actual, errors)
@@ -506,7 +496,6 @@ def _exploratory_counts(n_factors):
 
 @pytest.mark.parametrize("n_factors", [1, 2, 3])
 def test_exploratory_counts_leave_out_the_rotational_indeterminacy(n_factors):
-    # R mirt fixes the upper triangle of the first n_factors - 1 items' slopes.
     rotation = n_factors * (n_factors - 1) // 2
 
     assert _exploratory_counts(n_factors) == {
@@ -541,7 +530,6 @@ def test_loading_patterns_and_noncompensatory_slopes_keep_every_coordinate():
 
     assert confirmatory.n_parameters == 10 + 10
     assert graded.n_parameters == 10 + 30
-    # A rotation changes a product of per-factor curves.
     assert NoncompensatoryModel(10, n_factors=2).n_parameters == 40
 
 

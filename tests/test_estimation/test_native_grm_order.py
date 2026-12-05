@@ -99,7 +99,6 @@ def test_sparse_categories_keep_probabilities_positive():
 def test_native_fits_never_return_disordered_thresholds(seed):
     rng = np.random.default_rng(seed)
     n_persons, n_items, n_categories = 800, 10, 5
-    # Nearly coincident middle thresholds leave sparse or empty categories.
     gaps = rng.uniform(0.0, 0.12, (n_items, n_categories - 2))
     gaps[:, 0] = rng.uniform(0.4, 1.0, n_items)
     start = rng.uniform(-1.5, 0.0, n_items)
@@ -113,7 +112,6 @@ def test_native_fits_never_return_disordered_thresholds(seed):
     data = true.simulate(rng.standard_normal((n_persons, 1)), seed=seed)
     fit = mirt.fit_mirt(data, model="GRM", verbose=False)
     _assert_ordered(fit.model)
-    # The ordered maximum likelihood fit beats the generating parameters.
     assert _marginal_log_likelihood(fit.model, data) >= _marginal_log_likelihood(
         true, data
     )
@@ -142,8 +140,6 @@ def _empty_category_responses(seed):
 
 @pytest.mark.parametrize("seed", range(8))
 def test_generic_fit_ties_thresholds_of_empty_categories_like_the_native_fit(seed):
-    # The generic SLSQP M-step used to raise when its tied thresholds came
-    # out closer than the ordering gap; they are now projected, as natively.
     data = _empty_category_responses(seed)
     native, generic = (
         mirt.fit_mirt(
@@ -169,7 +165,6 @@ def test_m_step_projects_a_disordered_start_onto_ordered_thresholds():
     )
     theta = rng.standard_normal((600, 1))
     responses = true.simulate(theta, seed=5)
-    # Item 1 loses its third category, so its optimum ties two thresholds.
     responses[responses[:, 1] == 2, 1] = 3
     points = np.linspace(-4.0, 4.0, 21)[:, None]
     posterior = np.exp(-2.0 * (points[:, 0] - theta) ** 2)
@@ -195,7 +190,6 @@ def test_m_step_projects_a_disordered_start_onto_ordered_thresholds():
         _assert_ordered(model)
         assert np.min(np.diff(model.parameters["thresholds"][1])) < 1e-5
         fitted[label] = model
-    # The generic constrained optimizer agrees, including the tied item.
     reference = true.copy()
     reference.set_parameters(thresholds=np.array(starts["ordered"]))
     estimator = EMEstimator(item_optim_maxiter=200, item_optim_ftol=1e-12)
@@ -249,7 +243,6 @@ def test_kernel_orders_items_with_unequal_categories_and_missing_data():
     responses = np.column_stack(
         [np.digitize(theta, [-0.5, 0.5]), np.digitize(theta, [-1.0, -0.2, 0.3, 1.1])]
     ).astype(np.int32)
-    # Empty middle categories pull adjacent thresholds onto each other.
     responses[responses[:, 0] == 1, 0] = 2
     responses[responses[:, 1] == 2, 1] = 3
     responses[rng.random(responses.shape) < 0.1] = -1
@@ -257,7 +250,6 @@ def test_kernel_orders_items_with_unequal_categories_and_missing_data():
     posterior = np.exp(-2.0 * (points - theta[:, None]) ** 2)
     posterior /= posterior.sum(axis=1, keepdims=True)
     categories = np.array([3, 5], dtype=np.int32)
-    # Disordered starts; the first item's padded storage is left alone.
     parameters = np.array([[1.0, 1.5, -1.5, 9.0, 9.0], [1.0, 2.0, 1.0, 0.0, -1.0]])
     free = np.array([[True, True, True, False, False], [True] * 5])
     fitted = [
@@ -289,8 +281,6 @@ def test_kernel_orders_items_with_unequal_categories_and_missing_data():
 
 @pytest.mark.parametrize("model_class", ["GRM", "GPCM"])
 def test_native_step_keeps_the_boxes_of_parameter_bounds(monkeypatch, model_class):
-    # The native optimizer hardcoded slopes in [0.1, 5] and locations in
-    # [-6, 6]; it now takes the boxes that the generic optimizer uses.
     import mirt.estimation.base as estimation_base
     from mirt.models.polytomous import GeneralizedPartialCredit
 

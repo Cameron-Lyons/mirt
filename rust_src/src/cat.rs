@@ -11,26 +11,22 @@ use crate::utils::{
     EPSILON, check_quadrature, compute_eap_with_se, normalize_log_posterior, sigmoid, stream_seed,
 };
 
-/// Item parameters for 2PL model
 struct ItemBank<'a> {
     discrimination: &'a [f64],
     difficulty: &'a [f64],
 }
 
-/// Quadrature parameters for EAP estimation
 struct Quadrature<'a> {
     points: &'a [f64],
     weights: &'a [f64],
 }
 
-/// CAT stopping criteria
 struct StoppingRule {
     se_threshold: f64,
     max_items: usize,
     min_items: usize,
 }
 
-/// Result type for batch CAT simulations, including padded administration paths.
 type CATBatchResult<'py> = (
     Bound<'py, PyArray1<f64>>,
     Bound<'py, PyArray1<f64>>,
@@ -41,7 +37,6 @@ type CATBatchResult<'py> = (
 );
 type CATSimulationRecord = (f64, f64, usize, f64, Vec<i32>, Vec<i32>);
 
-/// Result type for conditional MSE: (eval_thetas, bias, mse, avg_items)
 type CATMseResult<'py> = (
     Bound<'py, PyArray1<f64>>,
     Bound<'py, PyArray1<f64>>,
@@ -49,7 +44,6 @@ type CATMseResult<'py> = (
     Bound<'py, PyArray1<f64>>,
 );
 
-/// Validated item bank, grid and stopping controls of one native call.
 struct SimulationInputs {
     thetas: Vec<f64>,
     discrimination: Vec<f64>,
@@ -108,11 +102,6 @@ fn simulation_inputs(
 }
 
 impl SimulationInputs {
-    /// Simulate replication `rep` of theta `theta_idx` on its own stream.
-    ///
-    /// The stream mixes `seed` with both indices, so sessions of one call,
-    /// and of neighbouring seeds, are independent; additive seeds such as
-    /// `seed + 1000 * theta_idx + rep` replayed each other's streams.
     fn session(
         &self,
         theta_idx: usize,
@@ -138,7 +127,6 @@ impl SimulationInputs {
     }
 }
 
-/// Simulate a single CAT session and return results
 #[inline]
 fn cat_simulate_single(
     true_theta: f64,
@@ -193,8 +181,6 @@ fn cat_simulate_single(
         administered.push(best_item);
         responses.push(response);
 
-        // Only the new response adds evidence. Match the public EAP scorer's
-        // bounded Bernoulli probabilities, including saturated response curves.
         for (log_mass, &theta) in log_posterior.iter_mut().zip(quad.points.iter()) {
             let z = items.discrimination[item_idx] * (theta - items.difficulty[item_idx]);
             let probability = sigmoid(z).clamp(EPSILON, 1.0 - EPSILON);

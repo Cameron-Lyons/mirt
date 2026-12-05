@@ -577,8 +577,6 @@ def test_flat_and_tensor_inputs_produce_same_seeded_fit(
     for name in ("n_items", "n_timepoints", "n_growth_factors", "growth_model"):
         assert getattr(flat_result.model, name) == getattr(tensor_result.model, name)
 
-    # Separate covariance solves and sampling transforms can round differently
-    # at each recurrent sweep. Allow only a float64 roundoff budget per sweep.
     tolerance = 32 * options["n_iter"] * np.finfo(np.float64).eps
     for left, right, names in (
         (
@@ -772,7 +770,6 @@ def test_location_scale_moves_preserve_the_prior(growth_model: str) -> None:
         assert model.growth_mean[0] == 0.0
         assert model.growth_cov[0, 0] == 1.0
 
-    # log of an inverse-gamma(k, s) draw has mean log(s) - digamma(k).
     residual_mean = np.log(priors.residual_var_prior_rate) - digamma(
         priors.residual_var_prior_shape
     )
@@ -860,7 +857,7 @@ def test_long_chains_are_stationary_and_agree_across_seeds() -> None:
                 )
             )
 
-        sampler._sample_residual_variance = recording  # type: ignore[method-assign]
+        sampler._sample_residual_variance = recording
         sampler.fit(responses)
         traces.append(np.asarray(trace)[500:])
 

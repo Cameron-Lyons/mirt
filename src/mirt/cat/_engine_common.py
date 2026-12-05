@@ -189,9 +189,6 @@ def reset_session_state(
     if hasattr(engine, "_pending_item"):
         delattr(engine, "_pending_item")
 
-    # Construction already opens the first exposure session. Resetting before
-    # any item was selected reuses that unused session, including the initial
-    # reset performed by run_simulation. This prevents phantom examinees.
     if engine._exposure_session_used:
         engine._exposure.reset()
     engine._exposure_session_used = False
@@ -204,8 +201,6 @@ def reset_session_state(
 def get_pending_item(engine: Any) -> int:
     """Select an item once and retain it until a response is recorded."""
     if not hasattr(engine, "_pending_item"):
-        # A selection attempt may change exposure-control eligibility state,
-        # even when a downstream constraint rejects the item pool.
         engine._exposure_session_used = True
         engine._pending_item = engine._select_next_item()
 

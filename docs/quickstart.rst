@@ -1,9 +1,9 @@
-Quick Start Guide
+Quick start guide
 =================
 
 This guide walks through a minimal end-to-end IRT workflow with MIRT.
 
-Basic Usage
+Basic usage
 -----------
 
 1. **Prepare your data**: Response data should be a 2D NumPy array or data
@@ -26,7 +26,7 @@ Explore the sample datasets without loading response-matrix copies:
 
 ``LSAT6`` and ``LSAT7`` are the published Bock and Lieberman (1970) tables,
 identical to R mirt's. The other datasets are simulated stand-ins, not the R
-mirt data of the same name: their sizes and coding differ, their
+mirt data of the same name. Their sizes and coding differ, their
 ``description`` starts with "Simulated stand-in", and their metadata carry
 ``"simulated": True``.
 
@@ -34,8 +34,8 @@ For repeated read-only workflows, ``load_dataset(name, copy=False)`` returns
 arrays backed by the process-local cache. Those arrays are intentionally
 read-only; omit the argument when writable, independent arrays are needed.
 
-Example: 2PL Model
-------------------
+2PL model example
+-----------------
 
 .. code-block:: python
 
@@ -54,8 +54,8 @@ Example: 2PL Model
    print("Theta estimates:", scores.theta[:5])
    print("SE estimates:", scores.standard_error[:5])
 
-Example: Graded Response Model
-------------------------------
+Graded Response Model example
+-----------------------------
 
 For polytomous items (Likert scales, etc.):
 
@@ -163,7 +163,7 @@ also simulate responses at given abilities:
    new_sample = mirt.simdata(result, n_persons=500, seed=1)
    draws = result.model.simulate(np.linspace(-2.0, 2.0, 5), seed=1)
 
-Model Fit
+Model fit
 ---------
 
 Evaluate model fit with various diagnostics:
@@ -201,8 +201,8 @@ Conditional S-X2 item fit
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``S_X2`` compares item category counts within each exact total-score group.
-Expected proportions follow the `Orlando--Thissen derivation
-<https://doi.org/10.1177/01466216000241003>`_: for item :math:`j`, category
+Expected proportions follow the `Orlando-Thissen derivation
+<https://doi.org/10.1177/01466216000241003>`_. For item :math:`j`, category
 :math:`k` and total score :math:`s`,
 
 .. math::
@@ -217,7 +217,7 @@ The Pearson statistic uses observed counts and :math:`N_s E_{jsk}`. The legacy
 
 Binary items pool sparse adjacent score rows. Ordinal items follow
 `Kang and Chen's generalized S-X2
-<https://files.eric.ed.gov/fulltext/ED510479.pdf>`_: exclude zero and perfect
+<https://files.eric.ed.gov/fulltext/ED510479.pdf>`_. It excludes zero and perfect
 total scores, pool incomplete tail score rows, then combine sparse adjacent
 response categories within each row. ``min_expected=1.0`` is the default;
 zero disables sparse-cell pooling. When two adjacent groups are eligible,
@@ -234,7 +234,7 @@ whose length happens to equal the item count still requires this explicit
 allocation. For externally known item parameters, supply one zero per item.
 Given a fit with equality ``constraints`` (or ``CONSTRAIN``), ``itemfit()``,
 ``compute_m2()`` and ``compute_fit_indices()`` read them from the
-``FitResult``: a group of ``k`` tied coordinates is one parameter, of which
+``FitResult``. A group of ``k`` tied coordinates is one parameter, of which
 each of its items counts ``1/k``, and M2 projects out one direction per group.
 Pass ``constraints`` explicitly with a bare item model, or ``constraints=[]``
 to count every free coordinate separately.
@@ -296,7 +296,7 @@ descriptive; person z statistics are mildly conservative. The item-level
 ``Zh`` of Drasgow, Levine and Williams (1985), R's
 ``itemfit(fit_stats = "Zh")``, standardizes the item's summed response
 log-likelihood. It has the same reference distribution and the same EAP bias,
-in the other direction: about half of well-fitting items exceed 1.96.
+in the other direction. About half of well-fitting items exceed 1.96.
 ``compute_outfit_infit`` reports them with ``include_standardized=True`` and
 follows the same mean-square rules as ``itemfit()`` and ``personfit()``.
 
@@ -342,7 +342,7 @@ every category-specific univariate and bivariate margin.
 ``M2(type = "C2")``, which tests the proportion of every category above the
 lowest instead of the item score means and keeps the pairwise score products.
 An item with ``K`` categories adds ``K - 1`` moments instead of one, so C2
-can be tested where M2* cannot: a graded model of six five-category items has
+can be tested where M2* cannot. A graded model of six five-category items has
 30 parameters, 21 M2* moments and 39 C2 moments (9 degrees of freedom). When
 M2* has no degrees of freedom, the default ``type=None`` reports C2 with a
 ``UserWarning``, and ``compute_fit_indices`` computes RMSEA, CFI and TLI from
@@ -355,7 +355,7 @@ conditionally independent item responses. A ``FitResult`` with an estimated
 its estimated correlations and variances are projected out like the item
 parameters; ``prior_mean`` and ``prior_cov`` give a known normal population
 instead. ``MixtureIRT`` and ``HigherOrderCDM``
-are not supported: averaging their shared latent classes or mastery patterns
+are not supported because averaging their shared latent classes or mastery patterns
 before forming joint moments would violate this assumption. For testlet and
 bifactor models, integration conditions on all factors, and the stated
 standard-normal distribution must match the intended null for every factor.
@@ -381,7 +381,7 @@ an explicit missingness model.
 
 Degrees of freedom use the numerical ranks of the covariance and free
 parameter tangent. Too few observable moments, especially with short ordinal
-tests, can leave zero testable dimensions: ``M2``, its p-value, and inferential
+tests, can leave zero testable dimensions. ``M2``, its p-value, and inferential
 fit indices then return NaN, unless C2 has degrees of freedom and replaces M2*
 (see above). SRMSR remains available as a descriptive score
 correlation residual. Deterministic moments are removed from the stochastic

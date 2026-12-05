@@ -37,7 +37,6 @@ def _fixed_model():
 
 
 def _marginal_log_likelihood(model, responses):
-    # The default EM grid of one factor.
     quadrature = build_quadrature(default_quadpts(1), 1)
     log_joint = model.log_likelihood_batch(responses, quadrature.nodes) + np.log(
         quadrature.weights
@@ -54,7 +53,6 @@ def _marginal_log_likelihood(model, responses):
         MCEMEstimator(n_samples=50, max_iter=3, seed=1),
         QMCEMEstimator(n_samples=64, max_iter=3, seed=1),
         StochasticEMEstimator(max_iter=3, seed=1),
-        # The native 2PL kernels ignore masks, so masked models avoid them.
         MHRMEstimator(n_cycles=40, burnin=10, seed=1, use_rust=True),
         MHRMEstimator(n_cycles=40, burnin=10, seed=1, use_rust=False),
         GibbsSampler(n_iter=40, burnin=10, seed=1, use_rust=True),
@@ -244,7 +242,6 @@ def test_fit_mirt_rejects_invalid_fixed_masks(responses, fixed, message):
 
 @pytest.mark.filterwarnings("ignore:MHRM stopped:RuntimeWarning")
 def test_fit_mirt_samplers_hold_fixed_and_honor_start_values(responses, monkeypatch):
-    # The samplers used to reject masks; they now hold the coordinates.
     for estimation in ("MHRM", "MCMC"):
         result = mirt.fit_mirt(
             responses,

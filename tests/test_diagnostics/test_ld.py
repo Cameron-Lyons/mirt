@@ -124,10 +124,6 @@ def _reference_marginal_ld(model, responses, n_quadpts=21, n_categories=None):
     return chi2, g2, cramers_v
 
 
-# R mirt 1.48 reference: simdata() samples with set.seed(20261011), fitted by
-# mirt(), then residuals(type = "LD"), residuals(type = "LDG2") and
-# residuals(type = "LD", df.p = TRUE). Patterns are "category codes:count",
-# with "." for a missing response.
 _R_BINARY_PATTERNS = (
     "..00:1 ..10:1 ..11:1 .00.:1 .000:5 .001:1 .010:9 .011:4 .1.0:1 .1.1:1 "
     ".100:2 .11.:1 .110:6 .111:9 0..0:1 0.0.:1 0.00:3 0.1.:2 0.10:4 0.11:1 "
@@ -148,7 +144,6 @@ _R_BINARY_INTERCEPTS = [
     1.94599057498008254,
     -0.64099250744826897,
 ]
-# Upper-triangle pairs (0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3).
 _R_BINARY_X2 = [
     1.14729407215572832,
     0.16969774100716611,
@@ -196,7 +191,6 @@ _R_GRADED_X2 = [1.1807385984176215, 3.1753245980415690, 0.611143732359126113]
 _R_GRADED_V = [-0.031367958684216046, -0.051440293853178054, -0.022567375647881725]
 _R_GRADED_G2 = [1.1863101398091789, 3.1588930024593576, 0.611769472857663921]
 _R_GRADED_P = [0.88125958678605487, 0.52892564316029322, 0.96181735139288171]
-# residuals(type = "Q3", method = "EAP") of the graded fit.
 _R_GRADED_Q3 = [-0.18874935894258285, -0.33138558849903288, -0.19910562273389060]
 
 
@@ -377,7 +371,6 @@ class TestVectorizedLDCalculations:
         model.probability_calls = 0
         statistics = _compute_ld_chi2_g2(model, responses, n_quadpts=21)
 
-        # One all-item evaluation on the quadrature grid.
         assert model.probability_calls == 1
         assert_allclose(
             statistics.chi2, expected_chi2, rtol=1e-12, atol=1e-12, equal_nan=True
@@ -439,7 +432,6 @@ class TestVectorizedLDCalculations:
             0,
         )
         expected = compute_ld_statistics(model, responses, theta=theta)
-        # Itemwise residuals plus one evaluation on the quadrature grid.
         assert model.probability_calls == n_items + 1
 
         model.probability_calls = 0
@@ -896,7 +888,6 @@ class TestChenThissenMarginalTables:
         result = compute_ld_statistics(model, responses, n_quadpts=61)
         chi2, p_values = compute_ld_chi2(model, responses, n_quadpts=61)
 
-        # R uses 61 rectangular points on [-6, 6]; the rules agree to ~1e-6.
         assert_allclose(self._upper(result.ld_chi2_matrix), _R_BINARY_X2, rtol=2e-5)
         assert_allclose(self._upper(result.g2_matrix), _R_BINARY_G2, rtol=2e-5)
         assert_allclose(self._upper(result.cramers_v_matrix), _R_BINARY_V, rtol=2e-5)
@@ -947,7 +938,6 @@ class TestChenThissenMarginalTables:
         result = compute_ld_statistics(model, responses)
         elapsed = time.perf_counter() - start
 
-        # The plug-in EAP tables flagged 39 of these 45 pairs; now 2 are flagged.
         flagged = np.mean(self._upper(result.chi2_p_value_matrix) < 0.05)
         assert flagged < 0.2
         assert elapsed < 5.0
@@ -985,7 +975,6 @@ class TestQ3RawResiduals:
 
         q3 = compute_q3(model, responses)
 
-        # Python and R EAP scores differ only by their quadrature rules.
         assert_allclose(q3[np.triu_indices(3, k=1)], _R_GRADED_Q3, atol=1e-5)
 
 
@@ -999,7 +988,6 @@ class TestUndefinedPairs:
         theta = rng.normal(size=(400, 1))
         probabilities = model.probability(theta)
         responses = (rng.random(probabilities.shape) < probabilities).astype(float)
-        # Items 0 and 3 are jointly observed for only five persons.
         responses[:200, 0] = np.nan
         responses[205:, 3] = np.nan
         return model, responses

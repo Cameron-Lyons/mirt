@@ -104,7 +104,6 @@ ignore = ["E501"]
 "src/mirt/__init__.py" = ["F401"]
 "!src/mirt/**" = ["ANN"]
 
-# Require complete signatures once a package function has any annotations.
 [tool.ruff.lint.flake8-annotations]
 ignore-fully-untyped = true
 mypy-init-return = true
@@ -120,8 +119,6 @@ include = ["src/mirt"]
 [tool.ty.environment]
 python-version = "3.11"
 
-# Numerical modules use gradual typing. The backend contracts and public
-# result types are checked with the full set of default rules.
 [[tool.ty.overrides]]
 include = ["src/mirt/**"]
 exclude = [

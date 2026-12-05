@@ -61,7 +61,6 @@ def _problem(kind, *, persons=11, samples=50):
     )
     responses[0] = -1
     responses[3, 1] = -1
-    # Non-contiguous inputs exercise both row and sample slicing.
     theta = rng.normal(size=(persons, samples * 2, model.n_factors))[:, ::2]
     weights = rng.uniform(size=(persons, samples))
     weights /= weights.sum(axis=1, keepdims=True)
@@ -349,7 +348,6 @@ def test_graded_item_update_reaches_stationary_sampled_objective(analytic):
     fitted, _ = estimator._get_item_params_and_bounds(model, 0)
     _, gradient = objective(fitted)
     lower, upper = np.asarray(bounds).T
-    # A bound's outward derivative does not prevent constrained stationarity.
     gradient[(fitted == lower) & (gradient > 0.0)] = 0.0
     gradient[(fitted == upper) & (gradient < 0.0)] = 0.0
     assert np.max(np.abs(gradient)) < 2e-5
@@ -425,8 +423,6 @@ def _assert_ordered_graded_item(model, item):
     ids=["qmcem", "mcem", "stochastic"],
 )
 def test_sparse_graded_category_keeps_thresholds_ordered(factory):
-    # Shared-grid and person-specific M-steps both used to install [6, -6, 1.4]
-    # after one iteration, giving category 1 probabilities near -1.
     responses = _sparse_middle_category_responses()
     model = GradedResponseModel(8, n_categories=4)
     estimator = factory()

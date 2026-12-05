@@ -319,7 +319,7 @@ def test_unidimensional_families_reject_non_unit_factor_counts(
     n_factors: object,
 ) -> None:
     with pytest.raises(ValueError):
-        ThreeParameterLogistic(3, n_factors=n_factors)  # type: ignore[arg-type]
+        ThreeParameterLogistic(3, n_factors=n_factors)
 
 
 @pytest.mark.parametrize("n_factors", [1.5, 2.5, np.float64(0.5), np.nan, np.inf])
@@ -333,7 +333,6 @@ def test_unidimensional_families_reject_non_unit_factor_counts(
     ],
 )
 def test_non_integer_factor_counts_raise_validation_errors(factory, n_factors) -> None:
-    # TwoParameterLogistic(5, n_factors=1.5) failed later with a TypeError.
     with pytest.raises(MirtValidationError, match="n_factors"):
         factory(n_factors)
 

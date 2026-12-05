@@ -68,10 +68,6 @@ def test_new_items_match_r_mirt_fixed_population_mml(extreme_item_data):
 
     result = fixed_calib(responses, anchor_model, list(range(10)))
 
-    # R mirt 1.48: mirt(y, 1, "2PL", pars = sv, quadpts = 21, TOL = 1e-8) with
-    # the anchors and the N(0, 1) group parameters fixed, which is the
-    # estimator of fixedCalib(PAU = "NWU"). The former regression M-step put
-    # item 17 (true a = 1.41, b = -2.83) at a = 0.87, b = -4.40.
     r_discrimination = [
         1.18336, 1.06312, 1.15372, 1.01077, 0.86023,
         1.02555, 1.38065, 1.17776, 1.59047, 1.02641,
@@ -83,7 +79,6 @@ def test_new_items_match_r_mirt_fixed_population_mml(extreme_item_data):
     np.testing.assert_allclose(result.new_discrimination, r_discrimination, atol=1e-3)
     np.testing.assert_allclose(result.new_difficulty, r_difficulty, atol=1e-3)
     assert result.converged
-    # R reports logLik -32592.3514 on the same 21-point grid.
     assert result.log_likelihood == pytest.approx(-32592.3514, abs=1e-3)
 
 
@@ -231,7 +226,6 @@ def test_extreme_anchor_likelihood_remains_finite():
 
     assert np.isfinite(result.log_likelihood)
     assert np.all(np.isfinite(result.theta))
-    # Every person answers correctly, so the estimate is clipped to the bound.
     np.testing.assert_array_equal(result.new_difficulty, [-5.0])
 
 

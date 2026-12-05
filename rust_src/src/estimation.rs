@@ -18,18 +18,10 @@ use crate::utils::{
     compute_log_weights, log_sigmoid, sigmoid, stream_seed,
 };
 
-/// Newton iterations and tolerance of each bootstrap M-step, with the ridge
-/// that stabilizes its `(a, b)` steps.
 const BOOTSTRAP_M_ITER: usize = 10;
 const BOOTSTRAP_M_TOL: f64 = 1e-4;
 const BOOTSTRAP_RIDGE: [f64; 2] = [0.01, 0.01];
 
-/// Logit-scale starting difficulties from proportions correct.
-///
-/// An item answered correctly with proportion `p` starts at `-logit(p)`, the
-/// difficulty of a unit-slope item with that success probability at
-/// `theta = 0`. Clamping `p` to `[0.01, 0.99]` keeps starts within
-/// `+-ln(99)`.
 fn starting_difficulty(responses: ArrayView2<'_, i32>) -> Vec<f64> {
     responses
         .columns()
@@ -53,8 +45,6 @@ fn starting_difficulty(responses: ArrayView2<'_, i32>) -> Vec<f64> {
         .collect()
 }
 
-/// EM iterations of one bootstrap replicate, stopped when the marginal
-/// log-likelihood changes by less than `tol`; returns the final `(a, b)`.
 fn fit_2pl_em(
     responses: ArrayView2<'_, i32>,
     quad_points: &[f64],
@@ -91,7 +81,6 @@ fn fit_2pl_em(
     parameters
 }
 
-/// Posterior weights over the grid and per-person log marginal likelihoods.
 fn e_step_2pl(
     responses: ArrayView2<'_, i32>,
     quad_points: &[f64],
@@ -110,7 +99,6 @@ fn e_step_2pl(
     (posterior, marginal)
 }
 
-/// Item-parallel 2PL M-step from expected counts; returns the new (a, b).
 fn m_step_2pl(
     responses: ArrayView2<'_, i32>,
     posterior: &[f64],
@@ -135,7 +123,6 @@ fn m_step_2pl(
         .unzip()
 }
 
-/// Expected complete-data log-likelihood of one 2PL item on the grid.
 fn expected_log_likelihood_2pl(
     r_k: &[f64],
     n_k: &[f64],
@@ -154,7 +141,6 @@ fn expected_log_likelihood_2pl(
         .sum()
 }
 
-/// Score and ridge-stabilized Fisher information of [`expected_log_likelihood_2pl`].
 fn score_and_information_2pl(
     r_k: &[f64],
     n_k: &[f64],
@@ -182,13 +168,6 @@ fn score_and_information_2pl(
     (score, information)
 }
 
-/// Bounded Fisher-scoring ascent on one item's expected 2PL log-likelihood.
-///
-/// A difficulty held by its bound leaves the slope to the one-dimensional
-/// problem (see [`projected_newton`]), so the step ends at a stationary point
-/// of the box-constrained objective. Clamping each coordinate of the joint
-/// step instead kept the coupling term of the held coordinate in the slope
-/// update and stopped where the slope's score was not zero.
 fn newton_2pl_item(
     r_k: &[f64],
     n_k: &[f64],
@@ -270,7 +249,6 @@ fn compute_total_ll(
     n_persons: usize,
     n_items: usize,
 ) -> f64 {
-    // Sum sequentially so seeded chains reproduce exactly for any thread count.
     let person_ll: Vec<f64> = (0..n_persons)
         .into_par_iter()
         .map(|i| {
@@ -293,16 +271,11 @@ fn compute_total_ll(
     person_ll.iter().sum()
 }
 
-/// Ability sweeps before the first MHRM parameter step.
 const MHRM_WARMUP_SWEEPS: usize = 30;
-/// Step halvings allowed before an MHRM item keeps its parameters.
 const MHRM_MAX_HALVINGS: usize = 10;
-/// Eigenvalue floor relative to the largest information eigenvalue.
 const MHRM_CURVATURE_FLOOR: f64 = 1e-8;
-/// Per-cycle step limits of MHRM items in `[a, b]`.
 const MHRM_STEP_LIMIT: [f64; 2] = [1.0, 1.0];
 
-/// Optimizer box of MHRM items: lower and upper `[a, b]`.
 #[derive(Clone, Copy)]
 struct ItemBox {
     lower: [f64; 2],
@@ -412,7 +385,6 @@ pub fn mhrm_fit_2pl<'py>(
                     item_box,
                 )
             };
-            // Small cycles finish faster than a parallel region wakes its workers.
             let updates: Vec<([f64; 2], Option<[f64; 3]>)> = if responses.len() < 32_768 {
                 (0..n_items).map(step).collect()
             } else {
@@ -456,9 +428,6 @@ pub fn mhrm_fit_2pl<'py>(
     ))
 }
 
-/// Clipped complete-data loss of item `j` at `[a, b]` with its gradient and
-/// symmetric Hessian `[h_aa, h_ab, h_bb]`; clipped probabilities contribute
-/// only to the loss, as in the NumPy kernel.
 fn complete_data_2pl_item(
     responses: &numpy::ndarray::ArrayView2<i32>,
     theta: &[f64],
@@ -496,13 +465,10 @@ fn complete_data_2pl_item(
     (loss, gradient, hessian, count)
 }
 
-/// Solve the symmetric 2x2 system `information @ step = rhs` with eigenvalues
-/// replaced by their magnitudes and floored relative to the largest.
 fn precondition_2x2([h_aa, h_ab, h_bb]: [f64; 3], rhs: [f64; 2]) -> [f64; 2] {
     let mean = 0.5 * (h_aa + h_bb);
     let radius = (0.25 * (h_aa - h_bb).powi(2) + h_ab * h_ab).sqrt();
     let values = [mean - radius, mean + radius];
-    // Eigenvector of the larger eigenvalue; the other is orthogonal.
     let (x, y) = if h_ab != 0.0 {
         (values[1] - h_bb, h_ab)
     } else if h_aa >= h_bb {
@@ -524,8 +490,6 @@ fn precondition_2x2([h_aa, h_ab, h_bb]: [f64; 3], rhs: [f64; 2]) -> [f64; 2] {
     step
 }
 
-/// One preconditioned Robbins-Monro update of item `j`, returning the new
-/// `[a, b]` and running information. Mirrors `MHRMEstimator._update_parameters`.
 fn mhrm_2pl_item(
     responses: &numpy::ndarray::ArrayView2<i32>,
     theta: &[f64],
@@ -572,7 +536,6 @@ fn mhrm_2pl_item(
     (params, Some(current))
 }
 
-/// One-coordinate counterpart of `precondition_2x2`.
 fn precondition_1x1(information: f64, rhs: f64) -> f64 {
     rhs / information
         .abs()
@@ -718,11 +681,8 @@ pub fn bootstrap_fit_2pl<'py>(
     Ok((disc_samples.into_pyarray(py), diff_samples.into_pyarray(py)))
 }
 
-/// Controls of the projected Newton M-step of one 3PL item, with the ridge
-/// of `(a, b, c)`.
 type Newton3plControls = BoxNewtonControls<3>;
 
-/// Expected complete-data log-likelihood of one 3PL item on the grid.
 fn expected_log_likelihood_3pl(
     r_k: &[f64],
     n_k: &[f64],
@@ -741,7 +701,6 @@ fn expected_log_likelihood_3pl(
         .sum()
 }
 
-/// Score and ridge-stabilized Fisher information of [`expected_log_likelihood_3pl`].
 fn score_and_information_3pl(
     r_k: &[f64],
     n_k: &[f64],
@@ -775,14 +734,6 @@ fn score_and_information_3pl(
     (score, information)
 }
 
-/// Bounded Fisher-scoring ascent on the expected log-posterior of one 3PL item.
-///
-/// The objective is the expected log-likelihood plus the log densities of the
-/// `(a, b, c)` priors. A guessing parameter at (or just inside) zero leaves
-/// the `(a, b)` update to the two-parameter problem instead of the infeasible
-/// joint step (see [`projected_newton`]). A prior adds its gradient to the
-/// score and its curvature, where negative, to the information, so the steps
-/// stay ascent directions while their fixed point is the posterior mode.
 fn newton_3pl_item(
     r_k: &[f64],
     n_k: &[f64],
@@ -1046,8 +997,6 @@ mod tests {
         upper: [5.0, 6.0, 0.35],
     };
 
-    /// Expected counts of 2000 standard normal abilities on a 41-point grid
-    /// over `[-6, 6]` for success probabilities `p(theta)`.
     fn counts(p: impl Fn(f64) -> f64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
         let points: Vec<f64> = (0..41).map(|k| -6.0 + 0.3 * k as f64).collect();
         let density: Vec<f64> = points.iter().map(|t| (-0.5 * t * t).exp()).collect();
@@ -1081,10 +1030,6 @@ mod tests {
 
     #[test]
     fn difficulty_on_its_bound_leaves_a_stationary_slope() {
-        // Regression (bootstrap M-step): an easy, weak item whose difficulty
-        // optimum lies below -6. Clamping each coordinate of the joint Newton
-        // step kept the coupling term of the held difficulty in the slope
-        // update, so the slope stopped where its score was not zero.
         let (points, r_k, n_k) = counts(|t| sigmoid(0.45 * (t + 8.0)));
         let [a, b] = newton_2pl_item(&r_k, &n_k, &points, [1.0, 0.0], &TWO_PARAMETER);
 
@@ -1095,7 +1040,6 @@ mod tests {
             score[1] < 0.0,
             "difficulty score must point below its bound"
         );
-        // The slope maximizes the objective along the bound.
         let best = expected_log_likelihood_2pl(&r_k, &n_k, &points, [a, b]);
         for k in 1..2000 {
             let slope = 0.1 + 0.0025 * k as f64;
@@ -1126,8 +1070,6 @@ mod tests {
 
     #[test]
     fn starting_difficulties_are_negative_logits_of_proportions_correct() {
-        // Columns: p = 0.5, 0.8, 0.2 after skipping missing responses, then
-        // an always-correct item clamped to p = 0.99 and an unanswered item.
         let responses = Array2::from_shape_vec(
             (5, 5),
             vec![
@@ -1182,8 +1124,6 @@ mod tests {
             score[i] += priors[i].derivatives(mode[i]).0;
         }
         assert!(score.iter().all(|value| value.abs() < 1e-6), "{score:?}");
-        // The expected counts follow the generating item exactly, so the
-        // likelihood alone recovers it; the priors pull the mode away.
         assert!(
             (0..3).any(|i| (mode[i] - mle[i]).abs() > 1e-3),
             "{mode:?} {mle:?}"
@@ -1192,8 +1132,6 @@ mod tests {
 
     #[test]
     fn guessing_on_its_bound_leaves_the_two_parameter_optimum() {
-        // A lower asymptote below zero puts the unconstrained guessing optimum
-        // outside the box, so the bounded optimum is the 2PL fit with c = 0.
         let (points, r_k, n_k) =
             counts(|t| (-0.04 + 1.04 * sigmoid(1.1 * (t + 0.3))).clamp(1e-6, 1.0));
         let [a, b, c] =
@@ -1211,9 +1149,6 @@ mod tests {
 
     #[test]
     fn guessing_just_inside_its_upper_bound_moves_onto_it() {
-        // The joint step from c just below 0.35 leaves the box, and its clipped
-        // (a, b) part lowers the objective at every step length, so without the
-        // active band the iterate never moves.
         let (points, r_k, n_k) = counts(|t| 0.5 + 0.5 * sigmoid(4.755 * (t - 1.288)));
         let [a, b, c] = newton_3pl_item(
             &r_k,
@@ -1232,8 +1167,6 @@ mod tests {
 
     #[test]
     fn guessing_just_above_zero_reaches_the_two_parameter_generator() {
-        // Without the active band this start jams at b = -6 with c = 3e-4,
-        // 130 log-likelihood units below the optimum.
         let (points, r_k, n_k) = counts(|t| sigmoid(1.56 * (t + 1.5)));
         let [a, b, c] =
             newton_3pl_item(&r_k, &n_k, &points, [1.5, 2.5, 3e-4], &CONTROLS, &NO_PRIORS);
@@ -1266,17 +1199,14 @@ mod tests {
 
     #[test]
     fn precondition_solves_with_curvature_magnitudes() {
-        // [[3, 1], [1, 2]] is positive definite: an ordinary solve.
         let step = precondition_2x2([3.0, 1.0, 2.0], [1.0, -2.0]);
         assert!((step[0] - 0.8).abs() < 1e-12 && (step[1] + 1.4).abs() < 1e-12);
-        // A negative eigenvalue is replaced by its magnitude.
         let step = precondition_2x2([2.0, 0.0, -4.0], [1.0, -2.0]);
         assert!((step[0] - 0.5).abs() < 1e-12 && (step[1] + 0.5).abs() < 1e-12);
         let step = precondition_2x2([0.0, 0.0, 0.0], [1.0, -2.0]);
         assert!(step.iter().all(|value| value.is_finite()));
     }
 
-    /// Abilities on a grid and deterministic 2PL responses at `[a, b]`.
     fn grid_responses(a: f64, b: f64) -> (Vec<f64>, Array2<i32>) {
         let theta: Vec<f64> = (0..400).map(|i| -3.0 + 6.0 * i as f64 / 399.0).collect();
         let responses = Array2::from_shape_fn((theta.len(), 1), |(i, _)| {
@@ -1348,7 +1278,6 @@ mod tests {
                 mhrm_2pl_item(&view, &theta, 0, params, information, 1.0, narrow);
             assert!((0..2).all(|k| narrow.lower[k] <= params[k] && params[k] <= narrow.upper[k]));
         }
-        // The complete-data optimum lies above both upper bounds.
         assert_eq!(params, [0.9, 0.2]);
     }
 }

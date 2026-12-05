@@ -52,7 +52,6 @@ def _collapse_to_trait_grids(
         fewer distinct values are padded with zero counts.
     """
     orders = np.argsort(quad_points, axis=0, kind="stable")
-    # On sorted coordinates the first index of each distinct value starts its run.
     grids = [
         np.unique(quad_points[order, trait], return_index=True)
         for trait, order in enumerate(orders.T)
@@ -656,8 +655,6 @@ class IRTreeEMEstimator(BaseEstimator):
                 )
             except ValueError:
                 return np.inf, np.zeros_like(values)
-            # d/dR of -sum_q n_q log pi_q is -R^-1 A R^-1 / 2 with
-            # A = sum_q (n_q - N pi_q) x_q x_q', since the masses sum to one.
             residual = point_weights - total_weight * np.exp(log_mass)
             scatter = (quad_points * residual[:, None]).T @ quad_points
             inverse = np.linalg.inv(matrix)

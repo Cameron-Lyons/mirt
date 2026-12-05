@@ -404,7 +404,6 @@ class ScoreResult:
             and not isinstance(n_factors, bool)
             and n_factors > 1
         ):
-            # Nested lists cannot record the factor count of zero persons.
             empty_shape = (0, int(n_factors))
             if isinstance(theta, list) and not theta:
                 theta = np.empty(empty_shape, dtype=np.float64)

@@ -268,7 +268,7 @@ class TestDIF:
             compute_dif(
                 np.zeros((1, 1), dtype=int),
                 np.zeros(1, dtype=int),
-                p_adjust="unknown",  # type: ignore[arg-type]
+                p_adjust="unknown",
             )
 
     def test_requires_two_groups(self, rng):
@@ -515,7 +515,6 @@ class TestCommonScaleDIF:
         A, B = result["linking_constants"]
         assert pytest.approx(1.2, rel=1e-5) == A
         assert pytest.approx(-1.0, abs=1e-5) == B
-        # a: 0 / (0.1**2 + (0.12 / 1.2)**2); b: 0.6**2 / (0.15**2 + (1.2 * 0.125)**2)
         assert result["statistic"][0] == pytest.approx(8.0, rel=1e-4)
         assert result["df"][0] == 2
         assert result["p_value"][0] == pytest.approx(np.exp(-4.0), rel=1e-3)
@@ -558,8 +557,6 @@ class TestCommonScaleDIF:
 
         result = compute_dif(data, groups, method="raju", anchors=[1, 2, 3, 4, 5])
 
-        # Areas between the true curves (b = -1.5 versus -0.9, a = 0.8) over
-        # the reference-scale range [-4, 4].
         theta = np.linspace(-4.0, 4.0, 100)
         difference = 1.0 / (1.0 + np.exp(-0.8 * (theta + 1.5))) - 1.0 / (
             1.0 + np.exp(-0.8 * (theta + 0.9))
@@ -643,7 +640,6 @@ class TestCommonScaleDIF:
             n_jobs=2,
         )
 
-        # The reference group goes by label, never by an ambiguous index.
         assert calls[0]["reference_group"] == "y"
         assert calls[0]["anchors"] == [1, 2]
         assert calls[0]["scheme"] == "add"
@@ -655,7 +651,6 @@ class TestCommonScaleDIF:
         assert list(result["classification"]) == ["C", "A", "A"]
         assert result["linking_constants"] is None
         np.testing.assert_array_equal(result["tested"], [True, False, False])
-        # Untested anchors report the convergence of the whole analysis.
         np.testing.assert_array_equal(result["converged"], [True, True, True])
 
     def test_likelihood_ratio_detects_dif_despite_impact(self):
@@ -711,7 +706,6 @@ class TestCommonScaleDIF:
         np.testing.assert_array_equal(
             _ets_classify(deltas, None), ["C", "B", "A", "A", "C"]
         )
-        # Polytomous SMD / SD: A up to 0.17, B up to 0.25, C above.
         np.testing.assert_array_equal(
             _ets_classify(np.array([0.17, -0.2, 0.25, 0.26]), None, "smd"),
             ["A", "B", "B", "C"],
@@ -766,7 +760,6 @@ class TestCommonScaleDIF:
 
         result = compute_dif(data, groups, method="raju", anchors=[1, 2, 3, 4, 5])
 
-        # The 0.35 shift was class A; its MH D-DIF -2.35 * 2.2 * 0.35 is C.
         assert result["effect_size"][0] == pytest.approx(0.35, abs=2e-3)
         assert result["ets_effect"][0] == pytest.approx(-1.8095, abs=1e-3)
         assert result["classification"][0] == "C"
@@ -897,7 +890,6 @@ def test_likelihood_ratio_passes_integer_labels_unambiguously(monkeypatch):
 
     monkeypatch.setattr(multigroup_dif_module, "run_multigroup_dif", fake_run)
     data, _ = _simulate_two_groups(4, n_per_group=60, n_items=5)
-    # Labels 1 and 2: the reference group is label 2, which is index 1.
     groups = np.repeat([1, 2], 60)
 
     with pytest.raises(RuntimeError):
@@ -927,8 +919,6 @@ def test_default_reference_group_is_the_first_group_for_any_labels():
     from mirt.multigroup import _prepare_multigroup
 
     data, _ = _simulate_two_groups(4, n_per_group=30, n_items=4)
-    # Label 0 sorts second, so an explicit 0 is ambiguous, but the default
-    # still selects the first group.
     groups = np.repeat([-1, 0], 30)
     prepare = {"n_categories": None, "item_names": None}
 

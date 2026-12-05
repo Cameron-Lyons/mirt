@@ -329,8 +329,6 @@ class TestGVEMReporting:
         )
         for name in ("discrimination", "difficulty"):
             ratio = result.standard_errors[name] / reference.standard_errors[name]
-            # GVEM's smaller slopes have somewhat smaller errors; the fixed
-            # variational curvature reported before was up to 6 times smaller.
             assert np.all((ratio > 0.5) & (ratio < 1.4))
 
     def test_multidimensional_errors_are_labelled_variational(self, rng):

@@ -304,7 +304,6 @@ def test_multidimensional_simulation_frequencies_agree_with_calibrated_model():
         block = responses[row * persons_per_point : (row + 1) * persons_per_point]
         for item in range(2):
             observed = np.bincount(block[:, item], minlength=4) / persons_per_point
-            # A deterministic six-standard-error envelope includes rare cells.
             tolerance = (
                 6
                 * np.sqrt(

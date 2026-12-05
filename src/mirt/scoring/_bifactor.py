@@ -31,8 +31,6 @@ if TYPE_CHECKING:
     from mirt.models.base import BaseItemModel
     from mirt.models.bifactor import BifactorModel, GradedBifactorModel
 
-# Relative size of a specific-factor conditional covariance below which the
-# specific factors count as conditionally independent given the general one.
 _CONDITIONAL_COVARIANCE_TOLERANCE = 1e-12
 
 
@@ -154,7 +152,6 @@ def bifactor_eap(
         np.flatnonzero(model._specific_factor_indices == factor)
         for factor in range(model.n_specific_factors)
     ]
-    # Each factor's category columns and their log-probability rows.
     curves = []
     for items in groups:
         columns = np.concatenate(
@@ -173,7 +170,6 @@ def bifactor_eap(
         indicators = np.zeros((n, table.shape[1]))
         indicators[persons, offsets[items] + block[persons, items]] = 1.0
         log_general = np.tile(grid.log_weights, (n, 1))
-        # Moments of z_k given each general node, per specific factor k.
         first = np.empty((len(groups), n, n_points))
         second = np.empty_like(first)
         for factor, (columns, log_curves) in enumerate(curves):
@@ -196,7 +192,6 @@ def bifactor_eap(
             raise ValueError("model likelihoods must produce finite posterior mass")
         general /= total
 
-        # Mix the conditional moments over the general-factor posterior.
         z_mean = general @ nodes
         z_square = general @ nodes_squared
         mixed_first = np.einsum("bi,kbi->kb", general, first)

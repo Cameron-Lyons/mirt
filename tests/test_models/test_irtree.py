@@ -238,7 +238,7 @@ def test_simulate_rejects_invalid_chunk_size(chunk_size: object) -> None:
     with pytest.raises(ValueError, match="chunk_size"):
         model.simulate(
             np.zeros((2, model.n_traits)),
-            chunk_size=chunk_size,  # type: ignore[arg-type]
+            chunk_size=chunk_size,
         )
 
 
@@ -437,7 +437,7 @@ def test_copy_is_independent() -> None:
 )
 def test_model_structure_is_validated(kwargs: dict[str, object]) -> None:
     with pytest.raises(MirtValidationError):
-        IRTreeModel(**kwargs)  # type: ignore[arg-type]
+        IRTreeModel(**kwargs)
 
 
 def test_custom_spec_category_count_must_match_model() -> None:

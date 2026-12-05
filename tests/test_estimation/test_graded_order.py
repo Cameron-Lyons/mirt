@@ -81,8 +81,6 @@ def test_tied_thresholds_keep_the_minimum_gap_inside_the_box():
     order, lower, upper = _order([True] * 5)
     point = np.array([1.0, 0.3, 0.2, 0.2, 0.1, 6.5])
     projected = order.project(point, lower, upper)
-    # The first four thresholds pool at their mean; the last one stops
-    # exactly at the upper bound.
     np.testing.assert_allclose(np.diff(projected[1:5]), THRESHOLD_GAP, rtol=1e-6)
     assert projected[1] == pytest.approx(0.2 - 1.5 * THRESHOLD_GAP)
     assert projected[-1] == upper[-1]
@@ -117,19 +115,14 @@ def test_ordered_step_never_raises_the_objective():
     def objective(x):
         return float(np.sum((x - target) ** 2)), 2.0 * (x - target)
 
-    # A proposal whose tied thresholds are slightly disordered, as SLSQP
-    # leaves them, is projected.
     proposal = np.array([1.0, -1.0, 0.25, 0.25 - 1e-9, 0.25 + 1e-9, 1.0])
     step = _ordered_step(order, objective, bounds, start, proposal)
     assert _is_ordered(order, step)
     np.testing.assert_array_equal(step, order.project(proposal, lower, upper))
-    # Ordered proposals are returned as they are.
     feasible = np.array([1.0, -1.0, 0.2, 0.25, 0.3, 1.0])
     np.testing.assert_array_equal(
         _ordered_step(order, objective, bounds, start, feasible), feasible
     )
-    # A proposal whose projection is worse than the start, or one that is not
-    # finite, keeps the start.
     worse = np.array([1.0, 3.0, 2.0, 1.0, 0.0, 1.0])
     np.testing.assert_array_equal(
         _ordered_step(order, objective, bounds, start, worse), start
@@ -151,9 +144,7 @@ def _fixed_layout(thresholds, free):
 @pytest.mark.parametrize(
     ("thresholds", "free"),
     [
-        # A threshold fixed beyond the box leaves the next one no room.
         ([-1.0, 6.5, 7.0], [True, False, True]),
-        # Fixed neighbours closer than two gaps.
         ([-1.0, 0.0, -1.0 + 1e-7], [False, True, False]),
     ],
 )
@@ -161,7 +152,6 @@ def test_fixed_thresholds_without_ordered_room_are_rejected(thresholds, free):
     model, order, params, lower, upper = _fixed_layout(thresholds, free)
     with pytest.raises(MirtValidationError, match="no room"):
         order.project(params, lower, upper)
-    # The generic M-step used to return disordered thresholds silently.
     responses = np.random.default_rng(3).integers(0, len(thresholds) + 1, (200, 1))
     estimator = EMEstimator(use_rust=False, max_iter=5, compute_standard_errors=False)
     with pytest.raises(MirtValidationError, match="GRM item 0"):

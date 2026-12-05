@@ -208,8 +208,6 @@ def _first_m_step(
 
 
 def test_lambda_max_is_the_penalty_that_zeroes_the_first_m_step(simple_structure):
-    # Zero loadings are stationary for every penalty, so the old gradient at
-    # zero loadings gave lambda_max ~ 1e-14 and an unpenalized default path.
     estimator = RegularizedMIRTEstimator(n_factors=2, n_quadpts=9)
     lambda_max = estimator._compute_lambda_max(simple_structure)
 
@@ -240,8 +238,6 @@ def test_default_path_runs_from_the_null_model_to_a_dense_model(simple_structure
 
 
 def test_moderate_penalty_recovers_simple_structure(simple_structure):
-    # Equal starting slopes on both factors trapped this fit in one factor
-    # duplicated: items 0-5 all zero and items 6-11 equal on both factors.
     estimator = RegularizedMIRTEstimator(n_factors=2, n_quadpts=9, lambda_val=10.0)
 
     result = estimator.fit(simple_structure)
@@ -302,8 +298,6 @@ def test_fit_rejects_invalid_start(simple_structure, start) -> None:
 def test_numpy_coordinate_descent_matches_native_kernel(
     simple_structure, penalty: str
 ) -> None:
-    # The NumPy updates used the gradient at a zero loading, which diverged,
-    # and the native kernel applied the LASSO to ridge penalties.
     if not mirt.is_rust_available():
         pytest.skip("native backend unavailable")
     previous = mirt.get_backend()
@@ -364,19 +358,19 @@ def test_unpenalized_numpy_m_step_maximizes_expected_log_likelihood(
 @pytest.mark.parametrize("penalty_type", ["unknown", "", 3])
 def test_penalty_spec_rejects_unknown_types(penalty_type: object) -> None:
     with pytest.raises(ValueError, match="penalty type"):
-        PenaltySpec(penalty_type, 0.1)  # type: ignore[arg-type]
+        PenaltySpec(penalty_type, 0.1)
 
 
 @pytest.mark.parametrize("lambda_value", [-0.1, np.nan, np.inf, True, "0.1"])
 def test_penalty_spec_rejects_invalid_strengths(lambda_value: object) -> None:
     with pytest.raises(ValueError, match="lambda_val"):
-        PenaltySpec("lasso", lambda_value)  # type: ignore[arg-type]
+        PenaltySpec("lasso", lambda_value)
 
 
 @pytest.mark.parametrize("alpha", [-0.1, 1.1, np.nan, np.inf, True, "0.5"])
 def test_penalty_spec_rejects_invalid_mixing(alpha: object) -> None:
     with pytest.raises(ValueError, match="alpha"):
-        PenaltySpec("elastic_net", 0.1, alpha)  # type: ignore[arg-type]
+        PenaltySpec("elastic_net", 0.1, alpha)
 
 
 @pytest.mark.parametrize(
@@ -395,12 +389,12 @@ def test_estimator_rejects_invalid_solver_configuration(
     message: str,
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        RegularizedMIRTEstimator(**kwargs)  # type: ignore[arg-type]
+        RegularizedMIRTEstimator(**kwargs)
 
 
 def test_estimator_requires_boolean_adaptive_flag() -> None:
     with pytest.raises(TypeError, match="adaptive"):
-        RegularizedMIRTEstimator(adaptive=1)  # type: ignore[arg-type]
+        RegularizedMIRTEstimator(adaptive=1)
 
 
 @pytest.mark.parametrize(
@@ -454,8 +448,6 @@ def test_large_loading_space_has_finite_ebic() -> None:
 
 
 def test_ebic_model_space_term_depends_on_model_size(simple_structure) -> None:
-    # EBIC added the constant n_items * n_factors * log(2), ranking penalties
-    # exactly as BIC did.
     estimator = RegularizedMIRTEstimator(n_factors=2, n_quadpts=7)
 
     path = estimator.fit_path(simple_structure, lambda_values=[0.0, 5.0, 20.0])
@@ -496,7 +488,7 @@ def test_fit_path_rejects_invalid_grid_configuration(
     responses = np.array([[0, 1], [1, 0]], dtype=np.int32)
 
     with pytest.raises(ValueError, match=message):
-        estimator.fit_path(responses, **kwargs)  # type: ignore[arg-type]
+        estimator.fit_path(responses, **kwargs)
 
 
 def test_fit_path_handles_zero_lambda_max_without_logarithmic_grid(

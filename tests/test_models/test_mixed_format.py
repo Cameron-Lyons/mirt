@@ -47,7 +47,6 @@ def parts() -> tuple[ThreeParameterLogistic, GradedResponseModel]:
 @pytest.fixture
 def mixed(parts) -> MixedItemModel:
     three_pl, graded = parts
-    # Interleaved positions exercise the item placement.
     return MixedItemModel([(three_pl, [0, 2, 4, 6]), (graded, [1, 3, 5])])
 
 
@@ -96,7 +95,6 @@ def test_components_are_copied_and_live(mixed, parts) -> None:
     np.testing.assert_array_equal(component.difficulty, np.zeros(4))
     assert not np.array_equal(three_pl.difficulty, np.zeros(4))
 
-    # Direct storage writes reach the component as for a plain model.
     mixed._parameters["3PL.guessing"] = np.full(4, 0.1)
     np.testing.assert_array_equal(component.guessing, np.full(4, 0.1))
     assert component.item_names == ["Item_0", "Item_2", "Item_4", "Item_6"]
@@ -295,8 +293,6 @@ def test_simulate_draws_valid_reproducible_categories(mixed) -> None:
 def test_binary_components_simulate_like_their_component(
     parts, seed, chunk_size
 ) -> None:
-    # Regression: padded [1 - p, p] categories coded 1 for u > 1 - p, so
-    # wrapping a component changed its seeded responses.
     three_pl, graded = parts
     theta = np.random.default_rng(3).standard_normal((1000, 1))
 
@@ -411,7 +407,6 @@ def test_one_component_scores_like_its_component(parts) -> None:
 def test_mixed_pool_scoring_and_adaptive_testing(mixed) -> None:
     responses = _responses(mixed)
 
-    # An instance-level likelihood keeps the per-pattern scoring path.
     per_pattern = mixed.copy()
     per_pattern.log_likelihood = per_pattern.log_likelihood
     for method in ("MAP", "ML", "WLE"):
@@ -452,7 +447,6 @@ def test_row_batched_scoring_requires_row_independent_components(parts) -> None:
     mixed = MixedItemModel([(three_pl, MC_ITEMS), (coupled, CR_ITEMS)])
     responses = _responses(mixed, n_persons=30)
 
-    # Regression: stacking patterns changed the coupled component's likelihood.
     assert not supports_row_batched_scoring(mixed)
     per_pattern = mixed.copy()
     per_pattern.log_likelihood = per_pattern.log_likelihood

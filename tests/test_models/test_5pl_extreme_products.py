@@ -21,8 +21,6 @@ def _decimal_curve(theta, slope, location, guessing, upper, shape):
         z = a * (t - b)
         if z > 10_000:
             return float(d), 0.0
-        # These approximations have relative errors below exp(-100), far
-        # smaller than the precision of the float results being checked.
         if z < -100:
             log_sigmoid, complement = z, Decimal(1)
         elif z > 100:

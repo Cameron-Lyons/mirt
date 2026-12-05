@@ -21,19 +21,9 @@ from numpy.typing import ArrayLike, NDArray
 
 from mirt.exceptions import MirtDataError, MirtValidationError
 
-# Probabilities are floored here before taking logarithms, so that a category
-# whose estimate reaches zero contributes a large finite penalty instead of
-# ``-inf``. The floor is far below any estimate that affects a likelihood.
 _LOG_FLOOR = 1e-300
-# Category probabilities and class proportions at or below this value (or at
-# or above one minus it) are treated as boundary estimates: their logits
-# diverge, so they are held fixed in the observed information and receive
-# ``NaN`` standard errors.
 _BOUNDARY_PROBABILITY = 1e-8
-# Tolerance for probabilities that should sum to one.
 _SUM_TOLERANCE = 1e-6
-# Smallest eigenvalue of the unit-diagonal observed information below which
-# the parameters are treated as not identified.
 _IDENTIFICATION_TOLERANCE = 1e-10
 
 
@@ -716,7 +706,6 @@ def _run_em(
         category_counts = (indicators.T @ weighted).T
         item_totals = np.add.reduceat(category_counts, offsets[:-1], axis=1)
         denominators = item_totals[:, item_of_column] + smoothing * column_categories
-        # A class without observed responses to an item keeps its estimates.
         probabilities = np.divide(
             category_counts + smoothing,
             denominators,
@@ -794,8 +783,6 @@ def _standard_errors(
     )
     n_class_free = free_classes.size
 
-    # Free item logits per class: all but the most probable category of each
-    # item, excluding categories at the boundary.
     free_columns: list[NDArray[np.int_]] = []
     for k in range(n_classes):
         is_free = (probabilities[k] > lower) & (probabilities[k] < upper)
@@ -848,9 +835,6 @@ def _standard_errors(
 
     information = complete - expected_outer + (mean_scores.T * counts) @ mean_scores
     information = 0.5 * (information + information.T)
-    # Invert the information scaled to a unit diagonal, whose smallest
-    # eigenvalue measures collinearity regardless of how little information
-    # a near-boundary estimate carries.
     covariance = np.full((n_free, n_free), np.nan)
     diagonal = np.diag(information)
     if n_free and np.all(diagonal > 0.0):
@@ -875,7 +859,6 @@ def _standard_errors(
     estimable = (class_proportions > lower) & (class_proportions < upper)
     proportion_se[estimable] = np.sqrt(np.maximum(variances[estimable], 0.0))
     if n_classes == 1:
-        # A single class has proportion one by definition.
         proportion_se[:] = 0.0
 
     probability_se = np.full((n_classes, n_columns), np.nan)
@@ -1070,9 +1053,6 @@ def fit_lca(
     offsets = np.concatenate([[0], np.cumsum(categories)]).astype(np.int_)
     item_of_column = np.repeat(np.arange(n_items), categories)
 
-    # EM runs on the distinct response patterns weighted by their counts. A
-    # pattern without observed responses gets weight zero; its posterior is
-    # the class proportions.
     patterns, inverse, pattern_counts = np.unique(
         values, axis=0, return_inverse=True, return_counts=True
     )

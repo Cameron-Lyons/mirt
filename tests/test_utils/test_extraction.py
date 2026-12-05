@@ -165,10 +165,6 @@ class TestCoefficients:
             coef(model, irt_pars=False)
 
     def test_ordinal_intercepts_match_r_coef(self):
-        # mirt(..., itemtype = "graded" / "gpcm" / "Rasch") with fixed
-        # parameters in R 1.48: coef(IRTpars = TRUE) gives the thresholds or
-        # steps set here, coef(IRTpars = FALSE) the intercepts expected below,
-        # and probtrace the category probabilities.
         theta = np.array([[-1.0], [0.5]])
         slopes = np.array([1.3, 0.7, 1.8])
         graded = GradedResponseModel(n_items=3, n_categories=[4, 4, 3])
@@ -238,8 +234,6 @@ class TestCoefficients:
             assert set(coef(model)) == set(model.parameters)
 
     def test_four_parameter_intercepts_match_r_coef(self):
-        # coef(mirt(..., "4PL"), IRTpars = FALSE) in R for a = (1.2, 0.6),
-        # b = (1/3, -4/3): d = (-0.4, 0.8), with g and u unchanged.
         model = FourParameterLogistic(n_items=2)
         model.set_parameters(
             discrimination=np.array([1.2, 0.6]),
@@ -255,7 +249,6 @@ class TestCoefficients:
         np.testing.assert_array_equal(converted["upper"], [0.9, 0.97])
 
     def test_slope_intercept_models_are_returned_unconverted(self):
-        # As R, which leaves models with cross-loadings in a/d form.
         mirt_model = MultidimensionalModel(n_items=3, n_factors=2)
         nominal = NominalResponseModel(n_items=2, n_categories=3)
 
@@ -374,7 +367,6 @@ class TestEstimatingFunctions:
         actual = estfun(model, responses, theta)
         expected = _central_scores(model, responses, theta)
 
-        # One column per free coordinate, including the rotation's.
         assert actual.shape == (3, 6) == (3, model.n_parameters + 1)
         np.testing.assert_allclose(actual, expected, rtol=1e-5, atol=1e-7)
 

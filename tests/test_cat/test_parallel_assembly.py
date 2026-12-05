@@ -255,7 +255,7 @@ def test_applies_cost_budget_to_every_form(theta, profiles) -> None:
     )
 
     assert all(form.total_cost is not None for form in result.forms)
-    assert all(form.total_cost <= 6.0 for form in result.forms)  # type: ignore[operator]
+    assert all(form.total_cost <= 6.0 for form in result.forms)
 
 
 def test_honors_candidate_and_excluded_items(theta, profiles) -> None:

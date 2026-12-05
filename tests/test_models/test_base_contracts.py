@@ -42,9 +42,9 @@ def test_item_parameter_access_requires_integer_indices(item_idx: object) -> Non
     model = TwoParameterLogistic(n_items=2)
 
     with pytest.raises(IndexError, match="must be an integer"):
-        model.get_item_parameters(item_idx)  # type: ignore[arg-type]
+        model.get_item_parameters(item_idx)
     with pytest.raises(IndexError, match="must be an integer"):
-        model.set_item_parameter(  # type: ignore[arg-type]
+        model.set_item_parameter(
             item_idx,
             "difficulty",
             1.0,
@@ -142,5 +142,5 @@ def test_simulation_rejects_invalid_chunk_sizes(chunk_size: object) -> None:
     with pytest.raises(ValueError, match="chunk_size"):
         model.simulate(
             np.array([0.0, 1.0]),
-            chunk_size=chunk_size,  # type: ignore[arg-type]
+            chunk_size=chunk_size,
         )

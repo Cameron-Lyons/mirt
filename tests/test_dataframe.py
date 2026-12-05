@@ -329,7 +329,6 @@ def test_nullable_pandas_columns_treat_na_as_missing() -> None:
     "frame",
     [
         pd.DataFrame({"a": ["yes", "no"], "b": [1, 0]}),
-        # Numeric text is rejected as it is for plain arrays, not parsed.
         pd.DataFrame({"a": ["1", "0"], "b": [1, 0]}),
         pd.DataFrame({"a": pd.array(["1", None], dtype="string"), "b": [1, 0]}),
     ],
