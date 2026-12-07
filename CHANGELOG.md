@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Locked `filelock` to 4.3.3 so pip-audit clears the CVE set that required
+  ≥4.3.0. Locked transitive Rust crates `serde_json` 1.0.157,
+  `anyhow` 1.0.105, and `chacha20` 0.10.2 so cargo-audit reports no findings
+  (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0190, and the yanked
+  `chacha20` 0.10.0 warning).
+
 ### Fixed
 
 - Cross-validation keeps per-item category ranges consistent across folds,
