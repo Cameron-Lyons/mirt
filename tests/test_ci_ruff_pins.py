@@ -1,4 +1,4 @@
-"""Keep the pre-commit Ruff hook on the same release as the locked installer.
+"""Keep the pre-commit Ruff hook on the same release as the locked installer package.
 
 `uv.lock` tracks the Ruff version CI and `make lint` run through the `dev`
 extra, while `.pre-commit-config.yaml` pins `astral-sh/ruff-pre-commit`
