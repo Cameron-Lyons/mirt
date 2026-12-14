@@ -233,8 +233,11 @@ jobs:
   tensor:
     name: PyTorch CPU parity
     needs: [workflow-lint, lint, typecheck]
-    # The locked macOS PyTorch wheel includes the CPU runtime without CUDA libraries.
-    runs-on: macos-15
+    # Run on ubuntu-latest: macos-15 runners are often unavailable, so this job
+    # previously hit timeout-minutes with runner_id 0 and zero steps (never
+    # started). On a CPU-only Linux runner the locked CUDA torch build still
+    # reports cuda.is_available() == False and GPU_DEVICE.type == "cpu".
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       PYTHONPATH: ${{ github.workspace }}/src

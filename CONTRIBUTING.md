@@ -74,10 +74,11 @@ run before wheel builds and tests; lint and type checking do not build the
 project. Core test environments include plotting support.
 
 A required CPU PyTorch job installs the locked `dev` and `gpu` extras on
-macOS ARM64, whose PyTorch wheel does not require the Linux CUDA libraries.
-It runs all tensor likelihood, posterior, GVEM, and fit parity tests against
-NumPy references. The job requires a working CPU tensor runtime; only the
-explicit CUDA hardware test skips, and its reason appears in the test report.
+`ubuntu-latest`. On CPU-only runners the locked Linux torch build still
+exposes a CPU tensor device (`torch.cuda.is_available()` is false). It runs
+all tensor likelihood, posterior, GVEM, and fit parity tests against NumPy
+references. The job requires a working CPU tensor runtime; only the explicit
+CUDA hardware test skips, and its reason appears in the test report.
 To run those tests locally after installing the GPU extra:
 
 ```bash
