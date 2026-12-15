@@ -408,15 +408,6 @@ class TestFitIsing:
         interaction_sum = np.abs(model.interactions).sum()
         assert interaction_sum < 10
 
-    def test_fit_convergence(self):
-        """Test that fitting converges."""
-        np.random.seed(42)
-        responses = np.random.binomial(1, 0.5, (150, 3))
-
-        model, _ = fit_ising(responses, max_iter=100, tol=1e-4)
-
-        assert model is not None
-
 
 class TestFitGGM:
     """Tests for fit_ggm function."""

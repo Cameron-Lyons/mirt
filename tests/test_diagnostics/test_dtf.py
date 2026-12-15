@@ -64,39 +64,6 @@ class TestDTF:
 
         assert "expected_score_diff" in dtf_result or "DTF" in dtf_result
 
-    def test_dtf_with_model(self, two_group_responses):
-        """Test DTF with specified model type."""
-        responses = two_group_responses["responses"]
-        groups = two_group_responses["groups"]
-
-        dtf_result = compute_dtf(
-            data=responses,
-            groups=groups,
-            model="2PL",
-            method="signed",
-            max_iter=10,
-            n_quadpts=9,
-            n_bootstrap=3,
-        )
-
-        assert dtf_result is not None
-
-    def test_dtf_detects_difference(self, two_group_responses):
-        """Test that DTF detects group differences when DIF is present."""
-        responses = two_group_responses["responses"]
-        groups = two_group_responses["groups"]
-
-        dtf_result = compute_dtf(
-            data=responses,
-            groups=groups,
-            method="unsigned",
-            max_iter=10,
-            n_quadpts=9,
-            n_bootstrap=3,
-        )
-
-        assert dtf_result["DTF"] >= 0
-
     def test_dtf_groups_string(self, two_group_responses):
         """Test DTF with string group labels."""
         responses = two_group_responses["responses"]

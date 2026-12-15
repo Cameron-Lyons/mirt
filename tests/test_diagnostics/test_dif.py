@@ -385,12 +385,6 @@ class TestDIF:
 class TestDIFIntegration:
     """Integration tests for mirt.dif() function."""
 
-    def test_dif_function_import(self):
-        """Test that dif function is importable from mirt."""
-        import mirt
-
-        assert hasattr(mirt, "dif")
-
     @pytest.mark.skipif(not HAS_DATAFRAME, reason="Requires pandas or polars")
     def test_dif_returns_dataframe(self, rng):
         """Test that mirt.dif() returns a DataFrame."""

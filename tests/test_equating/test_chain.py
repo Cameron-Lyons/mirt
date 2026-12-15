@@ -77,33 +77,17 @@ class TestChainLinkingResult:
 class TestChainLink:
     """Tests for chain_link function."""
 
-    def test_basic_chain_link(self, linked_models):
-        """Test basic chain linking."""
-        models, anchor_pairs = linked_models
-
-        result = chain_link(models, anchor_pairs)
-
-        assert len(result.cumulative_A) == len(models)
-        assert len(result.cumulative_B) == len(models)
-
-    def test_reference_identity(self, linked_models):
-        """Test that reference model has identity transformation."""
-        models, anchor_pairs = linked_models
-
-        result = chain_link(models, anchor_pairs, reference_index=0)
-
-        assert result.cumulative_A[0] == pytest.approx(1.0)
-        assert result.cumulative_B[0] == pytest.approx(0.0)
-
     def test_different_reference_indices(self, linked_models):
-        """Test with different reference indices."""
+        """Test that the chosen reference model has identity transformation."""
         models, anchor_pairs = linked_models
 
         result0 = chain_link(models, anchor_pairs, reference_index=0)
         result1 = chain_link(models, anchor_pairs, reference_index=1)
 
         assert result0.cumulative_A[0] == pytest.approx(1.0)
+        assert result0.cumulative_B[0] == pytest.approx(0.0)
         assert result1.cumulative_A[1] == pytest.approx(1.0)
+        assert result1.cumulative_B[1] == pytest.approx(0.0)
 
     def test_invalid_anchor_pairs_length(self, linked_models):
         """Test that mismatched anchor pairs raise error."""

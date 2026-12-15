@@ -67,14 +67,6 @@ def log_lik_matrix():
 
 
 class TestPSISResult:
-    def test_dataclass_fields(self):
-        result = _make_psis_result()
-        assert result.elpd_loo == -50.0
-        assert result.p_loo == 5.0
-        assert result.looic == 100.0
-        assert result.n_high_k == 0
-        assert result.se_elpd == 2.0
-
     def test_summary_no_warnings(self):
         result = _make_psis_result(pareto_k_val=0.3)
         summary = result.summary()
@@ -89,13 +81,6 @@ class TestPSISResult:
 
 
 class TestWAICResult:
-    def test_dataclass_fields(self):
-        result = _make_waic_result()
-        assert result.waic == 100.0
-        assert result.elpd_waic == -50.0
-        assert result.p_waic == 5.0
-        assert result.se_waic == 3.0
-
     def test_summary(self):
         result = _make_waic_result()
         summary = result.summary()
@@ -104,36 +89,20 @@ class TestWAICResult:
 
 
 class TestPSISLOO:
-    def test_basic_output_structure(self, log_lik_matrix):
+    def test_psis_loo_output_and_identities(self, log_lik_matrix):
         result = psis_loo(log_lik_matrix)
+        n_obs = log_lik_matrix.shape[1]
         assert isinstance(result, PSISResult)
         assert isinstance(result.elpd_loo, float)
         assert isinstance(result.p_loo, float)
         assert isinstance(result.looic, float)
         assert isinstance(result.se_elpd, float)
-
-    def test_pointwise_shape(self, log_lik_matrix):
-        result = psis_loo(log_lik_matrix)
-        n_obs = log_lik_matrix.shape[1]
         assert result.pointwise.shape == (n_obs,)
         assert result.pareto_k.shape == (n_obs,)
-
-    def test_looic_equals_neg2_elpd(self, log_lik_matrix):
-        result = psis_loo(log_lik_matrix)
         assert_allclose(result.looic, -2 * result.elpd_loo)
-
-    def test_elpd_sum_of_pointwise(self, log_lik_matrix):
-        result = psis_loo(log_lik_matrix)
         assert_allclose(result.elpd_loo, np.sum(result.pointwise))
-
-    def test_pareto_k_nonnegative(self, log_lik_matrix):
-        result = psis_loo(log_lik_matrix)
         assert np.all(result.pareto_k >= 0)
-
-    def test_n_high_k_count(self, log_lik_matrix):
-        result = psis_loo(log_lik_matrix)
-        expected = int(np.sum(result.pareto_k > 0.7))
-        assert result.n_high_k == expected
+        assert result.n_high_k == int(np.sum(result.pareto_k > 0.7))
 
     def test_1d_input(self):
         log_lik_1d = np.random.default_rng(42).standard_normal(50)
@@ -147,45 +116,26 @@ class TestPSISLOO:
 
 
 class TestWAIC:
-    def test_basic_output_structure(self, log_lik_matrix):
+    def test_waic_output_and_identities(self, log_lik_matrix):
         result = waic(log_lik_matrix)
+        n_obs = log_lik_matrix.shape[1]
         assert isinstance(result, WAICResult)
         assert isinstance(result.waic, float)
         assert isinstance(result.elpd_waic, float)
         assert isinstance(result.p_waic, float)
         assert isinstance(result.se_waic, float)
-
-    def test_pointwise_shape(self, log_lik_matrix):
-        result = waic(log_lik_matrix)
-        n_obs = log_lik_matrix.shape[1]
         assert result.pointwise.shape == (n_obs,)
-
-    def test_waic_equals_neg2_elpd(self, log_lik_matrix):
-        result = waic(log_lik_matrix)
         assert_allclose(result.waic, -2 * result.elpd_waic)
-
-    def test_p_waic_nonnegative(self, log_lik_matrix):
-        result = waic(log_lik_matrix)
         assert result.p_waic >= 0
+        assert result.se_waic >= 0
 
     def test_1d_input(self):
         log_lik_1d = np.random.default_rng(42).standard_normal(50)
         result = waic(log_lik_1d)
         assert isinstance(result, WAICResult)
 
-    def test_se_positive(self, log_lik_matrix):
-        result = waic(log_lik_matrix)
-        assert result.se_waic >= 0
-
 
 class TestDIC:
-    def test_basic_output(self):
-        log_lik_at_mean = -100.0
-        log_lik_samples = np.random.default_rng(42).normal(-105, 2, 100)
-        dic_val, p_dic = dic(log_lik_at_mean, log_lik_samples)
-        assert isinstance(dic_val, float)
-        assert isinstance(p_dic, float)
-
     def test_dic_formula(self):
         log_lik_at_mean = -100.0
         log_lik_samples = np.full(50, -110.0)

@@ -406,39 +406,20 @@ class TestStratifiedGroupKFold:
 
 
 class TestLeaveOneOut:
-    def test_n_splits_set_after_split(self):
-        loo = LeaveOneOut()
-        n_persons = 10
-        responses = np.zeros((n_persons, 3), dtype=int)
-        list(loo.split(responses))
-        assert loo.n_splits == n_persons
-
-    def test_correct_fold_count(self):
+    def test_leave_one_out_splits(self):
         loo = LeaveOneOut()
         n_persons = 8
         responses = np.zeros((n_persons, 3), dtype=int)
         folds = list(loo.split(responses))
+        assert loo.n_splits == n_persons
         assert len(folds) == n_persons
-
-    def test_single_test(self):
-        loo = LeaveOneOut()
-        responses = np.zeros((5, 3), dtype=int)
-        for _, test_idx in loo.split(responses):
-            assert len(test_idx) == 1
-
-    def test_full_coverage(self):
-        loo = LeaveOneOut()
-        n_persons = 6
-        responses = np.zeros((n_persons, 3), dtype=int)
-        all_test = [test_idx[0] for _, test_idx in loo.split(responses)]
-        assert_allclose(sorted(all_test), np.arange(n_persons))
-
-    def test_train_size(self):
-        loo = LeaveOneOut()
-        n_persons = 10
-        responses = np.zeros((n_persons, 3), dtype=int)
-        for train_idx, _ in loo.split(responses):
-            assert len(train_idx) == n_persons - 1
+        assert all(
+            len(train_idx) == n_persons - 1 and len(test_idx) == 1
+            for train_idx, test_idx in folds
+        )
+        assert_allclose(
+            sorted(test_idx[0] for _, test_idx in folds), np.arange(n_persons)
+        )
 
     def test_requires_two_persons(self):
         with pytest.raises(ValueError, match="at least 2"):

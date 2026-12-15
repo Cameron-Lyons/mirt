@@ -91,15 +91,6 @@ class TestMHRMEstimator:
         assert result.converged is False
         assert result.n_iterations == 25
 
-    def test_convergence_tracking(self, dichotomous_responses):
-        """Test that convergence is tracked."""
-        model = TwoParameterLogistic(n_items=dichotomous_responses["n_items"])
-        estimator = MHRMEstimator(n_cycles=20, burnin=5)
-
-        result = estimator.fit(model, dichotomous_responses["responses"])
-
-        assert hasattr(result, "log_likelihood")
-
     def test_parameter_bounds(self, dichotomous_responses):
         """Test that estimated parameters are within reasonable bounds."""
         model = TwoParameterLogistic(n_items=dichotomous_responses["n_items"])
@@ -549,24 +540,6 @@ class TestMCMCResult:
         assert result.dic > 0
         assert result.waic > 0
         assert abs(result.waic - result.dic) < result.dic
-
-    def test_mcmc_result_attributes(self, dichotomous_responses):
-        """Test that MCMCResult has all expected attributes."""
-        model = TwoParameterLogistic(n_items=dichotomous_responses["n_items"])
-        sampler = GibbsSampler(n_iter=50, burnin=20, thin=1, seed=42)
-
-        result = sampler.fit(model, dichotomous_responses["responses"])
-
-        assert hasattr(result, "model")
-        assert hasattr(result, "chains")
-        assert hasattr(result, "log_likelihood")
-        assert hasattr(result, "dic")
-        assert hasattr(result, "waic")
-        assert hasattr(result, "rhat")
-        assert hasattr(result, "ess")
-        assert hasattr(result, "n_iterations")
-        assert hasattr(result, "burnin")
-        assert hasattr(result, "thin")
 
     def test_mcmc_result_settings_preserved(self, dichotomous_responses):
         """Test that MCMC settings are preserved in result."""

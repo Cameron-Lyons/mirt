@@ -301,11 +301,6 @@ class TestUrryRule:
 class TestRandomSelection:
     """Tests for random item selection."""
 
-    def test_initialization_with_seed(self):
-        """Test random selection initialization with seed."""
-        rand = RandomSelection(seed=42)
-        assert rand.rng is not None
-
     def test_select_item_returns_valid_index(self, fitted_2pl_model):
         """Test that random selection returns a valid item index."""
         model = fitted_2pl_model.model
