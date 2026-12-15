@@ -427,37 +427,6 @@ class TestCATResultToDataFrame:
             pytest.skip("pandas/polars not available")
 
 
-class TestCATResultPlotConvergence:
-    """Tests for plot_convergence method."""
-
-    @pytest.fixture
-    def sample_result(self):
-        """Create a sample CAT result."""
-        return CATResult(
-            theta=0.75,
-            standard_error=0.28,
-            items_administered=[0, 3, 5],
-            responses=np.array([1, 1, 0]),
-            n_items_administered=3,
-            stopping_reason="SE threshold reached",
-            theta_history=[0.0, 0.5, 0.75],
-            se_history=[1.0, 0.5, 0.28],
-            item_info_history=[1.0, 0.8, 0.9],
-        )
-
-    @pytest.mark.skip(reason="Requires display for matplotlib")
-    def test_plot_convergence(self, sample_result):
-        """Test plot_convergence method."""
-        try:
-            fig = sample_result.plot_convergence()
-            assert fig is not None
-            import matplotlib.pyplot as plt
-
-            plt.close(fig)
-        except ImportError:
-            pytest.skip("matplotlib not available")
-
-
 class TestResponseSummaries:
     """Summaries count correct answers only for dichotomous items."""
 

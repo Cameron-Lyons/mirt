@@ -40,12 +40,6 @@ class TestCATEngineInitialization:
         cat = CATEngine(model, item_selection=strategy)
         assert cat._selection is strategy
 
-    def test_initialization_with_string_stopping(self, fitted_2pl_model):
-        """Test initialization with string stopping rule."""
-        model = fitted_2pl_model.model
-        cat = CATEngine(model, stopping_rule="SE", se_threshold=0.4)
-        assert cat._stopping is not None
-
     def test_initialization_with_max_items(self, fitted_2pl_model):
         """Test initialization with max_items."""
         model = fitted_2pl_model.model

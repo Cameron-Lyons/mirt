@@ -742,19 +742,16 @@ class MixtureIRT(BaseItemModel):
 
     def copy(self) -> Self:
         """Create a deep copy of the model and its fit diagnostics."""
-        new_model = MixtureIRT(
-            n_items=self.n_items,
-            n_classes=self._n_classes,
-            base_model=self._base_model,
-            item_names=self.item_names.copy(),
+        new_model = self._copy_state_to(
+            MixtureIRT(
+                n_items=self.n_items,
+                n_classes=self._n_classes,
+                base_model=self._base_model,
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
         if self._convergence_info is not None:
             new_model._convergence_info = self.convergence_info
-        self._copy_parameter_restrictions_to(new_model)
         return new_model
 
 

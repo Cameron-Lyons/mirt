@@ -378,17 +378,13 @@ class BifactorModel(_BifactorStructure, DichotomousItemModel):
 
     def copy(self) -> "BifactorModel":
         """Return an independent copy that preserves the bifactor structure."""
-        new_model = self.__class__(
-            n_items=self.n_items,
-            specific_factors=self._specific_factors.copy(),
-            item_names=self.item_names.copy(),
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                specific_factors=self._specific_factors.copy(),
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
 
 
 @_register_builtin_model
@@ -610,15 +606,11 @@ class GradedBifactorModel(_BifactorStructure, PolytomousItemModel):
 
     def copy(self) -> "GradedBifactorModel":
         """Return an independent copy that preserves the bifactor structure."""
-        new_model = self.__class__(
-            n_items=self.n_items,
-            specific_factors=self._specific_factors.copy(),
-            n_categories=self._n_categories.copy(),
-            item_names=self.item_names.copy(),
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                specific_factors=self._specific_factors.copy(),
+                n_categories=self._n_categories.copy(),
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model

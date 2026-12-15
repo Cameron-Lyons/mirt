@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-import importlib
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Literal
 
-from mirt._api_registry import MODULE_EXPORTS, build_all_exports, build_lazy_imports
+from mirt._api_registry import (
+    MODULE_EXPORTS,
+    build_all_exports,
+    build_lazy_imports,
+    lazy_namespace,
+)
 from mirt._version import __version__
 
 if TYPE_CHECKING:
@@ -961,22 +965,6 @@ __all__ = build_all_exports()
 _MODULE_EXPORTS = MODULE_EXPORTS
 _LAZY_IMPORTS = build_lazy_imports()
 
-
-def __getattr__(name: str) -> Any:
-    if name in _MODULE_EXPORTS:
-        module = importlib.import_module(_MODULE_EXPORTS[name])
-        globals()[name] = module
-        return module
-
-    if name in _LAZY_IMPORTS:
-        module_name, symbol_name = _LAZY_IMPORTS[name]
-        module = importlib.import_module(module_name)
-        value = getattr(module, symbol_name)
-        globals()[name] = value
-        return value
-
-    raise AttributeError(f"module 'mirt' has no attribute '{name}'")
-
-
-def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(__all__))
+__getattr__, __dir__ = lazy_namespace(
+    __name__, globals(), _LAZY_IMPORTS, __all__, _MODULE_EXPORTS
+)

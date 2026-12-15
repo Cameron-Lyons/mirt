@@ -322,16 +322,12 @@ class MultidimensionalModel(DichotomousItemModel):
 
     def copy(self) -> "MultidimensionalModel":
         """Copy parameters and retain the confirmatory loading constraints."""
-        model = self.__class__(
-            n_items=self.n_items,
-            n_factors=self.n_factors,
-            item_names=self.item_names.copy(),
-            model_type=self.model_type,
-            loading_pattern=self._loading_pattern.copy(),
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                n_factors=self.n_factors,
+                item_names=self.item_names.copy(),
+                model_type=self.model_type,
+                loading_pattern=self._loading_pattern.copy(),
+            )
         )
-        model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        self._copy_parameter_restrictions_to(model)
-        model._is_fitted = self._is_fitted
-        return model

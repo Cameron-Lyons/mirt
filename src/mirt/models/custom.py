@@ -825,19 +825,14 @@ class CustomItemModel(BaseItemModel):
 
     def copy(self) -> Self:
         """Return an independent model copy."""
-
-        new_model = self.__class__(
-            self.n_items,
-            self.item_type,
-            n_factors=self.n_factors,
-            item_names=self.item_names.copy(),
+        return self._copy_state_to(
+            self.__class__(
+                self.n_items,
+                self.item_type,
+                n_factors=self.n_factors,
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: value.copy() for name, value in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
 
 
 STANDARD_2PL = create_item_type(

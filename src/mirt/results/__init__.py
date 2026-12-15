@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import importlib
-from typing import Any
+from mirt._api_registry import lazy_namespace
 
 _LAZY_IMPORTS = {
     "AbilityPosteriorResult": (
@@ -16,16 +15,4 @@ _LAZY_IMPORTS = {
 
 __all__ = list(_LAZY_IMPORTS)
 
-
-def __getattr__(name: str) -> Any:
-    if name in _LAZY_IMPORTS:
-        module_name, symbol_name = _LAZY_IMPORTS[name]
-        module = importlib.import_module(module_name)
-        value = getattr(module, symbol_name)
-        globals()[name] = value
-        return value
-    raise AttributeError(f"module 'mirt.results' has no attribute '{name}'")
-
-
-def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(__all__))
+__getattr__, __dir__ = lazy_namespace(__name__, globals(), _LAZY_IMPORTS, __all__)

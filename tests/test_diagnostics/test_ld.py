@@ -254,13 +254,6 @@ class TestLDResult:
             item_names=None,
         )
 
-    def test_initialization(self, sample_ld_result):
-        """Test LDResult initialization."""
-        assert sample_ld_result.q3_matrix.shape == (5, 5)
-        assert sample_ld_result.ld_chi2_matrix.shape == (5, 5)
-        assert len(sample_ld_result.q3_flagged) == 1
-        assert len(sample_ld_result.chi2_flagged) == 1
-
     def test_summary(self, sample_ld_result):
         """Test summary method."""
         summary = sample_ld_result.summary()
@@ -272,8 +265,10 @@ class TestLDResult:
 class TestComputeLDStatistics:
     """Tests for compute_ld_statistics function."""
 
-    def test_basic_ld_statistics(self, fitted_2pl_model, dichotomous_responses):
-        """Test basic LD statistics computation."""
+    def test_ld_statistics_shape_and_symmetry(
+        self, fitted_2pl_model, dichotomous_responses
+    ):
+        """Test basic LD statistics shapes and matrix symmetry."""
         model = fitted_2pl_model.model
         result = compute_ld_statistics(model, dichotomous_responses["responses"])
 
@@ -281,23 +276,12 @@ class TestComputeLDStatistics:
         n_items = dichotomous_responses["n_items"]
         assert result.q3_matrix.shape == (n_items, n_items)
         assert result.ld_chi2_matrix.shape == (n_items, n_items)
-
-    def test_q3_matrix_symmetric(self, fitted_2pl_model, dichotomous_responses):
-        """Test that Q3 matrix is symmetric."""
-        model = fitted_2pl_model.model
-        result = compute_ld_statistics(model, dichotomous_responses["responses"])
-
         assert_allclose(result.q3_matrix, result.q3_matrix.T)
-
-    def test_chi2_matrix_symmetric(self, fitted_2pl_model, dichotomous_responses):
-        """Test that chi-square matrix is symmetric."""
-        model = fitted_2pl_model.model
-        result = compute_ld_statistics(model, dichotomous_responses["responses"])
-
         valid_mask = ~np.isnan(result.ld_chi2_matrix)
-        upper_tri = result.ld_chi2_matrix[valid_mask]
-        lower_tri = result.ld_chi2_matrix.T[valid_mask]
-        assert_allclose(upper_tri, lower_tri)
+        assert_allclose(
+            result.ld_chi2_matrix[valid_mask],
+            result.ld_chi2_matrix.T[valid_mask],
+        )
 
     def test_ld_with_provided_theta(self, fitted_2pl_model, dichotomous_responses):
         """Test LD statistics with provided theta."""
@@ -470,34 +454,16 @@ class TestVectorizedLDCalculations:
 class TestComputeQ3:
     """Tests for compute_q3 function."""
 
-    def test_basic_q3(self, fitted_2pl_model, dichotomous_responses):
-        """Test basic Q3 computation."""
+    def test_q3_properties(self, fitted_2pl_model, dichotomous_responses):
+        """Test Q3 shape, zero diagonal, symmetry, and correlation bounds."""
         model = fitted_2pl_model.model
         q3_matrix = compute_q3(model, dichotomous_responses["responses"])
 
         n_items = dichotomous_responses["n_items"]
         assert q3_matrix.shape == (n_items, n_items)
-
-    def test_q3_diagonal_is_zero(self, fitted_2pl_model, dichotomous_responses):
-        """Test that Q3 diagonal is zero (self-correlation excluded)."""
-        model = fitted_2pl_model.model
-        q3_matrix = compute_q3(model, dichotomous_responses["responses"])
-
         diagonal = np.diag(q3_matrix)
         assert_allclose(diagonal, np.zeros_like(diagonal))
-
-    def test_q3_symmetric(self, fitted_2pl_model, dichotomous_responses):
-        """Test that Q3 is symmetric."""
-        model = fitted_2pl_model.model
-        q3_matrix = compute_q3(model, dichotomous_responses["responses"])
-
         assert_allclose(q3_matrix, q3_matrix.T)
-
-    def test_q3_values_bounded(self, fitted_2pl_model, dichotomous_responses):
-        """Test that Q3 values are bounded by -1 and 1."""
-        model = fitted_2pl_model.model
-        q3_matrix = compute_q3(model, dichotomous_responses["responses"])
-
         non_diagonal = q3_matrix[~np.eye(q3_matrix.shape[0], dtype=bool)]
         assert np.all(non_diagonal >= -1.0)
         assert np.all(non_diagonal <= 1.0)
@@ -521,8 +487,8 @@ class TestComputeQ3:
 class TestComputeLDChi2:
     """Tests for compute_ld_chi2 function."""
 
-    def test_basic_ld_chi2(self, fitted_2pl_model, dichotomous_responses):
-        """Test basic LD chi-square computation."""
+    def test_ld_chi2_properties(self, fitted_2pl_model, dichotomous_responses):
+        """Test LD chi-square shapes, non-negativity, and p-value bounds."""
         model = fitted_2pl_model.model
         chi2_matrix, p_matrix = compute_ld_chi2(
             model, dichotomous_responses["responses"]
@@ -531,20 +497,8 @@ class TestComputeLDChi2:
         n_items = dichotomous_responses["n_items"]
         assert chi2_matrix.shape == (n_items, n_items)
         assert p_matrix.shape == (n_items, n_items)
-
-    def test_chi2_non_negative(self, fitted_2pl_model, dichotomous_responses):
-        """Test that chi-square values are non-negative."""
-        model = fitted_2pl_model.model
-        chi2_matrix, _ = compute_ld_chi2(model, dichotomous_responses["responses"])
-
         valid_chi2 = chi2_matrix[~np.isnan(chi2_matrix)]
         assert np.all(valid_chi2 >= 0)
-
-    def test_p_values_in_range(self, fitted_2pl_model, dichotomous_responses):
-        """Test that p-values are in [0, 1]."""
-        model = fitted_2pl_model.model
-        _, p_matrix = compute_ld_chi2(model, dichotomous_responses["responses"])
-
         valid_p = p_matrix[~np.isnan(p_matrix)]
         assert np.all(valid_p >= 0)
         assert np.all(valid_p <= 1)

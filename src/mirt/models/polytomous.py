@@ -5,6 +5,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from mirt._core import sigmoid
+from mirt._model_defaults import record_model_base as _record_model_base
 from mirt._model_defaults import register_builtin_model as _register_builtin_model
 from mirt._model_defaults import uses_builtin_model_hooks
 from mirt.backends.rust._helpers import RUST_AVAILABLE
@@ -229,8 +230,182 @@ def _sum_item_information_matrices(
     return information
 
 
+@_record_model_base
+class _OrderedPolytomousModel(PolytomousItemModel):
+    """Shared parameterization and chunked curves for GRM and GPCM families."""
+
+    supports_multidimensional = True
+    _rotatable_slopes = "discrimination"
+    _location_param: str
+    _location_span: float
+
+    @staticmethod
+    def _probabilities_from_logits(
+        logits: NDArray[np.float64], /
+    ) -> NDArray[np.float64]:
+        raise NotImplementedError
+
+    def _initialize_parameters(self) -> None:
+        if self.n_factors == 1:
+            self._parameters["discrimination"] = np.ones(self.n_items)
+        else:
+            self._parameters["discrimination"] = np.ones((self.n_items, self.n_factors))
+
+        max_cats = max(self._n_categories)
+        locations = np.zeros((self.n_items, max_cats - 1))
+        for i, n_cat in enumerate(self._n_categories):
+            if n_cat > 1:
+                locations[i, : n_cat - 1] = np.linspace(
+                    -self._location_span, self._location_span, n_cat - 1
+                )
+        self._parameters[self._location_param] = locations
+
+    @property
+    def discrimination(self) -> NDArray[np.float64]:
+        return self._parameters["discrimination"]
+
+    @property
+    def free_parameter_masks(self) -> dict[str, NDArray[np.bool_]]:
+        masks = super().free_parameter_masks
+        width = self._parameters[self._location_param].shape[1]
+        masks[self._location_param] = self._category_columns(width, 1)
+        return self._apply_free_parameter_restrictions(masks)
+
+    def _canonical_parameter_values(
+        self,
+        name: str,
+        values: NDArray[np.float64],
+    ) -> NDArray[np.float64]:
+        canonical = super()._canonical_parameter_values(name, values)
+        if name == self._location_param:
+            canonical[~self._category_columns(canonical.shape[1], 1)] = 0.0
+        return canonical
+
+    def set_parameters(self, **params: NDArray[np.float64]) -> Self:
+        """Set parameters atomically after validating the complete state."""
+        candidate = {**self._parameters, **self._coerce_parameter_updates(params)}
+        self._validate_parameter_state(candidate)
+        self._parameters = candidate
+        return self
+
+    def _validate_parameter_state(
+        self,
+        parameters: dict[str, NDArray[np.float64]],
+    ) -> None:
+        """Require finite discriminations and active location parameters."""
+        _require_finite_parameters(self, parameters, self._location_param)
+
+    def category_probability(
+        self,
+        theta: NDArray[np.float64],
+        item_idx: int,
+        category: int,
+    ) -> NDArray[np.float64]:
+        theta = self._ensure_theta_2d(theta)
+        item_idx = self._validate_item_index(item_idx)
+        category = validate_category_index(category, self._n_categories[item_idx])
+        return self._category_probabilities(theta, item_idx)[:, category]
+
+    def _category_probabilities(
+        self,
+        theta: NDArray[np.float64],
+        item_idx: int,
+    ) -> NDArray[np.float64]:
+        """Compute all category probabilities for one item in a single pass."""
+        theta = self._ensure_theta_2d(theta)
+        n_cat = self._n_categories[item_idx]
+        a_item = self._parameters["discrimination"][item_idx]
+        locations = self._parameters[self._location_param][item_idx, : n_cat - 1]
+        if self.n_factors == 1:
+            logits = a_item * (theta.ravel()[:, None] - locations[None, :])
+        else:
+            logits = (
+                np.dot(theta, a_item)[:, None] - np.sum(a_item) * locations[None, :]
+            )
+        return self._probabilities_from_logits(logits)
+
+    def probability(
+        self,
+        theta: NDArray[np.float64],
+        item_idx: int | None = None,
+    ) -> NDArray[np.float64]:
+        """Compute all-item category probabilities in bounded item chunks."""
+        theta = self._ensure_theta_2d(theta)
+        if item_idx is not None:
+            return self._category_probabilities(
+                theta, self._validate_item_index(item_idx)
+            )
+        if self.n_items == 1:
+            return self._category_probabilities(theta, 0)[:, None, :]
+
+        n_persons = theta.shape[0]
+        probabilities = np.zeros(
+            (n_persons, self.n_items, max(self._n_categories)),
+            dtype=np.float64,
+        )
+        discrimination = self._parameters["discrimination"]
+        locations = self._parameters[self._location_param]
+
+        for n_categories, item_indices in _category_count_chunks(
+            self._n_categories, n_persons
+        ):
+            active_locations = locations[item_indices, : n_categories - 1]
+            active_discrimination = discrimination[item_indices]
+            if self.n_factors == 1:
+                logits = active_discrimination[None, :, None] * (
+                    theta[:, 0, None, None] - active_locations[None, :, :]
+                )
+            else:
+                projected_theta = theta @ active_discrimination.T
+                threshold_scale = np.sum(active_discrimination, axis=1)
+                logits = (
+                    projected_theta[:, :, None]
+                    - (threshold_scale[:, None] * active_locations)[None, :, :]
+                )
+
+            probabilities[:, item_indices, :n_categories] = (
+                self._probabilities_from_logits(logits)
+            )
+
+        return probabilities
+
+    def probability_pairs(
+        self,
+        theta: NDArray[np.float64],
+        item_indices: NDArray[np.int_],
+    ) -> NDArray[np.float64]:
+        """Evaluate aligned respondent-item category probabilities."""
+        theta_2d, indices = self._prepare_probability_pairs(theta, item_indices)
+        category_counts = np.asarray(self._n_categories, dtype=np.intp)[indices]
+        result = np.zeros((indices.size, max(self._n_categories)), dtype=np.float64)
+        discrimination = self._parameters["discrimination"][indices]
+        locations = self._parameters[self._location_param][indices]
+
+        for n_categories in np.unique(category_counts):
+            selected = category_counts == n_categories
+            active_locations = locations[selected, : n_categories - 1]
+            active_discrimination = discrimination[selected]
+            if self.n_factors == 1:
+                logits = active_discrimination[:, None] * (
+                    theta_2d[selected, 0, None] - active_locations
+                )
+            else:
+                projected = np.einsum(
+                    "ij,ij->i",
+                    theta_2d[selected],
+                    active_discrimination,
+                )
+                threshold_scale = np.sum(active_discrimination, axis=1)
+                logits = (
+                    projected[:, None] - threshold_scale[:, None] * active_locations
+                )
+            result[selected, :n_categories] = self._probabilities_from_logits(logits)
+
+        return result
+
+
 @_register_builtin_model
-class GradedResponseModel(PolytomousItemModel):
+class GradedResponseModel(_OrderedPolytomousModel):
     """Graded response model (Samejima, 1969).
 
     The cumulative logits are ``a * (theta - b_k)`` in one dimension and
@@ -245,69 +420,14 @@ class GradedResponseModel(PolytomousItemModel):
     """
 
     model_name = "GRM"
-    supports_multidimensional = True
-    _rotatable_slopes = "discrimination"
     _slope_sum_locations = ("thresholds",)
-
-    def _initialize_parameters(self) -> None:
-        if self.n_factors == 1:
-            self._parameters["discrimination"] = np.ones(self.n_items)
-        else:
-            self._parameters["discrimination"] = np.ones((self.n_items, self.n_factors))
-
-        max_cats = max(self._n_categories)
-        thresholds = np.zeros((self.n_items, max_cats - 1))
-
-        for i, n_cat in enumerate(self._n_categories):
-            if n_cat > 1:
-                thresholds[i, : n_cat - 1] = np.linspace(-2, 2, n_cat - 1)
-
-        self._parameters["thresholds"] = thresholds
-
-    @property
-    def discrimination(self) -> NDArray[np.float64]:
-        return self._parameters["discrimination"]
+    _location_param = "thresholds"
+    _location_span = 2.0
+    _probabilities_from_logits = staticmethod(_graded_probabilities)
 
     @property
     def thresholds(self) -> NDArray[np.float64]:
         return self._parameters["thresholds"]
-
-    @property
-    def free_parameter_masks(self) -> dict[str, NDArray[np.bool_]]:
-        masks = super().free_parameter_masks
-        masks["thresholds"] = self._category_columns(self.thresholds.shape[1], 1)
-        return self._apply_free_parameter_restrictions(masks)
-
-    def _canonical_parameter_values(
-        self,
-        name: str,
-        values: NDArray[np.float64],
-    ) -> NDArray[np.float64]:
-        canonical = super()._canonical_parameter_values(name, values)
-        if name == "thresholds":
-            canonical[~self._category_columns(canonical.shape[1], 1)] = 0.0
-        return canonical
-
-    def set_parameters(self, **params: NDArray[np.float64]) -> "GradedResponseModel":
-        """Set parameters atomically after validating the complete state.
-
-        Raises
-        ------
-        MirtValidationError
-            If a discrimination or active threshold is not finite. The model
-            is left unchanged.
-        """
-        candidate = {**self._parameters, **self._coerce_parameter_updates(params)}
-        self._validate_parameter_state(candidate)
-        self._parameters = candidate
-        return self
-
-    def _validate_parameter_state(
-        self,
-        parameters: dict[str, NDArray[np.float64]],
-    ) -> None:
-        """Require finite discriminations and active thresholds."""
-        _require_finite_parameters(self, parameters, "thresholds")
 
     def cumulative_probability(
         self,
@@ -340,112 +460,6 @@ class GradedResponseModel(PolytomousItemModel):
             z = np.dot(theta, a_item) - np.sum(a_item) * b
 
         return sigmoid(z)
-
-    def category_probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-        category: int,
-    ) -> NDArray[np.float64]:
-        item_idx = self._validate_item_index(item_idx)
-        category = validate_category_index(category, self._n_categories[item_idx])
-        return self._category_probabilities(theta, item_idx)[:, category]
-
-    def _category_probabilities(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-    ) -> NDArray[np.float64]:
-        """Compute all GRM category probabilities in one vectorized pass."""
-        theta = self._ensure_theta_2d(theta)
-        n_cat = self._n_categories[item_idx]
-        a_item = self._parameters["discrimination"][item_idx]
-        thresholds = self._parameters["thresholds"][item_idx, : n_cat - 1]
-
-        if self.n_factors == 1:
-            logits = a_item * (theta.ravel()[:, None] - thresholds[None, :])
-        else:
-            logits = np.dot(theta, a_item)[:, None] - np.sum(a_item) * thresholds
-
-        return _graded_probabilities(logits)
-
-    def probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int | None = None,
-    ) -> NDArray[np.float64]:
-        """Compute all-item GRM probabilities in bounded item chunks."""
-        theta = self._ensure_theta_2d(theta)
-        if item_idx is not None:
-            return self._category_probabilities(
-                theta, self._validate_item_index(item_idx)
-            )
-        if self.n_items == 1:
-            return self._category_probabilities(theta, 0)[:, None, :]
-        n_persons = theta.shape[0]
-        probabilities = np.zeros(
-            (n_persons, self.n_items, max(self._n_categories)),
-            dtype=np.float64,
-        )
-        discrimination = self._parameters["discrimination"]
-        thresholds = self._parameters["thresholds"]
-
-        for n_categories, item_indices in _category_count_chunks(
-            self._n_categories, n_persons
-        ):
-            active_thresholds = thresholds[item_indices, : n_categories - 1]
-            active_discrimination = discrimination[item_indices]
-            if self.n_factors == 1:
-                logits = active_discrimination[None, :, None] * (
-                    theta[:, 0, None, None] - active_thresholds[None, :, :]
-                )
-            else:
-                projected_theta = theta @ active_discrimination.T
-                threshold_scale = np.sum(active_discrimination, axis=1)
-                logits = (
-                    projected_theta[:, :, None]
-                    - (threshold_scale[:, None] * active_thresholds)[None, :, :]
-                )
-
-            probabilities[:, item_indices, :n_categories] = _graded_probabilities(
-                logits
-            )
-
-        return probabilities
-
-    def probability_pairs(
-        self,
-        theta: NDArray[np.float64],
-        item_indices: NDArray[np.int_],
-    ) -> NDArray[np.float64]:
-        """Evaluate aligned respondent-item GRM category probabilities."""
-        theta_2d, indices = self._prepare_probability_pairs(theta, item_indices)
-        category_counts = np.asarray(self._n_categories, dtype=np.intp)[indices]
-        result = np.zeros((indices.size, max(self._n_categories)), dtype=np.float64)
-        discrimination = self._parameters["discrimination"][indices]
-        thresholds = self._parameters["thresholds"][indices]
-
-        for n_categories in np.unique(category_counts):
-            selected = category_counts == n_categories
-            active_thresholds = thresholds[selected, : n_categories - 1]
-            active_discrimination = discrimination[selected]
-            if self.n_factors == 1:
-                logits = active_discrimination[:, None] * (
-                    theta_2d[selected, 0, None] - active_thresholds
-                )
-            else:
-                projected = np.einsum(
-                    "ij,ij->i",
-                    theta_2d[selected],
-                    active_discrimination,
-                )
-                threshold_scale = np.sum(active_discrimination, axis=1)
-                logits = (
-                    projected[:, None] - threshold_scale[:, None] * active_thresholds
-                )
-            result[selected, :n_categories] = _graded_probabilities(logits)
-
-        return result
 
     def _item_information(
         self,
@@ -516,7 +530,7 @@ class GradedResponseModel(PolytomousItemModel):
 
 
 @_register_builtin_model
-class GeneralizedPartialCredit(PolytomousItemModel):
+class GeneralizedPartialCredit(_OrderedPolytomousModel):
     """Generalized partial credit model with centered step thresholds.
 
     Adjacent categories have log odds ``a * (theta - step)`` in one
@@ -527,183 +541,14 @@ class GeneralizedPartialCredit(PolytomousItemModel):
     """
 
     model_name = "GPCM"
-    supports_multidimensional = True
-    _rotatable_slopes = "discrimination"
     _slope_sum_locations = ("steps",)
-
-    def _initialize_parameters(self) -> None:
-        if self.n_factors == 1:
-            self._parameters["discrimination"] = np.ones(self.n_items)
-        else:
-            self._parameters["discrimination"] = np.ones((self.n_items, self.n_factors))
-
-        max_cats = max(self._n_categories)
-        steps = np.zeros((self.n_items, max_cats - 1))
-
-        for i, n_cat in enumerate(self._n_categories):
-            if n_cat > 1:
-                steps[i, : n_cat - 1] = np.linspace(-1, 1, n_cat - 1)
-
-        self._parameters["steps"] = steps
-
-    @property
-    def discrimination(self) -> NDArray[np.float64]:
-        return self._parameters["discrimination"]
+    _location_param = "steps"
+    _location_span = 1.0
+    _probabilities_from_logits = staticmethod(_partial_credit_probabilities)
 
     @property
     def steps(self) -> NDArray[np.float64]:
         return self._parameters["steps"]
-
-    @property
-    def free_parameter_masks(self) -> dict[str, NDArray[np.bool_]]:
-        masks = super().free_parameter_masks
-        masks["steps"] = self._category_columns(self.steps.shape[1], 1)
-        return self._apply_free_parameter_restrictions(masks)
-
-    def _canonical_parameter_values(
-        self,
-        name: str,
-        values: NDArray[np.float64],
-    ) -> NDArray[np.float64]:
-        canonical = super()._canonical_parameter_values(name, values)
-        if name == "steps":
-            canonical[~self._category_columns(canonical.shape[1], 1)] = 0.0
-        return canonical
-
-    def set_parameters(
-        self, **params: NDArray[np.float64]
-    ) -> "GeneralizedPartialCredit":
-        """Set parameters atomically after validating the complete state.
-
-        Raises
-        ------
-        MirtValidationError
-            If a discrimination or active step is not finite. Steps may be in
-            any order. The model is left unchanged.
-        """
-        candidate = {**self._parameters, **self._coerce_parameter_updates(params)}
-        self._validate_parameter_state(candidate)
-        self._parameters = candidate
-        return self
-
-    def _validate_parameter_state(
-        self,
-        parameters: dict[str, NDArray[np.float64]],
-    ) -> None:
-        """Require finite discriminations and active steps."""
-        _require_finite_parameters(self, parameters, "steps")
-
-    def category_probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-        category: int,
-    ) -> NDArray[np.float64]:
-        theta = self._ensure_theta_2d(theta)
-        item_idx = self._validate_item_index(item_idx)
-        category = validate_category_index(category, self._n_categories[item_idx])
-        return self._category_probabilities(theta, item_idx)[:, category]
-
-    def _category_probabilities(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-    ) -> NDArray[np.float64]:
-        """Compute all GPCM category probabilities in one stable pass."""
-        theta = self._ensure_theta_2d(theta)
-        n_cat = self._n_categories[item_idx]
-
-        a = self._parameters["discrimination"]
-        steps = self._parameters["steps"][item_idx, : n_cat - 1]
-
-        if self.n_factors == 1:
-            a_item = a[item_idx]
-            increments = a_item * (theta.ravel()[:, None] - steps[None, :])
-        else:
-            a_item = a[item_idx]
-            projected_theta = np.dot(theta, a_item)
-            increments = projected_theta[:, None] - np.sum(a_item) * steps[None, :]
-
-        return _partial_credit_probabilities(increments)
-
-    def probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int | None = None,
-    ) -> NDArray[np.float64]:
-        """Compute all-item GPCM probabilities in bounded item chunks."""
-        theta = self._ensure_theta_2d(theta)
-        if item_idx is not None:
-            return self._category_probabilities(
-                theta, self._validate_item_index(item_idx)
-            )
-        if self.n_items == 1:
-            return self._category_probabilities(theta, 0)[:, None, :]
-
-        n_persons = theta.shape[0]
-        probabilities = np.zeros(
-            (n_persons, self.n_items, max(self._n_categories)),
-            dtype=np.float64,
-        )
-        discrimination = self._parameters["discrimination"]
-        steps = self._parameters["steps"]
-
-        for n_categories, item_indices in _category_count_chunks(
-            self._n_categories, n_persons
-        ):
-            active_steps = steps[item_indices, : n_categories - 1]
-            active_discrimination = discrimination[item_indices]
-            if self.n_factors == 1:
-                increments = active_discrimination[None, :, None] * (
-                    theta[:, 0, None, None] - active_steps[None, :, :]
-                )
-            else:
-                projected_theta = theta @ active_discrimination.T
-                threshold_scale = np.sum(active_discrimination, axis=1)
-                increments = (
-                    projected_theta[:, :, None]
-                    - (threshold_scale[:, None] * active_steps)[None, :, :]
-                )
-
-            probabilities[:, item_indices, :n_categories] = (
-                _partial_credit_probabilities(increments)
-            )
-
-        return probabilities
-
-    def probability_pairs(
-        self,
-        theta: NDArray[np.float64],
-        item_indices: NDArray[np.int_],
-    ) -> NDArray[np.float64]:
-        """Evaluate aligned respondent-item GPCM category probabilities."""
-        theta_2d, indices = self._prepare_probability_pairs(theta, item_indices)
-        category_counts = np.asarray(self._n_categories, dtype=np.intp)[indices]
-        result = np.zeros((indices.size, max(self._n_categories)), dtype=np.float64)
-        discrimination = self._parameters["discrimination"][indices]
-        steps = self._parameters["steps"][indices]
-
-        for n_categories in np.unique(category_counts):
-            selected = category_counts == n_categories
-            active_steps = steps[selected, : n_categories - 1]
-            active_discrimination = discrimination[selected]
-            if self.n_factors == 1:
-                increments = active_discrimination[:, None] * (
-                    theta_2d[selected, 0, None] - active_steps
-                )
-            else:
-                projected = np.einsum(
-                    "ij,ij->i",
-                    theta_2d[selected],
-                    active_discrimination,
-                )
-                threshold_scale = np.sum(active_discrimination, axis=1)
-                increments = (
-                    projected[:, None] - threshold_scale[:, None] * active_steps
-                )
-            result[selected, :n_categories] = _partial_credit_probabilities(increments)
-
-        return result
 
     def _item_information(
         self,
@@ -902,19 +747,138 @@ class PartialCreditModel(GeneralizedPartialCredit):
         return super().set_parameters(**params)
 
     def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_categories=self._n_categories.copy(),
-            item_names=self.item_names.copy(),
-            estimate_discrimination=self._estimate_discrimination,
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                n_categories=self._n_categories.copy(),
+                item_names=self.item_names.copy(),
+                estimate_discrimination=self._estimate_discrimination,
+            )
         )
-        new_model._parameters = {k: v.copy() for k, v in self._parameters.items()}
-        self._copy_parameter_restrictions_to(new_model)
-        new_model._is_fitted = self._is_fitted
-        return new_model
 
 
-class RatingScaleModel(PolytomousItemModel):
+@_record_model_base
+class _RatingScaleBase(PolytomousItemModel):
+    """Shared structure and curves for unidimensional rating-scale models."""
+
+    supports_multidimensional = False
+
+    @staticmethod
+    def _probabilities_from_logits(
+        logits: NDArray[np.float64], /
+    ) -> NDArray[np.float64]:
+        raise NotImplementedError
+
+    def _scale_logits(self, raw: NDArray[np.float64]) -> NDArray[np.float64]:
+        return raw
+
+    def __init__(
+        self,
+        n_items: int,
+        n_categories: int | list[int],
+        n_factors: int = 1,
+        item_names: list[str] | None = None,
+    ) -> None:
+        if n_factors != 1:
+            raise ValueError(f"{self.model_name} only supports unidimensional analysis")
+
+        self._n_cats = _rating_scale_categories(self.model_name, n_categories)
+        super().__init__(n_items, self._n_cats, n_factors=1, item_names=item_names)
+
+    @property
+    def difficulty(self) -> NDArray[np.float64]:
+        """Item difficulty/location parameters."""
+        return self._parameters["difficulty"]
+
+    @property
+    def thresholds(self) -> NDArray[np.float64]:
+        """Shared category threshold parameters."""
+        return self._parameters["thresholds"]
+
+    @property
+    def free_parameter_masks(self) -> dict[str, NDArray[np.bool_]]:
+        masks = super().free_parameter_masks
+        masks["thresholds"][0] = False
+        return self._apply_free_parameter_restrictions(masks)
+
+    def _canonical_parameter_values(
+        self, name: str, values: NDArray[np.float64]
+    ) -> NDArray[np.float64]:
+        canonical = super()._canonical_parameter_values(name, values)
+        if name == "thresholds":
+            canonical -= canonical[0]
+        return canonical
+
+    def category_probability(
+        self,
+        theta: NDArray[np.float64],
+        item_idx: int,
+        category: int,
+    ) -> NDArray[np.float64]:
+        """Compute probability of responding in a specific category."""
+        theta = self._ensure_theta_2d(theta)
+        item_idx = self._validate_item_index(item_idx)
+        category = validate_category_index(category, self._n_cats)
+        return self._category_probabilities(theta, item_idx)[:, category]
+
+    def _category_probabilities(
+        self,
+        theta: NDArray[np.float64],
+        item_idx: int,
+    ) -> NDArray[np.float64]:
+        """Compute all category probabilities for one item in a single pass."""
+        theta = self._ensure_theta_2d(theta)
+        b_j = self._parameters["difficulty"][item_idx]
+        tau = self._parameters["thresholds"]
+        logits = self._scale_logits(theta.ravel()[:, None] - b_j - tau[None, :])
+        return self._probabilities_from_logits(logits)
+
+    def probability(
+        self,
+        theta: NDArray[np.float64],
+        item_idx: int | None = None,
+    ) -> NDArray[np.float64]:
+        """Compute all-item rating-scale probabilities in bounded item chunks."""
+        theta = self._ensure_theta_2d(theta)
+        if item_idx is not None:
+            return self._category_probabilities(
+                theta, self._validate_item_index(item_idx)
+            )
+        if self.n_items == 1:
+            return self._category_probabilities(theta, 0)[:, None, :]
+
+        n_persons = theta.shape[0]
+        probabilities = np.empty(
+            (n_persons, self.n_items, self._n_cats),
+            dtype=np.float64,
+        )
+        difficulty = self._parameters["difficulty"]
+        thresholds = self._parameters["thresholds"]
+        for _, item_indices in _category_count_chunks(self._n_categories, n_persons):
+            logits = self._scale_logits(
+                theta[:, 0, None, None]
+                - difficulty[item_indices][None, :, None]
+                - thresholds[None, None, :]
+            )
+            probabilities[:, item_indices, :] = self._probabilities_from_logits(logits)
+        return probabilities
+
+    def probability_pairs(
+        self,
+        theta: NDArray[np.float64],
+        item_indices: NDArray[np.int_],
+    ) -> NDArray[np.float64]:
+        """Evaluate aligned respondent-item rating-scale category probabilities."""
+        theta_2d, indices = self._prepare_probability_pairs(theta, item_indices)
+        logits = self._scale_logits(
+            theta_2d[:, 0, None]
+            - self._parameters["difficulty"][indices, None]
+            - self._parameters["thresholds"][None, :]
+        )
+        return self._probabilities_from_logits(logits)
+
+
+class RatingScaleModel(_RatingScaleBase):
     """Rating Scale Model (RSM) for polytomous items.
 
     The RSM is a special case of the Partial Credit Model where step
@@ -958,21 +922,8 @@ class RatingScaleModel(PolytomousItemModel):
     """
 
     model_name = "RSM"
-    supports_multidimensional = False
     _shared_parameters = frozenset({"thresholds"})
-
-    def __init__(
-        self,
-        n_items: int,
-        n_categories: int | list[int],
-        n_factors: int = 1,
-        item_names: list[str] | None = None,
-    ) -> None:
-        if n_factors != 1:
-            raise ValueError("RSM only supports unidimensional analysis")
-
-        self._n_cats = _rating_scale_categories("RSM", n_categories)
-        super().__init__(n_items, self._n_cats, n_factors=1, item_names=item_names)
+    _probabilities_from_logits = staticmethod(_partial_credit_probabilities)
 
     def _initialize_parameters(self) -> None:
         self._parameters["difficulty"] = np.zeros(self.n_items)
@@ -980,117 +931,6 @@ class RatingScaleModel(PolytomousItemModel):
         n_thresholds = self._n_cats - 1
         self._parameters["thresholds"] = np.linspace(-1, 1, n_thresholds)
         _identify_rating_scale_origin(self._parameters)
-
-    @property
-    def difficulty(self) -> NDArray[np.float64]:
-        """Item difficulty/location parameters."""
-        return self._parameters["difficulty"]
-
-    @property
-    def thresholds(self) -> NDArray[np.float64]:
-        """Shared step threshold parameters."""
-        return self._parameters["thresholds"]
-
-    @property
-    def free_parameter_masks(self) -> dict[str, NDArray[np.bool_]]:
-        masks = super().free_parameter_masks
-        masks["thresholds"][0] = False
-        return self._apply_free_parameter_restrictions(masks)
-
-    def _canonical_parameter_values(
-        self, name: str, values: NDArray[np.float64]
-    ) -> NDArray[np.float64]:
-        canonical = super()._canonical_parameter_values(name, values)
-        if name == "thresholds":
-            canonical -= canonical[0]
-        return canonical
-
-    def category_probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-        category: int,
-    ) -> NDArray[np.float64]:
-        """Compute probability of responding in a specific category.
-
-        Parameters
-        ----------
-        theta : ndarray
-            Ability values
-        item_idx : int
-            Item index
-        category : int
-            Response category (0 to n_categories - 1)
-
-        Returns
-        -------
-        ndarray
-            Probability of category response for each theta
-        """
-        theta = self._ensure_theta_2d(theta)
-        item_idx = self._validate_item_index(item_idx)
-        category = validate_category_index(category, self._n_cats)
-        return self._category_probabilities(theta, item_idx)[:, category]
-
-    def _category_probabilities(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-    ) -> NDArray[np.float64]:
-        """Compute all RSM category probabilities in one stable pass."""
-        theta = self._ensure_theta_2d(theta)
-
-        b_j = self._parameters["difficulty"][item_idx]
-        tau = self._parameters["thresholds"]
-        increments = theta.ravel()[:, None] - b_j - tau[None, :]
-
-        return _partial_credit_probabilities(increments)
-
-    def probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int | None = None,
-    ) -> NDArray[np.float64]:
-        """Compute all-item RSM probabilities in bounded item chunks."""
-        theta = self._ensure_theta_2d(theta)
-        if item_idx is not None:
-            return self._category_probabilities(
-                theta, self._validate_item_index(item_idx)
-            )
-        if self.n_items == 1:
-            return self._category_probabilities(theta, 0)[:, None, :]
-
-        n_persons = theta.shape[0]
-        probabilities = np.empty(
-            (n_persons, self.n_items, self._n_cats),
-            dtype=np.float64,
-        )
-        difficulty = self._parameters["difficulty"]
-        thresholds = self._parameters["thresholds"]
-        for _, item_indices in _category_count_chunks(self._n_categories, n_persons):
-            increments = (
-                theta[:, 0, None, None]
-                - difficulty[item_indices][None, :, None]
-                - thresholds[None, None, :]
-            )
-            probabilities[:, item_indices, :] = _partial_credit_probabilities(
-                increments
-            )
-        return probabilities
-
-    def probability_pairs(
-        self,
-        theta: NDArray[np.float64],
-        item_indices: NDArray[np.int_],
-    ) -> NDArray[np.float64]:
-        """Evaluate aligned respondent-item RSM category probabilities."""
-        theta_2d, indices = self._prepare_probability_pairs(theta, item_indices)
-        increments = (
-            theta_2d[:, 0, None]
-            - self._parameters["difficulty"][indices, None]
-            - self._parameters["thresholds"][None, :]
-        )
-        return _partial_credit_probabilities(increments)
 
     def _item_information(
         self,
@@ -1145,7 +985,7 @@ class RatingScaleModel(PolytomousItemModel):
         return self
 
 
-class GradedRatingScaleModel(PolytomousItemModel):
+class GradedRatingScaleModel(_RatingScaleBase):
     """Graded Rating Scale Model (GRSM) for polytomous items.
 
     The GRSM is a constrained GRM where discrimination parameters are
@@ -1186,21 +1026,11 @@ class GradedRatingScaleModel(PolytomousItemModel):
     """
 
     model_name = "GRSM"
-    supports_multidimensional = False
     _shared_parameters = frozenset({"discrimination", "thresholds"})
+    _probabilities_from_logits = staticmethod(_graded_probabilities)
 
-    def __init__(
-        self,
-        n_items: int,
-        n_categories: int | list[int],
-        n_factors: int = 1,
-        item_names: list[str] | None = None,
-    ) -> None:
-        if n_factors != 1:
-            raise ValueError("GRSM only supports unidimensional analysis")
-
-        self._n_cats = _rating_scale_categories("GRSM", n_categories)
-        super().__init__(n_items, self._n_cats, n_factors=1, item_names=item_names)
+    def _scale_logits(self, raw: NDArray[np.float64]) -> NDArray[np.float64]:
+        return self._parameters["discrimination"][0] * raw
 
     def _initialize_parameters(self) -> None:
         self._parameters["discrimination"] = np.array([1.0])
@@ -1213,30 +1043,6 @@ class GradedRatingScaleModel(PolytomousItemModel):
     def discrimination(self) -> float:
         """Common discrimination parameter."""
         return float(self._parameters["discrimination"][0])
-
-    @property
-    def difficulty(self) -> NDArray[np.float64]:
-        """Item location parameters."""
-        return self._parameters["difficulty"]
-
-    @property
-    def thresholds(self) -> NDArray[np.float64]:
-        """Shared category threshold parameters."""
-        return self._parameters["thresholds"]
-
-    @property
-    def free_parameter_masks(self) -> dict[str, NDArray[np.bool_]]:
-        masks = super().free_parameter_masks
-        masks["thresholds"][0] = False
-        return self._apply_free_parameter_restrictions(masks)
-
-    def _canonical_parameter_values(
-        self, name: str, values: NDArray[np.float64]
-    ) -> NDArray[np.float64]:
-        canonical = super()._canonical_parameter_values(name, values)
-        if name == "thresholds":
-            canonical -= canonical[0]
-        return canonical
 
     def cumulative_probability(
         self,
@@ -1263,75 +1069,6 @@ class GradedRatingScaleModel(PolytomousItemModel):
 
         z = a * (theta_1d - b_j - tau_k)
         return sigmoid(z)
-
-    def category_probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-        category: int,
-    ) -> NDArray[np.float64]:
-        item_idx = self._validate_item_index(item_idx)
-        category = validate_category_index(category, self._n_cats)
-        return self._category_probabilities(theta, item_idx)[:, category]
-
-    def _category_probabilities(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int,
-    ) -> NDArray[np.float64]:
-        """Compute all GRSM category probabilities in one vectorized pass."""
-        theta = self._ensure_theta_2d(theta)
-        a = self._parameters["discrimination"][0]
-        b_j = self._parameters["difficulty"][item_idx]
-        thresholds = self._parameters["thresholds"]
-
-        logits = a * (theta.ravel()[:, None] - b_j - thresholds[None, :])
-        return _graded_probabilities(logits)
-
-    def probability(
-        self,
-        theta: NDArray[np.float64],
-        item_idx: int | None = None,
-    ) -> NDArray[np.float64]:
-        """Compute all-item GRSM probabilities in bounded item chunks."""
-        theta = self._ensure_theta_2d(theta)
-        if item_idx is not None:
-            return self._category_probabilities(
-                theta, self._validate_item_index(item_idx)
-            )
-        if self.n_items == 1:
-            return self._category_probabilities(theta, 0)[:, None, :]
-
-        n_persons = theta.shape[0]
-        probabilities = np.empty(
-            (n_persons, self.n_items, self._n_cats),
-            dtype=np.float64,
-        )
-        discrimination = self._parameters["discrimination"][0]
-        difficulty = self._parameters["difficulty"]
-        thresholds = self._parameters["thresholds"]
-        for _, item_indices in _category_count_chunks(self._n_categories, n_persons):
-            logits = discrimination * (
-                theta[:, 0, None, None]
-                - difficulty[item_indices][None, :, None]
-                - thresholds[None, None, :]
-            )
-            probabilities[:, item_indices, :] = _graded_probabilities(logits)
-        return probabilities
-
-    def probability_pairs(
-        self,
-        theta: NDArray[np.float64],
-        item_indices: NDArray[np.int_],
-    ) -> NDArray[np.float64]:
-        """Evaluate aligned respondent-item GRSM category probabilities."""
-        theta_2d, indices = self._prepare_probability_pairs(theta, item_indices)
-        logits = self._parameters["discrimination"][0] * (
-            theta_2d[:, 0, None]
-            - self._parameters["difficulty"][indices, None]
-            - self._parameters["thresholds"][None, :]
-        )
-        return _graded_probabilities(logits)
 
     def _item_information(
         self,

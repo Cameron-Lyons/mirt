@@ -632,19 +632,15 @@ class TwoPLNestedLogit(PolytomousItemModel):
 
     def copy(self) -> Self:
         """Create a deep copy while preserving the item answer key."""
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_categories=self._n_categories.copy(),
-            correct_response=self._correct.copy(),
-            n_factors=1,
-            item_names=self.item_names.copy(),
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                n_categories=self._n_categories.copy(),
+                correct_response=self._correct.copy(),
+                n_factors=1,
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
 
 
 class ThreePLNestedLogit(TwoPLNestedLogit):

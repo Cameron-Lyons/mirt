@@ -470,17 +470,15 @@ class LLTM(DichotomousItemModel):
         return (a[None, :] ** 2) * p * q
 
     def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            item_features=self._item_features.copy(),
-            feature_names=self._feature_names.copy(),
-            item_names=self.item_names.copy(),
-            constrain_discrimination=self._constrain_discrimination,
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                item_features=self._item_features.copy(),
+                feature_names=self._feature_names.copy(),
+                item_names=self.item_names.copy(),
+                constrain_discrimination=self._constrain_discrimination,
+            )
         )
-        new_model._parameters = {k: v.copy() for k, v in self._parameters.items()}
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
 
 
 class LatentRegressionModel:
@@ -1056,20 +1054,19 @@ class ExplanatoryIRT(DichotomousItemModel):
         return (a[None, :] ** 2) * p * q
 
     def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            item_features=self._item_features.copy(),
-            n_person_covariates=self._n_person_covariates,
-            feature_names=self._feature_names.copy(),
-            covariate_names=self._covariate_names.copy(),
-            item_names=self.item_names.copy(),
-            constrain_discrimination=self._constrain_discrimination,
-            include_intercept=self._include_intercept,
+        new_model = self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                item_features=self._item_features.copy(),
+                n_person_covariates=self._n_person_covariates,
+                feature_names=self._feature_names.copy(),
+                covariate_names=self._covariate_names.copy(),
+                item_names=self.item_names.copy(),
+                constrain_discrimination=self._constrain_discrimination,
+                include_intercept=self._include_intercept,
+            )
         )
-        new_model._parameters = {k: v.copy() for k, v in self._parameters.items()}
         new_model._latent_regression = self._latent_regression.copy()
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
         return new_model
 
 

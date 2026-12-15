@@ -785,21 +785,6 @@ class GeneralizedGradedUnfolding(PolytomousItemModel):
             )
             self._parameters = {**self._parameters, "thresholds": updated}
 
-    def copy(self) -> Self:
-        """Create an independent model copy."""
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_categories=list(self._n_categories),
-            n_factors=1,
-            item_names=self.item_names.copy(),
-        )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
-
 
 class _UnfoldingDichotomousModel(DichotomousItemModel):
     """Shared validation and likelihood operations for binary ideal-point models."""
@@ -1070,19 +1055,6 @@ class IdealPointModel(_UnfoldingDichotomousModel):
             scaled_distance, discrimination, peak_height, probability
         )
 
-    def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_factors=1,
-            item_names=self.item_names.copy(),
-        )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
-
 
 class HyperbolicCosineModel(_UnfoldingDichotomousModel):
     """Hyperbolic-cosine unfolding model.
@@ -1223,16 +1195,3 @@ class HyperbolicCosineModel(_UnfoldingDichotomousModel):
                 base_information,
                 self._parameters["discrimination"][None, :],
             )
-
-    def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_factors=1,
-            item_names=self.item_names.copy(),
-        )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model

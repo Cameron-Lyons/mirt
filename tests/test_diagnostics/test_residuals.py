@@ -56,17 +56,6 @@ class TestComputeResiduals:
         valid_resid = residuals[~np.isnan(residuals)]
         assert abs(np.mean(valid_resid)) < 0.5
 
-    def test_pearson_residuals(self, fitted_2pl_model, dichotomous_responses):
-        """Test Pearson residual computation."""
-        model = fitted_2pl_model.model
-        residuals = compute_residuals(
-            model,
-            dichotomous_responses["responses"],
-            residual_type="pearson",
-        )
-
-        assert residuals.shape == dichotomous_responses["responses"].shape
-
     def test_deviance_residuals(self, fitted_2pl_model, dichotomous_responses):
         """Test deviance residual computation."""
         model = fitted_2pl_model.model
@@ -193,34 +182,20 @@ class TestComputeResiduals:
 class TestAnalyzeResiduals:
     """Tests for analyze_residuals function."""
 
-    def test_basic_analysis(self, fitted_2pl_model, dichotomous_responses):
-        """Test basic residual analysis."""
+    def test_basic_analysis_and_expected_values(
+        self, fitted_2pl_model, dichotomous_responses
+    ):
+        """Test residual analysis output shapes and expected value bounds."""
         model = fitted_2pl_model.model
         result = analyze_residuals(model, dichotomous_responses["responses"])
+        expected_shape = dichotomous_responses["responses"].shape
 
         assert isinstance(result, ResidualAnalysisResult)
-        assert result.raw_residuals.shape == dichotomous_responses["responses"].shape
-        assert (
-            result.standardized_residuals.shape
-            == dichotomous_responses["responses"].shape
-        )
-
-    def test_all_residual_types_computed(self, fitted_2pl_model, dichotomous_responses):
-        """Test that all residual types are computed."""
-        model = fitted_2pl_model.model
-        result = analyze_residuals(model, dichotomous_responses["responses"])
-
-        assert result.raw_residuals is not None
-        assert result.standardized_residuals is not None
-        assert result.pearson_residuals is not None
-        assert result.deviance_residuals is not None
-
-    def test_expected_values_computed(self, fitted_2pl_model, dichotomous_responses):
-        """Test that expected values are computed."""
-        model = fitted_2pl_model.model
-        result = analyze_residuals(model, dichotomous_responses["responses"])
-
-        assert result.expected_values.shape == dichotomous_responses["responses"].shape
+        assert result.raw_residuals.shape == expected_shape
+        assert result.standardized_residuals.shape == expected_shape
+        assert result.pearson_residuals.shape == expected_shape
+        assert result.deviance_residuals.shape == expected_shape
+        assert result.expected_values.shape == expected_shape
         assert np.all(result.expected_values >= 0)
         assert np.all(result.expected_values <= 1)
 

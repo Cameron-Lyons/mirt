@@ -113,27 +113,6 @@ def nrm_model_pair():
 class TestLinkGRM:
     """Tests for GRM linking."""
 
-    def test_link_grm_returns_result(self, grm_model_pair):
-        """Test that link_grm returns LinkingResult."""
-        model_old, model_new, _, _ = grm_model_pair
-        anchors = list(range(5))
-
-        result = link_grm(model_old, model_new, anchors, anchors)
-
-        assert isinstance(result, LinkingResult)
-
-    def test_link_grm_recovers_constants(self, grm_model_pair):
-        """Test that GRM linking recovers transformation constants."""
-        model_old, model_new, A_true, B_true = grm_model_pair
-        anchors = list(range(5))
-
-        result = link_grm(
-            model_new, model_old, anchors, anchors, method="stocking_lord"
-        )
-
-        assert pytest.approx(A_true, abs=1e-10) == result.constants.A
-        assert pytest.approx(B_true, abs=1e-10) == result.constants.B
-
     @pytest.mark.parametrize(
         "method", ["mean_sigma", "mean_mean", "stocking_lord", "haebara"]
     )
@@ -151,6 +130,7 @@ class TestLinkGRM:
             compute_diagnostics=False,
         )
 
+        assert isinstance(result, LinkingResult)
         assert pytest.approx(A_true, abs=1e-10) == result.constants.A
         assert pytest.approx(B_true, abs=1e-10) == result.constants.B
         assert result.constants.A > 0.0
@@ -161,16 +141,6 @@ class TestLinkGRM:
                 "fun": pytest.approx(0.0, abs=1e-14),
                 "nit": 0,
             }
-
-    def test_link_grm_methods(self, grm_model_pair):
-        """Test all GRM linking methods."""
-        model_old, model_new, _, _ = grm_model_pair
-        anchors = list(range(5))
-
-        for method in ["mean_sigma", "mean_mean", "stocking_lord", "haebara"]:
-            result = link_grm(model_old, model_new, anchors, anchors, method=method)
-            assert isinstance(result.constants.A, float)
-            assert isinstance(result.constants.B, float)
 
     def test_link_grm_with_diagnostics(self, grm_model_pair):
         """Test GRM linking with diagnostics."""
@@ -187,25 +157,6 @@ class TestLinkGRM:
 
 class TestLinkGPCM:
     """Tests for GPCM linking."""
-
-    def test_link_gpcm_returns_result(self, gpcm_model_pair):
-        """Test that link_gpcm returns LinkingResult."""
-        model_old, model_new, _, _ = gpcm_model_pair
-        anchors = list(range(5))
-
-        result = link_gpcm(model_old, model_new, anchors, anchors)
-
-        assert isinstance(result, LinkingResult)
-
-    def test_link_gpcm_methods(self, gpcm_model_pair):
-        """Test GPCM linking methods."""
-        model_old, model_new, _, _ = gpcm_model_pair
-        anchors = list(range(5))
-
-        for method in ["mean_sigma", "mean_mean", "stocking_lord", "haebara"]:
-            result = link_gpcm(model_old, model_new, anchors, anchors, method=method)
-            assert isinstance(result.constants.A, float)
-            assert isinstance(result.constants.B, float)
 
     @pytest.mark.parametrize(
         "method", ["mean_sigma", "mean_mean", "stocking_lord", "haebara"]
@@ -224,6 +175,7 @@ class TestLinkGPCM:
             compute_diagnostics=False,
         )
 
+        assert isinstance(result, LinkingResult)
         assert pytest.approx(A_true, abs=1e-10) == result.constants.A
         assert pytest.approx(B_true, abs=1e-10) == result.constants.B
         assert result.constants.A > 0.0

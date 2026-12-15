@@ -92,15 +92,6 @@ def _polytomous_pair(family, seed, n_items=8, n_categories=4):
 class TestDetectDrift:
     """Tests for detect_drift function."""
 
-    def test_detect_drift_returns_result(self, stable_models):
-        """Test that detect_drift returns DriftResult."""
-        model_old, model_new = stable_models
-        anchors = list(range(10))
-
-        result = detect_drift(model_old, model_new, anchors, anchors)
-
-        assert isinstance(result, DriftResult)
-
     def test_detect_drift_methods(self, stable_models):
         """Test all drift detection methods."""
         model_old, model_new = stable_models

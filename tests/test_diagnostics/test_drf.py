@@ -82,17 +82,6 @@ class TestItemDRF:
         else:
             assert len(result) == n_items
 
-    def test_item_drf_identifies_differential_items(self, two_group_responses):
-        """Test that item DRF identifies items with different functioning."""
-        result = compute_item_drf(
-            data=two_group_responses["responses"],
-            groups=two_group_responses["groups"],
-        )
-
-        two_group_responses["dif_items"]
-
-        assert result is not None
-
 
 @pytest.fixture(scope="module")
 def reliability_result(two_group_responses):
