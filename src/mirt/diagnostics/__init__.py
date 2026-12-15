@@ -1,6 +1,7 @@
-import importlib
 from collections.abc import Sequence
 from typing import Any
+
+from mirt._api_registry import lazy_namespace
 
 __all__ = [
     "compute_itemfit",
@@ -149,15 +150,4 @@ def compare_models(
     return compare_fits(results, criteria)
 
 
-def __getattr__(name: str) -> Any:
-    if name in _LAZY_IMPORTS:
-        module_name, symbol_name = _LAZY_IMPORTS[name]
-        module = importlib.import_module(module_name)
-        value = getattr(module, symbol_name)
-        globals()[name] = value
-        return value
-    raise AttributeError(f"module 'mirt.diagnostics' has no attribute '{name}'")
-
-
-def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(__all__))
+__getattr__, __dir__ = lazy_namespace(__name__, globals(), _LAZY_IMPORTS, __all__)

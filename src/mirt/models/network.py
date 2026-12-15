@@ -696,20 +696,6 @@ class GaussianGraphicalModel:
         return copied
 
 
-def _ising_objective(
-    responses: IntArray,
-    thresholds: FloatArray,
-    interactions: FloatArray,
-    regularization: float,
-) -> float:
-    linear = thresholds + responses @ interactions.T
-    log_pseudo_likelihood = (
-        np.sum(responses * linear - np.logaddexp(0.0, linear)) / responses.shape[0]
-    )
-    penalty = regularization * np.sum(np.abs(np.triu(interactions, k=1)))
-    return float(log_pseudo_likelihood - penalty)
-
-
 def _ising_pseudo_likelihood_terms(
     responses: FloatArray,
     thresholds: FloatArray,

@@ -875,15 +875,13 @@ class OneParameterLogistic(TwoParameterLogistic):
         super().set_item_parameter(item_idx, param_name, value)
 
     def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            item_names=self.item_names.copy(),
-            estimate_discrimination=self._estimate_discrimination,
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                item_names=self.item_names.copy(),
+                estimate_discrimination=self._estimate_discrimination,
+            )
         )
-        new_model._parameters = {k: v.copy() for k, v in self._parameters.items()}
-        self._copy_parameter_restrictions_to(new_model)
-        new_model._is_fitted = self._is_fitted
-        return new_model
 
 
 @_register_builtin_model

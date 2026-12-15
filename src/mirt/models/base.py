@@ -649,16 +649,20 @@ class BaseItemModel(ABC):
             )
         return theta
 
-    def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_factors=self.n_factors,
-            item_names=self.item_names.copy(),
-        )
+    def _copy_state_to(self, new_model: Self) -> Self:
         new_model._parameters = {k: v.copy() for k, v in self._parameters.items()}
         self._copy_parameter_restrictions_to(new_model)
         new_model._is_fitted = self._is_fitted
         return new_model
+
+    def copy(self) -> Self:
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                n_factors=self.n_factors,
+                item_names=self.item_names.copy(),
+            )
+        )
 
     def __repr__(self) -> str:
         status = "fitted" if self._is_fitted else "not fitted"
@@ -919,16 +923,14 @@ class PolytomousItemModel(BaseItemModel):
         return np.arange(width) < (counts - offset)[:, None]
 
     def copy(self) -> Self:
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_categories=self._n_categories.copy(),
-            n_factors=self.n_factors,
-            item_names=self.item_names.copy(),
+        return self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                n_categories=self._n_categories.copy(),
+                n_factors=self.n_factors,
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {k: v.copy() for k, v in self._parameters.items()}
-        self._copy_parameter_restrictions_to(new_model)
-        new_model._is_fitted = self._is_fitted
-        return new_model
 
     def simulate(
         self,

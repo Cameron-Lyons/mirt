@@ -154,19 +154,8 @@ class ItemSelectionStrategy(ABC):
         return 0.0
 
 
-@_register_native_defaults
-class MaxFisherInformation(ItemSelectionStrategy):
-    """Maximum Fisher Information (MFI) item selection.
-
-    Selects the item that provides the maximum Fisher information
-    at the current ability estimate. This is the most common
-    item selection method in CAT. Ties go to the lowest item index.
-
-    References
-    ----------
-    Lord, F. M. (1980). Applications of item response theory to
-    practical testing problems. Lawrence Erlbaum Associates.
-    """
+class _CriterionSelectionStrategy(ItemSelectionStrategy):
+    """Strategy selecting the available item with the largest criterion value."""
 
     def select_item(
         self,
@@ -179,8 +168,29 @@ class MaxFisherInformation(ItemSelectionStrategy):
         if not available_items:
             raise ValueError("No available items to select from")
 
-        criteria = self.get_item_criteria(model, theta, available_items)
-        return max(criteria, key=criteria.__getitem__)
+        criteria = self.get_item_criteria(
+            model,
+            theta,
+            available_items,
+            administered_items=administered_items,
+            responses=responses,
+        )
+        return max(sorted(criteria), key=criteria.__getitem__)
+
+
+@_register_native_defaults
+class MaxFisherInformation(_CriterionSelectionStrategy):
+    """Maximum Fisher Information (MFI) item selection.
+
+    Selects the item that provides the maximum Fisher information
+    at the current ability estimate. This is the most common
+    item selection method in CAT. Ties go to the lowest item index.
+
+    References
+    ----------
+    Lord, F. M. (1980). Applications of item response theory to
+    practical testing problems. Lawrence Erlbaum Associates.
+    """
 
     def get_item_criteria(
         self,
@@ -233,7 +243,7 @@ class MaxFisherInformation(ItemSelectionStrategy):
         return float(info.sum())
 
 
-class _PosteriorGridSelection(ItemSelectionStrategy):
+class _PosteriorGridSelection(_CriterionSelectionStrategy):
     """Base for criteria that integrate over the posterior given the history.
 
     The posterior lives on ``n_quadpts`` Gauss-Legendre nodes over
@@ -401,26 +411,6 @@ class MaxExpectedInformation(_PosteriorGridSelection):
     van der Linden, W. J. (1998). Bayesian item selection criteria
     for adaptive testing. Psychometrika, 63(2), 201-216.
     """
-
-    def select_item(
-        self,
-        model: BaseItemModel,
-        theta: float,
-        available_items: set[int],
-        administered_items: list[int] | None = None,
-        responses: list[int] | None = None,
-    ) -> int:
-        if not available_items:
-            raise ValueError("No available items to select from")
-
-        criteria = self.get_item_criteria(
-            model,
-            theta,
-            available_items,
-            administered_items=administered_items,
-            responses=responses,
-        )
-        return max(criteria, key=criteria.__getitem__)
 
     def get_item_criteria(
         self,
@@ -617,7 +607,7 @@ class MaxExpectedInformation(_PosteriorGridSelection):
         return criteria[item_idx]
 
 
-class KullbackLeibler(ItemSelectionStrategy):
+class KullbackLeibler(_CriterionSelectionStrategy):
     """Kullback-Leibler (KL) divergence item selection.
 
     Selects the item that maximizes the expected KL divergence
@@ -679,22 +669,6 @@ class KullbackLeibler(ItemSelectionStrategy):
         if self.delta_scaling == "constant":
             return self._neighbor_offsets
         return self._neighbor_offsets / np.sqrt(max(n_administered, 1))
-
-    def select_item(
-        self,
-        model: BaseItemModel,
-        theta: float,
-        available_items: set[int],
-        administered_items: list[int] | None = None,
-        responses: list[int] | None = None,
-    ) -> int:
-        if not available_items:
-            raise ValueError("No available items to select from")
-
-        criteria = self.get_item_criteria(
-            model, theta, available_items, administered_items, responses
-        )
-        return max(criteria, key=lambda item_idx: (criteria[item_idx], -item_idx))
 
     def get_item_criteria(
         self,
@@ -904,22 +878,6 @@ def _category_probabilities(
 
 class _PosteriorCriterion(_PosteriorGridSelection):
     """Criteria that weight item statistics by the history posterior."""
-
-    def select_item(
-        self,
-        model: BaseItemModel,
-        theta: float,
-        available_items: set[int],
-        administered_items: list[int] | None = None,
-        responses: list[int] | None = None,
-    ) -> int:
-        if not available_items:
-            raise ValueError("No available items to select from")
-
-        criteria = self.get_item_criteria(
-            model, theta, available_items, administered_items, responses
-        )
-        return max(criteria, key=criteria.__getitem__)
 
     def get_item_criteria(
         self,

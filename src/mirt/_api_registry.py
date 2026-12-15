@@ -6,6 +6,10 @@ and makes lazy import mappings easier to audit.
 
 from __future__ import annotations
 
+import importlib
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
 BASE_EXPORTS = [
     "__version__",
     "fit_mirt",
@@ -807,3 +811,32 @@ def build_lazy_imports() -> dict[str, tuple[str, str]]:
                 f"{imports[name][0]} and {target[0]}"
             )
     return imports
+
+
+def lazy_namespace(
+    module_name: str,
+    namespace: dict[str, Any],
+    lazy_imports: Mapping[str, str | tuple[str, str]],
+    exports: Sequence[str],
+    module_exports: Mapping[str, str] | None = None,
+) -> tuple[Callable[[str], Any], Callable[[], list[str]]]:
+    """Build ``__getattr__`` and ``__dir__`` for a lazily loaded package."""
+
+    def __getattr__(name: str) -> Any:
+        if module_exports and name in module_exports:
+            value: Any = importlib.import_module(module_exports[name])
+        elif name in lazy_imports:
+            target = lazy_imports[name]
+            target_module, symbol_name = (
+                target if isinstance(target, tuple) else (target, name)
+            )
+            value = getattr(importlib.import_module(target_module), symbol_name)
+        else:
+            raise AttributeError(f"module {module_name!r} has no attribute {name!r}")
+        namespace[name] = value
+        return value
+
+    def __dir__() -> list[str]:
+        return sorted(set(namespace) | set(exports))
+
+    return __getattr__, __dir__

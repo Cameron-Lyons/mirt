@@ -334,18 +334,14 @@ class MonotonicSplineModel(DichotomousItemModel):
         return _fisher_information(probability, derivative)
 
     def copy(self) -> Self:
-        new_model = MonotonicSplineModel(
-            n_items=self.n_items,
-            n_knots=self.n_knots,
-            degree=self.degree,
-            item_names=self.item_names.copy(),
+        return self._copy_state_to(
+            MonotonicSplineModel(
+                n_items=self.n_items,
+                n_knots=self.n_knots,
+                degree=self.degree,
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
 
 
 class MonotonicPolynomialModel(DichotomousItemModel):
@@ -643,17 +639,13 @@ class MonotonicPolynomialModel(DichotomousItemModel):
         return _fisher_information(probability, derivative)
 
     def copy(self) -> Self:
-        new_model = MonotonicPolynomialModel(
-            n_items=self.n_items,
-            degree=self.degree,
-            item_names=self.item_names.copy(),
+        return self._copy_state_to(
+            MonotonicPolynomialModel(
+                n_items=self.n_items,
+                degree=self.degree,
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
-        return new_model
 
 
 class KernelSmoothingModel(DichotomousItemModel):

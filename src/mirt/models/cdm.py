@@ -569,17 +569,14 @@ class _NoisyGateCDM(BaseCDM):
 
     def copy(self) -> Self:
         """Create a structure-preserving deep copy."""
-        new_model = self.__class__(
-            n_items=self.n_items,
-            n_attributes=self._n_attributes,
-            q_matrix=self._q_matrix.copy(),
-            item_names=self.item_names.copy(),
+        new_model = self._copy_state_to(
+            self.__class__(
+                n_items=self.n_items,
+                n_attributes=self._n_attributes,
+                q_matrix=self._q_matrix.copy(),
+                item_names=self.item_names.copy(),
+            )
         )
-        new_model._parameters = {
-            name: values.copy() for name, values in self._parameters.items()
-        }
-        new_model._is_fitted = self._is_fitted
-        self._copy_parameter_restrictions_to(new_model)
         self._copy_cdm_state_to(new_model)
         return new_model
 
