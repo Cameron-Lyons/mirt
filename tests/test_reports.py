@@ -21,8 +21,7 @@ def fitted_model():
     """Create a fitted 2PL model for testing."""
     from mirt import fit_mirt, simdata
 
-    np.random.seed(42)
-    data = simdata(n_persons=200, n_items=10)
+    data = simdata(n_persons=200, n_items=10, seed=42)
     result = fit_mirt(data, model="2PL", max_iter=50)
     return result, data
 
@@ -219,8 +218,7 @@ class TestDIFAnalysisReport:
         from mirt.reports import DIFAnalysisReport
         from mirt.utils.simulation import simdata
 
-        np.random.seed(42)
-        data = simdata(n_persons=400, n_items=10)
+        data = simdata(n_persons=400, n_items=10, seed=42)
         groups = np.array([0] * 200 + [1] * 200)
 
         dif_results = compute_dif(data, groups, model="2PL", method="wald", max_iter=50)
@@ -240,8 +238,7 @@ class TestDIFAnalysisReport:
         from mirt.reports import DIFAnalysisReport
         from mirt.utils.simulation import simdata
 
-        np.random.seed(42)
-        data = simdata(n_persons=400, n_items=10)
+        data = simdata(n_persons=400, n_items=10, seed=42)
         groups = np.array([0] * 200 + [1] * 200)
 
         dif_results = compute_dif(
