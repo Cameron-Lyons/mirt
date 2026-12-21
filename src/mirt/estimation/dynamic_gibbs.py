@@ -869,13 +869,12 @@ class LongitudinalGibbsSampler:
                 n_timepoints,
                 int(n_items),
             )
-        elif n_items is not None:
-            if (
-                isinstance(n_items, (bool, np.bool_))
-                or not isinstance(n_items, (int, np.integer))
-                or int(n_items) != response_values.shape[2]
-            ):
-                raise ValueError("n_items must match the final response dimension")
+        elif n_items is not None and (
+            isinstance(n_items, (bool, np.bool_))
+            or not isinstance(n_items, (int, np.integer))
+            or int(n_items) != response_values.shape[2]
+        ):
+            raise ValueError("n_items must match the final response dimension")
 
         if any(size == 0 for size in response_values.shape):
             raise ValueError("responses must have non-empty dimensions")

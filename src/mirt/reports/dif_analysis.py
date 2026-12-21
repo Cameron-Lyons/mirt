@@ -227,7 +227,7 @@ class DIFAnalysisReport(HTMLReport):
             es = effect_size[i]
             cls = classification[i]
 
-            quality = {"A": "good", "B": "warning", "C": "poor"}.get(str(cls), None)
+            quality = {"A": "good", "B": "warning", "C": "poor"}.get(str(cls))
 
             p_quality = "poor" if p < 0.05 else None
 
