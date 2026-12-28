@@ -59,8 +59,11 @@ dev = [
     "maturin>=1.4",
 ]
 docs = [
-    "sphinx>=6.0",
-    "sphinx-rtd-theme>=1.0",
+    # Sphinx <9.2 caps docutils at <0.23; CVE fixes need docutils>=0.23.1, which
+    # requires Sphinx 9.2+ (Python >=3.13). Align the docs extra with that stack.
+    "docutils>=0.23.1; python_full_version >= '3.13'",
+    "sphinx>=9.2.0; python_full_version >= '3.13'",
+    "sphinx-rtd-theme>=1.0; python_full_version >= '3.13'",
 ]
 plot = [
     "matplotlib>=3.10.8",
